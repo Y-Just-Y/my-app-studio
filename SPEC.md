@@ -60,8 +60,38 @@ Normal full APP-003 checks passed: Black/Pylint, 598 unit/integration tests,
 18 cumulative contracts and 11 actual Chromium journeys (**627 total**).
 The checks include 39 controlled assistant/adversarial cases, real HTTP/gateway
 accounting with an offline transport, all three paid web paths, restart/replay,
-and six new UI journeys. CI, live trial and deployment remain pending until verified.
-This does not establish Juan's work/review or a Canvas submission.
+and six new UI journeys. See [local evidence](docs/checks/civic-assistant-local-2026-12-01.json).
+
+**CI, activation and API trial:** source `36c7e53a799500becf53d41821ffefed06429fb1`
+passed [Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283):
+627 Linux checks passed; Windows passed 625 with two OS-specific symlink skips.
+The existing Civic app activated December 1 at 05:35:31 UTC, image prefix
+`6508af71c670`, healthy and preserving prior four-database tables, account roles,
+environment/proxy and timers at activation.
+
+Two disposable-member HTTPS operations passed AI inspection: the 2025 ACS
+poverty comparison retained Newark 20.7% ±3.5, Jersey City 13.5% ±2.3 and the
+server's 7.2-percentage-point difference without a significance claim; a preview
+of meeting `302237` retained the December 2 scheduled 12:30 p.m. Council Chamber
+details, two First Reading agenda topics and partial-coverage/occurrence limits.
+Three Responses calls used 3,785 input and 759 output tokens (4,544 total),
+zero embeddings and no automatic retries. Replays returned 409 with unchanged
+usage, and the deterministic credential override made zero model calls.
+The test identity/session cleanup completed, charges were retained and no draft
+was created. These two examples are not general model-quality evidence.
+
+**Restart/recovery and interface:** all four databases’ complete table
+fingerprints, charged usage and circuit survived one ordinary app-only restart.
+A separate network-disabled four-database restore matched every archived table.
+Original users/admin, private drafts, corpus and vectors were preserved; proxy,
+private environments, Compose and both timers stayed unchanged. Hosted signed-out
+1280px/390px pages were readable without horizontal overflow, with free search
+default and sign-in prompts for paid AI/meeting summaries. Authenticated
+production behavior was verified with isolated HTTPS calls; controlled Chromium
+fixtures cover signed-in UI states. Open-Meteo later timed out during TLS
+connection; saved weather stayed explicitly stale and scheduled checks continued.
+See the [hosted receipt](docs/checks/civic-assistant-hosted-2026-12-01.json).
+This does not establish Juan's work/review, learner explanations or a Canvas submission.
 
 ## Public-data dashboard · November 30, 2026 Eastern
 

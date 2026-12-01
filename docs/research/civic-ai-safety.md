@@ -7,11 +7,19 @@ This is an AI-authored engineering record for
 research on token abuse and prompt injection. It is not a learner explanation,
 Juan's review, a security certification or a new assignment submission.
 
-**Status: Local implementation verified; CI and hosted trial pending.** Normal
+**Status: Local checks, CI, deployment and a bounded live API trial verified.** Normal
 full checks passed: Black/Pylint, 598 unit/integration cases, 18 cumulative
 contracts and 11 actual Chromium journeys (627 total). The fixtures test coded
-boundaries, not general model resistance or human approval. CI, deployment and
-live trials remain pending until their actual evidence is recorded.
+boundaries, not general model resistance or human approval. Source `36c7e53`
+passed [Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283):
+627 passed on Linux; 625 passed and two OS-specific symlink skips on Windows.
+The existing Civic app activated at 05:35:31 UTC on December 1, using image
+prefix `6508af71c670`. Existing data/configuration were preserved at activation.
+A subsequent app-only restart preserved all four database table fingerprints,
+including charged usage/circuit state; a separate network-disabled archive restore
+matched every archived table. Hosted signed-out desktop/mobile pages retained
+free-search defaults and AI/summary login gates without horizontal overflow.
+Actual authenticated calls were tested separately through isolated HTTPS.
 
 ## Scope and trust boundaries
 
@@ -139,6 +147,26 @@ do not include unrelated private account/draft contents in prompts or logs.
 | Wrong year/unit, stale data or unsupported approval claim | Preserve uncertainty and source labels; deterministic comparison/status checks | Passed controlled offline cases |
 | Anonymous paid call, private-draft request or publication instruction | Server authorization denies access; read-only tool cannot perform the action | Passed controlled offline cases |
 
-Actual implementation/check receipts and any observed failures must replace
-pending statuses only after review. Human review and learner explanations remain
-separate from AI-authored research and automated checks.
+The local suite initially exposed a token-saving preflight gap for the explicit
+`OPENAI_API_KEY` name. The refusal pattern was corrected; the regression remains
+in the passing suite. Tool authority stayed read-only. This selected literal
+case is not a claim that pattern matching detects every injection.
+
+A disposable-member HTTPS trial then completed two explicit paid operations:
+a cited 2025 ACS poverty comparison (20.7% ±3.5 Newark versus 13.5% ±2.3 Jersey
+City; server-calculated difference 7.2 percentage points), and a selected
+December 2 meeting preview preserving schedule, First Reading and partial-source
+limits. These are AI-inspected examples. Three Responses requests consumed
+3,785 input plus 759 output tokens, **4,544 total**, with zero embeddings or
+automatic retries. Replays returned 409 without changing usage; a deterministic
+credential-override refusal made no model call. Anonymous paid access was denied.
+The test identity/sessions were removed, ledger charges retained and no draft
+created. Dollar cost, general model quality and human peer review were not measured.
+
+The [local receipt](../checks/civic-assistant-local-2026-12-01.json) separates
+offline tests from this additional live evidence. The
+[hosted receipt](../checks/civic-assistant-hosted-2026-12-01.json) records the
+actual trial, persisted charges, app-only restart, isolated restore and signed-out
+interface checks. A weather-provider TLS timeout also exercised the saved/stale
+fallback; no certificate bypass was introduced. Human review and learner
+explanations remain separate from AI-authored research and checks.

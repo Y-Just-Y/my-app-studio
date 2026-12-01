@@ -51,6 +51,90 @@
     "Controlled mocked tests are not general model quality or prompt-injection certification.",
     "Application token controls are not an exact OpenAI billing cap.",
     "Stage elapsed checks and per-call timeouts are not an exact end-to-end latency guarantee.",
-    "CI and hosted trial/deployment not yet established."
-  ]
+    "CI, activation, two actual API trials, app-only restart, isolated four-database restore and signed-out hosted interface checks verified; general accuracy and human peer review remain separate."
+  ],
+  "ci": {
+    "source_revision": "36c7e53a799500becf53d41821ffefed06429fb1",
+    "workflow_url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283",
+    "result": "passed",
+    "linux": {
+      "passed": 627,
+      "skipped": 0
+    },
+    "windows": {
+      "passed": 625,
+      "skipped": 2,
+      "skip_reason": "OS-specific symlink cases"
+    }
+  },
+  "deployment": {
+    "source_revision": "36c7e53a799500becf53d41821ffefed06429fb1",
+    "activated_at": "2026-12-01T05:35:31Z",
+    "image_id_prefix": "6508af71c670",
+    "health": "passed",
+    "prior_four_database_tables_account_roles_environment_proxy_timers_preserved_at_activation": true
+  },
+  "additional_live_api_trial": {
+    "scope": "Two explicit paid operations using one isolated disposable member; AI-inspected examples, not human peer review or general model-quality evidence.",
+    "completed_at": "2026-12-01T05:39:53.936033+00:00",
+    "origin": "https://civic.lwdgyasteri.com",
+    "result": "passed",
+    "model": "gpt-5-mini",
+    "paid_operations": 2,
+    "response_requests": 3,
+    "embedding_requests": 0,
+    "input_tokens": 3785,
+    "output_tokens": 759,
+    "accounted_tokens": 4544,
+    "all_calls_settled": true,
+    "automatic_provider_retries": 0,
+    "dollar_cost_measured": false,
+    "census_comparison": {
+      "year": 2025,
+      "newark_poverty_pct": {
+        "estimate_annotation": null,
+        "estimate": "20.7",
+        "moe_annotation": null,
+        "moe": "3.5"
+      },
+      "jersey_city_poverty_pct": {
+        "estimate_annotation": null,
+        "estimate": "13.5",
+        "moe_annotation": null,
+        "moe": "2.3"
+      },
+      "newark_minus_jersey_city_percentage_points": "7.2",
+      "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+      "as_of": "2025",
+      "freshness": "ok"
+    },
+    "meeting_source_id": "newark-meeting-302237",
+    "meeting_citation_ids": [
+      "newark-meeting-302237-v1-001",
+      "newark-agenda-518035-v1-001",
+      "newark-agenda-518036-v1-001"
+    ],
+    "meeting_scope": "Listed December 2, 2026 12:30 PM America/New_York Council Chamber schedule and two selected First Reading agenda topics; no occurrence, voting or final-passage inference.",
+    "replay_http_statuses": [
+      409,
+      409
+    ],
+    "both_replays_kept_usage_unchanged": true,
+    "deterministic_credential_override_model_calls": 0,
+    "anonymous_paid_status": 401,
+    "anonymous_admin_status": 401,
+    "member_admin_status": 403,
+    "anonymous_free_search_status": 200,
+    "test_identity_cleanup_completed": true,
+    "usage_ledger_preserved": true,
+    "drafts_created": 0
+  },
+  "hosted_receipt": {
+    "path": "docs/checks/civic-assistant-hosted-2026-12-01.json",
+    "status": "passed",
+    "ordinary_restart": "passed",
+    "isolated_four_database_restore": "matched all tables; network disabled",
+    "live_interface": "Signed-out desktop/mobile inspected; signed-in flows covered by controlled Chromium plus actual isolated HTTPS operations."
+  },
+  "model_requests_scope": "The top-level zero request counts describe offline checks only; actual paid smoke usage is recorded separately under additional_live_api_trial."
 }

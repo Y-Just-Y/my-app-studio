@@ -129,9 +129,52 @@ Thirty-nine controlled assistant cases cover hostile input/tool replies, scope,
 source races, citations and calculations. Fifteen HTTP/gateway/ledger tests use
 an offline transport through the real gateway, including all three paid web
 paths. New browser fixtures exercise sign-in gating, explicit clicks, inert
-evidence, duplicate prevention, replay and quota handling. CI and the hosted
-trial/deployment will be recorded below only after they pass.
+evidence, duplicate prevention, replay and quota handling.
 The tests use controlled provider responses and are not a claim of general
 prompt-injection resistance or human peer approval.
+
+Source revision `36c7e53a799500becf53d41821ffefed06429fb1` passed
+[Linux and Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283).
+Linux passed all 627 checks; Windows passed 625 with two OS-specific symlink
+skips. The existing Civic app activated that source on December 1 at
+05:35:31 UTC (12:35:31 a.m. Eastern), using image ID prefix `6508af71c670`.
+It was healthy. Activation checks preserved the existing four databases' prior
+tables, account roles, environment configuration, proxy and timers.
+
+An isolated disposable member completed two real HTTPS paid operations with
+`gpt-5-mini`. The assistant compared **2025 ACS** poverty estimates: Newark
+20.7% (MOE ±3.5), Jersey City 13.5% (MOE ±2.3), and the server-calculated
+7.2-percentage-point difference, without claiming statistical significance.
+The meeting preview cited `newark-meeting-302237-v1-001` and two linked agenda
+passages for the December 2 scheduled 12:30 p.m. Council Chamber meeting.
+It retained the selected topics' First Reading status and partial-coverage,
+occurrence and voting limits. These are two AI-inspected examples, not a general
+quality evaluation or human peer review.
+
+The trial used **three Responses requests, zero embeddings, 3,785 input and
+759 output tokens (4,544 total)**; exact dollar cost was not measured.
+Both replays returned 409 without increasing usage. A credential-override
+question was declined without a model call. Anonymous paid/admin requests
+returned 401, a member's admin request returned 403, and anonymous free search
+returned 200. Test identity/session cleanup completed, charges remained in the
+ledger, and no draft was created. There were no automatic provider retries.
+
+See [local checks and CI/trial summary](checks/civic-assistant-local-2026-12-01.json).
+An ordinary app-only restart preserved all four databases’ complete table
+fingerprints, including actual paid charges and the safety circuit. Existing
+users/admin role, drafts, corpus and vector bytes matched their earlier baseline;
+only session/login/free-search housekeeping may change between historical
+snapshots. A separate, network-disabled restore of the final four-database
+archive matched every archived table. Proxy, both private environments, Compose
+and both refresh timers stayed unchanged. Post-restart HTTPS routes returned 200.
+
+The actual hosted interface was inspected at 1280px and 390px: no horizontal
+overflow, free search selected, paid mode disabled with a login prompt, and
+per-meeting summary sign-in links present. Signed-in UI cases use controlled
+Chromium fixtures; actual authenticated production calls use the isolated HTTPS
+trial above. A later weather check encountered an Open-Meteo TLS handshake
+timeout; the last successful reading remained visibly stale while scheduled
+checks continued. See the
+[hosted verification receipt](checks/civic-assistant-hosted-2026-12-01.json).
 
 [Issue #15](https://github.com/Y-Just-Y/my-app-studio/issues/15) tracks this scope.

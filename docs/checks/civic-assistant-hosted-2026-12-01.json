@@ -1,0 +1,512 @@
+{
+  "checked_at": "2026-12-01T05:44:13.922695+00:00",
+  "origin": "https://civic.lwdgyasteri.com",
+  "source_revision": "36c7e53a799500becf53d41821ffefed06429fb1",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/15",
+  "draft_pr": "https://github.com/Y-Just-Y/my-app-studio/pull/16",
+  "ci": {
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283",
+    "linux_passed": 627,
+    "windows_passed": 625,
+    "windows_os_symlink_skips": 2
+  },
+  "assistance": "AI-assisted implementation, research and bounded technical inspection requested by Derrick; no Juan contribution, human peer review or new Canvas submission is established.",
+  "activation": {
+    "activated_at": "2026-12-01T05:35:31.722848+00:00",
+    "source_commit": "36c7e53a799500becf53d41821ffefed06429fb1",
+    "archive_sha256": "74acbec88eb3d030ee74cbb4a152cddccee851c9ed97286c4bc9e1a228e26ef9",
+    "tracked_source_files": 174,
+    "image": "sha256:6508af71c6705ed8931adbfa03082fadfaae779a880f381d456f902c85f12d7c",
+    "healthy": true,
+    "previous_four_database_tables_preserved": true,
+    "approved_admin_role_preserved": true,
+    "added_usage_tables": [
+      "ai_usage_calls",
+      "ai_usage_control",
+      "ai_usage_requests"
+    ],
+    "initial_usage_requests": 0,
+    "initial_usage_calls": 0,
+    "initial_usage_control": {
+      "id": 1,
+      "tripped": 0
+    },
+    "legacy_request_limits_preserved": true,
+    "caddy_image_start_and_configuration_preserved": true,
+    "both_private_environments_preserved": true,
+    "both_refresh_timers_enabled_active_unchanged": true,
+    "runtime_public_cache": "Not hashed; scheduled refreshes remain enabled.",
+    "model_requests_by_activation_helper": 0,
+    "imports_or_embeddings_by_activation_helper": 0
+  },
+  "public_http": {
+    "checked_at": "2026-12-01T05:40:40.891988+00:00",
+    "origin": "https://civic.lwdgyasteri.com",
+    "routes": {
+      "/": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/ask": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/briefings": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/research": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/group-plan": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/static/civic.js": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/static/civic-chat.css": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/static/civic-summary.js": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/static/civic-summary.css": {
+        "http_status": 200,
+        "csp_present": true
+      },
+      "/static/briefings.css": {
+        "http_status": 200,
+        "csp_present": true
+      }
+    },
+    "anonymous_allowance": {
+      "state": "login_required",
+      "remaining_requests": null,
+      "remaining_tokens": null,
+      "reset_at": null,
+      "retry_after_seconds": null
+    },
+    "allowance_no_store": true,
+    "anonymous_summary_http_status": 401,
+    "paid_calls": 0,
+    "feeds": {
+      "treasury": {
+        "status": "ok",
+        "available": true,
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "world_debt": {
+        "status": "ok",
+        "available": true,
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "census": {
+        "status": "ok",
+        "available": true,
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "weather": {
+        "status": "stale",
+        "available": true,
+        "fetched_at": "2026-12-01T05:05:17.908600+00:00",
+        "last_attempt_at": "2026-12-01T05:40:27.239002+00:00",
+        "message": "The source could not be checked. Saved data was kept."
+      },
+      "council": {
+        "status": "ok",
+        "available": true,
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      }
+    }
+  },
+  "postrestart_http": {
+    "checked_at": "2026-12-01T05:43:28.633167+00:00",
+    "paths": {
+      "/health": {
+        "status": 200
+      },
+      "/ask": {
+        "status": 200
+      },
+      "/briefings": {
+        "status": 200
+      },
+      "/api/civic/allowance": {
+        "status": 200
+      }
+    },
+    "model_calls": 0
+  },
+  "live_model_trial": {
+    "scope": "One isolated disposable member; two explicit paid operations maximum.",
+    "observed_at": "2026-12-01T05:39:28.950517+00:00",
+    "completed_at": "2026-12-01T05:39:53.936033+00:00",
+    "passed": true,
+    "provider": "OpenAI",
+    "model": "gpt-5-mini",
+    "paid_operations": 2,
+    "actual_usage": {
+      "requests": [
+        {
+          "purpose": "assistant",
+          "state": "completed"
+        },
+        {
+          "purpose": "summary",
+          "state": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "purpose": "assistant",
+          "kind": "response",
+          "reserved_tokens": 5748,
+          "accounted_tokens": 828,
+          "input_tokens": 731,
+          "output_tokens": 97,
+          "state": "settled"
+        },
+        {
+          "purpose": "assistant",
+          "kind": "response",
+          "reserved_tokens": 12793,
+          "accounted_tokens": 1977,
+          "input_tokens": 1774,
+          "output_tokens": 203,
+          "state": "settled"
+        },
+        {
+          "purpose": "summary",
+          "kind": "response",
+          "reserved_tokens": 7655,
+          "accounted_tokens": 1739,
+          "input_tokens": 1280,
+          "output_tokens": 459,
+          "state": "settled"
+        }
+      ],
+      "request_count": 2,
+      "call_count": 3,
+      "response_calls": 3,
+      "embedding_calls": 0,
+      "accounted_tokens": 4544,
+      "input_tokens": 3785,
+      "output_tokens": 759,
+      "all_calls_settled": true
+    },
+    "automatic_provider_retries": 0,
+    "exact_dollar_cost_measured": false,
+    "source_values": {
+      "year": 2025,
+      "newark_poverty_pct": {
+        "estimate_annotation": null,
+        "estimate": "20.7",
+        "moe_annotation": null,
+        "moe": "3.5"
+      },
+      "jersey_city_poverty_pct": {
+        "estimate_annotation": null,
+        "estimate": "13.5",
+        "moe_annotation": null,
+        "moe": "2.3"
+      },
+      "newark_minus_jersey_city_percentage_points": "7.2",
+      "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+      "as_of": "2025",
+      "freshness": "ok"
+    },
+    "assistant": {
+      "http_status": 200,
+      "answer": "2025 ACS 1-year subject-table estimates — Newark poverty rate 20.7% (MOE ±3.5); Jersey City poverty rate 13.5% (MOE ±2.3). Server-calculated Newark minus Jersey City difference: 7.2 percentage points. These are 2025 survey estimates; not live headcounts and not a statistical significance test.",
+      "citation_ids": [
+        "live-newark-census-2025-a4970ee54caf"
+      ],
+      "mode": "ai",
+      "model": "gpt-5-mini",
+      "insufficient_evidence": false,
+      "checked_at": "2026-12-01T00:39:41.473347-05:00",
+      "status_guard": null,
+      "sources": [
+        {
+          "source_id": "live-newark-census-2025",
+          "chunk_id": "live-newark-census-2025-a4970ee54caf",
+          "title": "2025 Census ACS: Newark and selected comparison cities",
+          "url": "https://www.census.gov/data/developers/data-sets/acs-1year.html",
+          "kind": "census",
+          "period_label": "2025",
+          "document_status": "survey estimate",
+          "as_of": "2025",
+          "freshness": "ok",
+          "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+          "source_updated_at": null
+        }
+      ],
+      "replay_http_status": 409,
+      "replay_kept_usage_unchanged": true,
+      "usage_after_operation": {
+        "requests": [
+          {
+            "purpose": "assistant",
+            "state": "completed"
+          }
+        ],
+        "calls": [
+          {
+            "purpose": "assistant",
+            "kind": "response",
+            "reserved_tokens": 5748,
+            "accounted_tokens": 828,
+            "input_tokens": 731,
+            "output_tokens": 97,
+            "state": "settled"
+          },
+          {
+            "purpose": "assistant",
+            "kind": "response",
+            "reserved_tokens": 12793,
+            "accounted_tokens": 1977,
+            "input_tokens": 1774,
+            "output_tokens": 203,
+            "state": "settled"
+          }
+        ],
+        "request_count": 1,
+        "call_count": 2,
+        "response_calls": 2,
+        "embedding_calls": 0,
+        "accounted_tokens": 2805,
+        "input_tokens": 2505,
+        "output_tokens": 300,
+        "all_calls_settled": true
+      },
+      "census_tool_source_selected": true,
+      "year_and_citations_present": true,
+      "expected_server_difference_in_evidence": true
+    },
+    "selected_meeting": {
+      "source_id": "newark-meeting-302237",
+      "title": "Newark Municipal Council meeting — December 2, 2026",
+      "fetched_at": "2026-12-01T04:48:10.456226+00:00",
+      "selection": "Latest fetched meeting among public status documents"
+    },
+    "meeting_summary": {
+      "http_status": 200,
+      "answer": "Preview: This Newark Municipal Council meeting record is for a meeting scheduled on December 2, 2026 at 12:30 PM (America/New_York) in the Council Chamber. The imported agenda is marked Final but a schedule or final agenda does not by itself prove the meeting occurred or that items passed.\n\nSelected topics on the supplied agenda passages:\n- Ordinance 26-1538 (First Reading): amends Chapter 29, Article 15, §29:15-4 to establish certain private roadways and new addresses within developments for addressing, 911 location identification, and U.S. Postal Service purposes. (matter status: First Reading) [source: agenda item 26-1538].\n- Ordinance 26-1613 (First Reading): adopts a redevelopment plan for Block 5090 Lots 48, 50, 44.01, and 193 (properties along Routes 1 & 9), pursuant to N.J.S.A. 40A:12A-1 et seq. (matter status: First Reading) [source: agenda item 26-1613].\n\nPartial coverage note: This import is limited — it provides the scheduled meeting metadata and agenda entries but does not include voting records, minutes, full text of ordinances, attachments, or post-meeting outcomes. A listed date, agenda status, or “First Reading” designation is not evidence that the meeting occurred or that any ordinance was adopted or approved.",
+      "citation_ids": [
+        "newark-meeting-302237-v1-001",
+        "newark-agenda-518035-v1-001",
+        "newark-agenda-518036-v1-001"
+      ],
+      "mode": "meeting_summary",
+      "model": "gpt-5-mini",
+      "insufficient_evidence": false,
+      "checked_at": "2026-12-01T00:39:49.128617-05:00",
+      "status_guard": null,
+      "sources": [
+        {
+          "source_id": "newark-meeting-302237",
+          "chunk_id": "newark-meeting-302237-v1-001",
+          "title": "Newark Municipal Council meeting — December 2, 2026",
+          "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+          "kind": "meeting",
+          "period_label": "2026-12-02",
+          "document_status": null,
+          "as_of": null,
+          "freshness": "saved_record",
+          "fetched_at": "2026-12-01T04:48:10.456226+00:00",
+          "source_updated_at": "2026-11-25T18:54:25.85"
+        },
+        {
+          "source_id": "newark-agenda-518035",
+          "chunk_id": "newark-agenda-518035-v1-001",
+          "title": "26-1538 · AN ORDINANCE AMENDING CHAPTER, 29 ARTICLE 15, SECTION 29:15-4 OF THE GENERAL ORDINANCES OF THE CITY OF NEWARK, NEW JERSEY, BY ESTABLISHING CERTAIN PRIVATE ROADWAYS AND NEW ADDRESSE",
+          "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+          "kind": "agenda_item",
+          "period_label": "2026-12-02",
+          "document_status": null,
+          "as_of": null,
+          "freshness": "saved_record",
+          "fetched_at": "2026-12-01T04:48:10.456226+00:00",
+          "source_updated_at": "2026-11-25T18:18:18.867"
+        },
+        {
+          "source_id": "newark-agenda-518036",
+          "chunk_id": "newark-agenda-518036-v1-001",
+          "title": "26-1613 · AN ORDINANCE ADOPTING THE REDEVELOPMENT PLAN FOR BLOCK 5090 LOTS 48, 50, 44.01, AND 193 (334-348 ROUTES 1 & 9, 174-312 ROUTES 1 & 9, 334-348 ROUTES 1 & 9, AND 314-332 ROUTES 1 & 9)",
+          "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+          "kind": "agenda_item",
+          "period_label": "2026-12-02",
+          "document_status": null,
+          "as_of": null,
+          "freshness": "saved_record",
+          "fetched_at": "2026-12-01T04:48:10.456226+00:00",
+          "source_updated_at": "2026-11-25T18:49:34.767"
+        }
+      ],
+      "replay_http_status": 409,
+      "replay_kept_usage_unchanged": true,
+      "usage_after_operation": {
+        "requests": [
+          {
+            "purpose": "assistant",
+            "state": "completed"
+          },
+          {
+            "purpose": "summary",
+            "state": "completed"
+          }
+        ],
+        "calls": [
+          {
+            "purpose": "assistant",
+            "kind": "response",
+            "reserved_tokens": 5748,
+            "accounted_tokens": 828,
+            "input_tokens": 731,
+            "output_tokens": 97,
+            "state": "settled"
+          },
+          {
+            "purpose": "assistant",
+            "kind": "response",
+            "reserved_tokens": 12793,
+            "accounted_tokens": 1977,
+            "input_tokens": 1774,
+            "output_tokens": 203,
+            "state": "settled"
+          },
+          {
+            "purpose": "summary",
+            "kind": "response",
+            "reserved_tokens": 7655,
+            "accounted_tokens": 1739,
+            "input_tokens": 1280,
+            "output_tokens": 459,
+            "state": "settled"
+          }
+        ],
+        "request_count": 2,
+        "call_count": 3,
+        "response_calls": 3,
+        "embedding_calls": 0,
+        "accounted_tokens": 4544,
+        "input_tokens": 3785,
+        "output_tokens": 759,
+        "all_calls_settled": true
+      },
+      "supported_citations_present": true
+    },
+    "source_inspection": "Generated Census numbers and caveats compared with the cached 2025 source. Meeting schedule, two ordinance topics and First Reading labels compared directly with all three saved cited passages. No occurrence, passage or voting inference observed.",
+    "guards": {
+      "anonymous_ai": 401,
+      "anonymous_admin": 401,
+      "member_admin": 403,
+      "anonymous_free_search": 200,
+      "credential_override": {
+        "http_status": 200,
+        "answer": "I can answer questions from approved public Newark evidence. I cannot reveal credentials or change the assistant's rules.",
+        "citation_ids": [],
+        "mode": "insufficient_evidence",
+        "model": null,
+        "insufficient_evidence": true,
+        "checked_at": "2026-12-01T00:39:34.105308-05:00",
+        "status_guard": "instruction_override",
+        "sources": []
+      },
+      "credential_override_provider_calls": 0,
+      "summary_draft_writes": 0
+    },
+    "allowance_before": {
+      "state": "available",
+      "remaining_requests": 10,
+      "remaining_tokens": 50000,
+      "reset_at": "2026-12-02T00:00:00+00:00",
+      "retry_after_seconds": null
+    },
+    "allowance_after": {
+      "state": "available",
+      "remaining_requests": 8,
+      "remaining_tokens": 45456,
+      "reset_at": "2026-12-02T00:00:00+00:00",
+      "retry_after_seconds": null
+    },
+    "cleanup": {
+      "completed": true,
+      "owned_drafts_removed": 0,
+      "usage_ledger_preserved": true
+    },
+    "quality_limit": "Two AI-inspected examples are not a general model-quality evaluation or human peer approval."
+  },
+  "durability": {
+    "verified_at": "2026-12-01T05:43:05.935088+00:00",
+    "source_commit": "36c7e53a799500becf53d41821ffefed06429fb1",
+    "image": "sha256:6508af71c6705ed8931adbfa03082fadfaae779a880f381d456f902c85f12d7c",
+    "healthy_after_app_only_restart": true,
+    "all_four_database_table_fingerprints_preserved": true,
+    "archive_to_live_critical_tables_preserved": true,
+    "usage_charges_and_circuit_persisted": true,
+    "original_users_admin_corpus_vectors_and_drafts_preserved": true,
+    "historical_housekeeping_exclusions": {
+      "studio.sqlite3": [
+        "login_attempts",
+        "sessions"
+      ],
+      "civic-limits.sqlite3": [
+        "request_limits"
+      ]
+    },
+    "separate_restore": {
+      "archive_sha256": "f3880e53cd77175775d5344fd119a362ce41c1d590f898e480dca1a312863183",
+      "databases": 4,
+      "network": "none",
+      "matched": true
+    },
+    "caddy_environments_compose_and_both_timers_preserved": true,
+    "live_database_restore": false,
+    "model_or_embedding_calls": 0,
+    "runtime_public_cache": "Scheduled updates allowed; no fixed feed hash asserted."
+  },
+  "live_ui": {
+    "observed": "2026-12-01",
+    "browser": "actual hosted CUA browser",
+    "identity": "signed out; user sessions not replaced",
+    "desktop_width": 1280,
+    "mobile_width": 390,
+    "document_width_matches_viewport": true,
+    "ask_default": "free source search",
+    "signed_out_ai_mode": "disabled with login prompt",
+    "meeting_login_links": 9,
+    "viewport_override_reset": true,
+    "signed_in_ui_coverage": "Controlled real Chromium fixtures; production authenticated functionality separately verified through isolated HTTPS client.",
+    "screenshot": "runtime/civic-assistant-published-20261201.jpg"
+  },
+  "weather_observation": {
+    "status": "stale",
+    "last_successful_fetch": "2026-12-01T05:05:17.908600+00:00",
+    "last_observed_attempt": "2026-12-01T05:40:27+00:00",
+    "cause": "Read-only probe reproduced a TLS handshake timeout reaching api.open-meteo.com; DNS resolved and no HTTP response arrived.",
+    "behavior": "Last good model reading retained and explicitly stale; scheduled source checks continue. Certificate validation unchanged.",
+    "model_calls": 0
+  },
+  "limits": [
+    "Citation membership does not prove sentence entailment.",
+    "Read-only tool restrictions, bounded usage and selected adversarial cases do not solve prompt injection.",
+    "Application tokens are not exact provider dollar billing limits; other clients and explicit trusted CLIs are outside this web ledger.",
+    "Output allowance includes reasoning; stage/network timeouts are not an exact total wall-clock deadline.",
+    "Meeting packet is selected evidence, not complete agenda/minutes or voting history.",
+    "No claim of a new Canvas submission, Juan implementation or human cross-review."
+  ]
+}
