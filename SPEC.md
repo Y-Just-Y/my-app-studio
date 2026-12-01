@@ -6,7 +6,7 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Newark Briefing Desk meeting selection and saved cited drafts.
+- **Current feature:** Automatically checked public-data cards, current council coverage and an animated Newark weather clock, following the saved briefing feature.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
 - **Next step:** Derrick and Juan try the hosted briefing flow and record their actual work and cross-review for Group Build. Approval/publication remain later scope. Preserve the previously published individual evidence and Plan receipts.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
@@ -15,6 +15,42 @@ This repository owns application code. The original three lessons did not includ
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Public-data dashboard · November 30, 2026 Eastern
+
+**Agreed extension:** Derrick requested real API-backed debt and Census data,
+current council coverage, automatic updates and a working Civic clock with
+condition-driven weather animation. Use the existing Civic host and visual
+system. Do not add another database service, hosting subscription or frontend
+framework. Implementation, research and checks are AI-assisted at his request;
+these checks do not establish Juan's work or a new Canvas submission.
+
+**Decisions:** keyless Treasury, IMF DataMapper, Legistar and Open-Meteo; a free,
+privately configured Census key. Compare Newark, Jersey City and Paterson in
+one ACS vintage with margins of error. The world figure is general-government
+gross debt as a percentage of GDP, with the projection separately labeled.
+Retain the introduced-budget status and reviewed extract. Weather uses original
+SVG/CSS scenes, current model readings and the next three full forecast days;
+the clock uses America/New_York time and reduced-motion preferences.
+
+**Boundaries:** source-specific refresh intervals, atomic public JSON cache,
+last-good data with visible failure/age warnings, and read-only public HTTP
+routes. Only selected council records enter the existing SQLite/FTS corpus;
+economic/weather readings are dashboard context. Embedding/model requests stay
+explicit and are not part of automatic refresh. The data worker receives only
+the Census credential, never the application/OpenAI configuration.
+
+**Evidence:** [issue #13](https://github.com/Y-Just-Y/my-app-studio/issues/13),
+branch `codex/civic-live-data`. Normal full APP-003 checks passed: Black, Pylint,
+492 unit/integration tests, 18 cumulative contracts and five real Chromium
+journeys (**515 total**). New checks cover malformed sources, unavailable keys,
+units, annotations, cache privacy, independent failures, refresh intervals,
+selected council import, public HTTP boundaries, condition animation, clock
+movement, failed-refresh persistence and reduced motion. AI browser inspection
+also checked desktop and 390px layouts. See the
+[data guide](docs/civic-live-data.md) and
+[local receipt](docs/checks/civic-live-local-2026-11-30.json).
+Hosted deployment and CI are recorded separately after verification.
 
 ## Newark Briefing Desk · November 30, 2026 Eastern
 

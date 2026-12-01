@@ -419,3 +419,111 @@ def _run_import(path, as_of, limit=5, *, client=None):
             "No voting histories, testimony, attachments, private data or PDF crawl.",
         ],
     }
+
+
+def fetch_upcoming_documents(as_of, limit=3, *, client=None):
+    """Read today through ninety days ahead without changing the recent importer."""
+    if (
+        not isinstance(as_of, date)
+        or isinstance(as_of, datetime)
+        or isinstance(limit, bool)
+        or not isinstance(limit, int)
+        or not 1 <= limit <= 3
+    ):
+        raise ValueError(
+            "Choose an as-of date and between one and three upcoming meetings."
+        )
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    if client is not None:
+        return _extract_upcoming(client, as_of, limit, fetched_at)
+    with httpx.Client(
+        timeout=httpx.Timeout(20, connect=5),
+        follow_redirects=False,
+        trust_env=False,
+        headers={"User-Agent": "NewarkCivicPulse-classroom-import/1.0"},
+    ) as source:
+        return _extract_upcoming(source, as_of, limit, fetched_at)
+
+
+def _extract_upcoming(client, as_of, limit, fetched_at):
+    end = as_of + timedelta(days=90)
+    lower = datetime.combine(as_of, time.min).isoformat()
+    upper = datetime.combine(end + timedelta(days=1), time.min).isoformat()
+    events, api_url, response_hash = _fetch(
+        client,
+        "events",
+        {
+            "$filter": f"EventDate ge datetime'{lower}' "
+            f"and EventDate lt datetime'{upper}' "
+            "and EventBodyName eq 'Municipal Council'",
+            "$orderby": "EventDate asc,EventId asc",
+            "$top": limit,
+        },
+    )
+    if len(events) > limit:
+        raise CivicImportError(
+            "The source exceeded the requested upcoming meeting limit."
+        )
+    documents, identifiers = [], set()
+    for event in sorted(
+        events, key=lambda row: (_meeting_date(row), _positive_id(row.get("EventId")))
+    ):
+        if not as_of <= _meeting_date(event) <= end:
+            raise CivicImportError(
+                "A meeting was outside the upcoming ninety-day window."
+            )
+        identifier = _positive_id(event.get("EventId"))
+        if identifier in identifiers:
+            raise CivicImportError("The upcoming feed repeated a meeting identity.")
+        identifiers.add(identifier)
+        documents.append(
+            _upcoming_meeting(client, event, fetched_at, api_url, response_hash)
+        )
+    if documents:
+        documents.extend(_upcoming_agenda(client, documents[0], fetched_at))
+    return documents
+
+
+def _upcoming_meeting(client, event, fetched_at, api_url, response_hash):
+    document = _meeting_document(event, fetched_at, api_url, response_hash)
+    document["url"], link_metadata = _verified_meeting_link(client, event, fetched_at)
+    document["metadata"].update(link_metadata)
+    for field in ("EventCancelled", "EventCanceled"):
+        if field in event:
+            if not isinstance(event[field], bool):
+                raise CivicImportError(
+                    "The source contained an invalid cancellation flag."
+                )
+            document["metadata"]["cancelled"] = (
+                document["metadata"].get("cancelled", False) or event[field]
+            )
+    return document
+
+
+def _upcoming_agenda(client, meeting, fetched_at):
+    """Keep existing topic filters and verify every new agenda row's event identity."""
+    event_id = meeting["metadata"]["event_id"]
+    items, api_url, response_hash = _fetch(
+        client, f"events/{event_id}/eventitems", {"$top": 100}
+    )
+    if len(items) > 100:
+        raise CivicImportError("The source exceeded the agenda-item page limit.")
+    documents = []
+    for item in items:
+        if _positive_id(item.get("EventItemEventId")) != event_id:
+            raise CivicImportError("The upcoming agenda did not match its meeting.")
+        document = _agenda_document(item, meeting, fetched_at, api_url, response_hash)
+        if document is None:
+            continue
+        if meeting["metadata"]["original_http_status"] in (404, 410):
+            identifier = document["metadata"]["event_item_id"]
+            target, record = _verify_api_record(
+                client, f"eventitems/{identifier}", "EventItemId", identifier
+            )
+            if record.get("EventItemEventId") != event_id:
+                raise CivicImportError("The fallback agenda did not match its meeting.")
+            document["url"] = target
+        documents.append(document)
+        if len(documents) >= MAX_AGENDA_ITEMS:
+            break
+    return documents

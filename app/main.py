@@ -14,7 +14,15 @@ from fastapi.templating import Jinja2Templates
 from dotenv import load_dotenv
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import branding, civic_briefings, civic_store, database, security
+from app import (
+    branding,
+    civic_briefings,
+    civic_live,
+    civic_live_format,
+    civic_store,
+    database,
+    security,
+)
 from app.features import accounts, briefings, civic, portfolio, roles
 from app.settings import Settings
 from studio_tools.live import revision as current_revision
@@ -69,6 +77,12 @@ def create_app(settings=None):
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
     application.state.templates.env.filters["civic_time"] = _civic_time
+    application.state.templates.env.filters.update(
+        live_money=civic_live_format.money,
+        live_trillions=civic_live_format.trillions,
+        live_number=civic_live_format.number,
+        live_percent=civic_live_format.percent,
+    )
     application.state.live_reload = (
         settings.mode == "development" and os.getenv("STUDIO_LIVE_RELOAD", "1") == "1"
     )
@@ -116,7 +130,27 @@ def create_app(settings=None):
         return application.state.templates.TemplateResponse(
             request=request,
             name="home.html",
-            context={"civic": civic.status(request)},
+            context={
+                "civic": civic.status(request),
+                "live": civic_live.snapshot(application.state.civic_database),
+            },
+        )
+
+    @application.get("/api/civic/live")
+    def live_data():
+        """Serve only cached public figures; visitors cannot trigger upstream calls."""
+        return civic_live.snapshot(application.state.civic_database)
+
+    @application.get("/live-dashboard", include_in_schema=False)
+    def live_dashboard(request: Request):
+        """Refresh the public cards without reloading a form or requesting a model."""
+        return application.state.templates.TemplateResponse(
+            request=request,
+            name="civic_dashboard.html",
+            context={
+                "civic": civic.status(request),
+                "live": civic_live.snapshot(application.state.civic_database),
+            },
         )
 
     @application.get("/docs", include_in_schema=False)
