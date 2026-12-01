@@ -6,15 +6,17 @@
 {% set draft_form = form|default({}) %}
 {% set summary_access = ai_access|default({'state': 'unavailable', 'remaining_requests': none, 'remaining_tokens': none, 'reset_at': none, 'retry_after_seconds': none}) %}
 {% set summary_state = summary_access.state if viewer else 'login_required' %}
+{% set state_labels = {'draft': 'Draft', 'in_review': 'In review', 'changes_requested': 'Changes requested', 'approved': 'Approved for publication', 'published': 'Published'} %}
 <div class="briefings-page" data-civic-summaries data-ai-state="{{ summary_state }}" data-ai-enabled="{{ 'true' if ai_enabled else 'false' }}">
   <header class="briefings-heading">
     <div>
       <p class="eyebrow">Newark Briefing Desk</p>
       <h1>Bring the record into focus.</h1>
-      <p class="briefings-lede">Choose a saved council meeting. Build a cited draft. Share it for a closer read.</p>
+      <p class="briefings-lede">Choose a saved council meeting. Build a cited draft. Review it together, then choose what to publish.</p>
     </div>
     <p class="briefings-disclosure">These are selected imported public records, not a complete meeting calendar. A schedule or final agenda does not establish that a meeting happened or an item passed.</p>
   </header>
+  <div class="briefings-public-entry"><p>Read the briefings that completed review and were explicitly published.</p><a class="briefings-record-link" href="/briefings/published">Browse published briefings</a></div>
 
   <div class="briefings-overview">
     <section class="briefings-panel briefings-create" aria-labelledby="create-title">
@@ -59,7 +61,7 @@
           <div class="briefings-field">
             <label for="briefing-reviewer">Reviewer username (optional)</label>
             <input id="briefing-reviewer" name="reviewer_username" value="{{ draft_form.get('reviewer_username', '') }}" minlength="3" maxlength="32" pattern="[a-z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="reviewer-help">
-            <p id="reviewer-help" class="briefings-help">Use an existing Civic account’s exact lowercase username to share read-only access. Leave blank to keep the draft to yourself.</p>
+            <p id="reviewer-help" class="briefings-help">Use a different existing Civic account’s exact lowercase username. That reviewer can read the draft and make a decision after you send it for review. Leave blank to keep the draft to yourself.</p>
           </div>
         </fieldset>
         <div class="briefings-form-actions">
@@ -75,21 +77,22 @@
       <ol class="briefings-steps">
         <li><strong>Choose a saved record</strong><span>Begin with one imported meeting and its selected linked agenda records.</span></li>
         <li><strong>Shape a draft</strong><span>Start from source passages or explicitly choose AI assistance. Check the wording against the saved evidence.</span></li>
-        <li><strong>Share for a read</strong><span>The owner edits. An assigned Civic reviewer can read the draft and its source snapshots.</span></li>
+        <li><strong>Send for review</strong><span>A different assigned reviewer checks the saved wording and sources, then approves or requests changes.</span></li>
+        <li><strong>Choose to publish</strong><span>After approval, the owner can explicitly publish the reviewed text and source snapshot.</span></li>
       </ol>
-      <p class="briefings-context-note">Briefings stay in Draft. Review decisions and public publication are not part of this first workspace.</p>
+      <p class="briefings-context-note">Sending, reviewing and publishing make no AI requests. Editing or changing the reviewer removes any public copy and requires another review. Private review notes and account details stay in the workspace.</p>
     </aside>
   </div>
 
   {% if viewer %}
   <section class="briefings-section" aria-labelledby="drafts-title">
-    <div class="briefings-section-heading"><h2 id="drafts-title">Your briefing drafts</h2><p class="briefings-meta">Owned by you or shared with you</p></div>
+    <div class="briefings-section-heading"><h2 id="drafts-title">Your briefings</h2><p class="briefings-meta">Owned by you or assigned to you for review</p></div>
     {% if drafts %}
     <ul class="briefings-draft-list">
       {% for draft in drafts %}
       <li class="briefings-draft-row">
-        <div><p class="briefings-meta">{{ 'Shared with you · read only' if draft.shared else 'Your draft' }} · {{ 'AI-assisted' if draft.method == 'ai' else 'Source-based' }}</p><h3><a href="/briefings/{{ draft.id }}">{{ draft.title }}</a></h3><p class="briefings-meta">Owner: {{ draft.owner_username }}{% if draft.reviewer_username %} · Reviewer: {{ draft.reviewer_username }}{% endif %}</p></div>
-        <div class="briefings-draft-state"><span class="badge">{{ draft.status }}</span><p class="briefings-meta">Revision {{ draft.revision }}<br>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time></p></div>
+        <div><p class="briefings-meta">{{ 'Assigned to you · text is read only' if draft.shared else 'Your briefing' }} · {{ 'AI-assisted' if draft.method == 'ai' else 'Source-based' }}</p><h3><a href="/briefings/{{ draft.id }}">{{ draft.title }}</a></h3><p class="briefings-meta">Owner: {{ draft.owner_username }}{% if draft.reviewer_username %} · Reviewer: {{ draft.reviewer_username }}{% endif %}</p></div>
+        <div class="briefings-draft-state"><span class="badge">{{ state_labels.get(draft.workflow.state, draft.status) if draft.workflow is defined else draft.status }}</span><p class="briefings-meta">Revision {{ draft.revision }}<br>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time></p></div>
       </li>
       {% endfor %}
     </ul>

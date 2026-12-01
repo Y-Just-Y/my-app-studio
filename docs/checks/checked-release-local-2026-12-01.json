@@ -1,0 +1,46 @@
+{
+  "checked_at": "2026-12-01T08:43:13.671803+00:00",
+  "branch": "codex/civic-checked-release",
+  "base_revision": "f8995d6183644f7dc7f604cd23566abbb20eebe6",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/17",
+  "assistance": "AI-assisted engineering requested by Derrick. User explicitly approved dfp@njit.edu for public contact and confirmed Juan contributions pending. No learner quote, human review or Canvas submission is invented.",
+  "full_check": {
+    "command": "PYTHONTZPATH= .venv/bin/python studio.py check",
+    "black": "passed",
+    "pylint": "passed",
+    "unit_integration": 638,
+    "contracts": 18,
+    "real_chromium_journeys": 14,
+    "total": 670,
+    "result": "passed"
+  },
+  "new_checks": {
+    "workflow_regressions": 34,
+    "portfolio_route_cases": 6,
+    "real_workflow_journeys": 1,
+    "real_portfolio_journeys": 2
+  },
+  "boundaries": [
+    "additive two-table migration preserves original fourteen draft columns and legacy rows",
+    "assigned separate reviewer only; unrelated members/admins denied; owners cannot self-review",
+    "CSRF, strict forms, explicit approval/publication confirmations and revision conflicts",
+    "source/version/hash rechecks and writer transactions through publication commit, including WAL race",
+    "editing/reassigning clears approval and removes active public copy; historical snapshots stay private",
+    "public projection excludes account names/UUIDs, private draft IDs and review notes",
+    "stale-source reviewer can request changes while approval remains blocked",
+    "real keyboard/narrow layouts and approved mailto link; no automatic model use"
+  ],
+  "finding_and_fix": "Root review found can_review hid request-changes when sources were stale. Separate-reviewer decision form now remains available; approval is disabled and server-rejected, while request-changes succeeds. A regression preserves the boundary.",
+  "model_requests": 0,
+  "embedding_requests": 0,
+  "pending": [
+    "exact source revision and CI",
+    "candidate packaging and isolated restore",
+    "hosted workflow/positive-negative RAG/repeat-import checks",
+    "hosted restart and final restore",
+    "published portfolio/record links",
+    "Juan actual contribution and cross-review",
+    "Canvas submission approval/receipt"
+  ],
+  "approved_intro_and_asteri_case_preserved": true
+}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ publication.title }} · Published briefing · {{ brand.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block content %}
+<article class="briefings-page briefings-public-page">
+  <header class="briefings-heading">
+    <div><a class="briefings-back" href="/briefings/published">Published briefings</a><p class="eyebrow">Newark Briefing Desk</p><h1>{{ publication.title }}</h1></div>
+    <div class="briefings-disclosure"><span class="badge">Reviewed and published</span><p>This saved wording and source snapshot completed the assigned review before publication. It is an independent student briefing, not official minutes or evidence that an agenda item passed.</p></div>
+  </header>
+  <dl class="briefings-public-facts">
+    <div><dt>Published</dt><dd><time datetime="{{ publication.published_at }}">{{ publication.published_at|civic_time }}</time></dd></div>
+    <div><dt>Preparation</dt><dd>{{ 'AI-assisted' if publication.method == 'ai' else 'Started from saved sources' }}</dd></div>
+    <div><dt>Published text</dt><dd>Revision {{ publication.revision }}</dd></div>
+  </dl>
+  {% if source_changes %}
+  <section class="briefings-message briefings-source-change" aria-labelledby="public-source-change-title" data-public-source-warning>
+    <h2 id="public-source-change-title">Source records have changed</h2>
+    <p>The current collection differs from the evidence captured for this briefing. The published text and passages below remain the reviewed snapshot. Check the original records before relying on a claim.</p>
+  </section>
+  {% endif %}
+  <div class="briefing-detail-layout">
+    <section class="briefings-panel" aria-labelledby="published-text-title">
+      <h2 id="published-text-title">The briefing</h2>
+      <div class="briefings-body" data-published-briefing-text>{{ publication.body|e }}</div>
+      {% if publication.citation_ids %}<p class="briefings-help">Cited passages: {% for citation_id in publication.citation_ids %}<code>{{ citation_id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </section>
+    <aside class="briefings-evidence" aria-labelledby="published-sources-title">
+      <p class="eyebrow">The reviewed source snapshot</p>
+      <h2 id="published-sources-title">Saved evidence</h2>
+      <p>Selected meeting and agenda passages, not complete minutes or voting history. A fetch date shows when a record was saved; it does not establish when a meeting occurred or an item passed.</p>
+      {% for source in publication.sources %}
+      {% set metadata = source.metadata|default({}) %}
+      <details class="briefings-source" {% if loop.first %}open{% endif %}>
+        <summary><span class="briefings-source-title">{{ source.title }}</span><code class="briefings-source-id">{{ source.chunk_id }}</code></summary>
+        <div class="briefings-source-content">
+          {% if source.url and source.url.startswith('https://') %}<a class="briefings-record-link" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open official record<span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+          <p class="briefings-passage">{{ source.text|e }}</p>
+          <dl class="briefings-facts briefings-source-facts">
+            <dt>Record date or period</dt><dd>{{ metadata.get('meeting_date') or metadata.get('year') or metadata.get('fiscal_year') or source.period_label|default('Not provided') }}</dd>
+            {% if metadata.get('status') or source.document_status|default('') %}<dt>Document status</dt><dd>{{ metadata.get('status') or source.document_status }}</dd>{% endif %}
+            <dt>Source fetched</dt><dd>{% if source.fetched_at %}<time datetime="{{ source.fetched_at }}">{{ source.fetched_at|civic_time }}</time>{% else %}Not provided{% endif %}</dd>
+            {% if source.source_updated_at %}<dt>Source updated</dt><dd><time datetime="{{ source.source_updated_at }}">{{ source.source_updated_at|civic_time }}</time></dd>{% endif %}
+          </dl>
+        </div>
+      </details>
+      {% else %}<p class="briefings-empty">No source passages are available for this published snapshot.</p>{% endfor %}
+    </aside>
+  </div>
+</article>
+{% endblock %}

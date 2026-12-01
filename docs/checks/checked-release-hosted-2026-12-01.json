@@ -1,0 +1,14 @@
+{
+  "status": "pending",
+  "scope": "Current checked-release candidate is not yet deployed. Prior dated receipts remain separate.",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/17",
+  "expected_checks": [
+    "HTTPS routes and public contact links",
+    "isolated authenticated workflow and public privacy",
+    "supported and unsupported RAG evidence",
+    "repeat real-source import",
+    "data/usage persistence and isolated archive restore"
+  ],
+  "human_contributions": "Juan pending; automated fixtures are not human peer review.",
+  "canvas_submitted": false
+}

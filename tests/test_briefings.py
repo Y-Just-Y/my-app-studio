@@ -1,8 +1,10 @@
 """Private briefing workflows use isolated accounts/corpus and mocked AI only."""
 
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
+import re
 import sqlite3
 from types import SimpleNamespace
 from urllib.parse import urlencode
@@ -12,7 +14,8 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 import pytest
 
-from app import civic_ai, civic_briefings, civic_limits, civic_store, civic_usage
+from app import civic_ai, civic_briefing_workflow, civic_briefings
+from app import civic_limits, civic_refresh, civic_store, civic_usage
 from app import database, security
 from app.main import create_app
 
@@ -461,3 +464,521 @@ def test_ai_disabled_and_provider_failure_are_truthful(desk, monkeypatch):
     assert response.status_code == 503
     assert "synthetic-private-upstream-detail" not in response.text
     assert civic_briefings.drafts(desk.path, desk.users["draft_owner"]["id"]) == []
+
+
+def _decision(desk, location, decision, version, **changes):
+    form = {
+        "csrf_token": _csrf(desk.client),
+        "action": decision,
+        "revision": str(version),
+        "review_note": "",
+    }
+    form.update(changes)
+    return desk.client.post(location + "/workflow", data=form, follow_redirects=False)
+
+
+def _draft(desk, location):
+    return desk.client.get(location).context["draft"]
+
+
+def _reviewable(desk):
+    _login(desk)
+    response, _ = _create(desk, reviewer="draft_reviewer")
+    location = response.headers["location"]
+    assert _decision(desk, location, "submit", 1).status_code == 303
+    return location
+
+
+def _approved(desk):
+    location = _reviewable(desk)
+    _login(desk, "draft_reviewer")
+    assert (
+        _decision(desk, location, "approve", 2, sources_checked="yes").status_code
+        == 303
+    )
+    _login(desk)
+    return location
+
+
+def _published(desk):
+    location = _approved(desk)
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 303
+    draft = _draft(desk, location)
+    return location, "/briefings/published/" + draft["workflow"]["public_id"]
+
+
+def test_old_fourteen_column_database_migrates_additively_without_data_loss(
+    desk, tmp_path
+):
+    _login(desk)
+    response, _ = _create(desk, reviewer="draft_reviewer")
+    original = _draft(desk, response.headers["location"])
+    legacy = tmp_path / "old-briefings.sqlite3"
+    with sqlite3.connect(desk.path) as current, sqlite3.connect(legacy) as old:
+        for table in ("briefing_drafts", "briefing_requests"):
+            schema = current.execute(
+                "SELECT sql FROM sqlite_master WHERE name=?", (table,)
+            ).fetchone()[0]
+            old.execute(schema)
+            rows = current.execute("SELECT * FROM " + table).fetchall()
+            old.executemany(
+                "INSERT INTO "
+                + table
+                + " VALUES("
+                + ",".join("?" for _ in rows[0])
+                + ")",
+                rows,
+            )
+        before = old.execute("SELECT * FROM briefing_drafts").fetchall()
+        columns = old.execute("PRAGMA table_info(briefing_drafts)").fetchall()
+    civic_briefings.initialize(legacy)
+    civic_briefings.initialize(legacy)
+    with sqlite3.connect(legacy) as connection:
+        assert (
+            connection.execute("PRAGMA table_info(briefing_drafts)").fetchall()
+            == columns
+        )
+        assert len(columns) == 14
+        assert connection.execute("SELECT * FROM briefing_drafts").fetchall() == before
+    restored = civic_briefings.get_draft(legacy, original["id"], original["owner_id"])
+    assert (
+        restored["workflow"]["state"] == "draft"
+        and restored["sources"] == original["sources"]
+    )
+
+
+@pytest.mark.parametrize("admin", [False, True])
+def test_owner_cannot_assign_self_as_reviewer_even_when_admin(desk, admin):
+    if admin:
+        database.set_role(desk.settings, "draft_owner", "admin")
+    _login(desk)
+    assert _create(desk, reviewer="draft_owner")[0].status_code == 422
+    response, _ = _create(desk)
+    location = response.headers["location"]
+    assert _edit(desk, location, reviewer_username="draft_owner").status_code == 422
+    assert _decision(desk, location, "submit", 1).status_code == 409
+    assert _draft(desk, location)["revision"] == 1
+
+
+def test_review_and_explicit_publication_have_separate_authority_and_confirmations(
+    desk,
+):
+    location = _reviewable(desk)
+    assert (
+        _decision(desk, location, "approve", 2, sources_checked="yes").status_code
+        == 404
+    )
+    _login(desk, "draft_reviewer")
+    current = desk.client.get(location)
+    assert current.context["workflow_permissions"]["can_review"] is True
+    assert current.context["can_edit"] is False
+    assert _decision(desk, location, "approve", 2).status_code == 422
+    assert (
+        _decision(
+            desk,
+            location,
+            "approve",
+            2,
+            sources_checked="yes",
+            review_note="Private source check completed.",
+        ).status_code
+        == 303
+    )
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 404
+    _login(desk)
+    assert _draft(desk, location)["workflow"]["approved_revision"] == 3
+    assert _decision(desk, location, "publish", 3).status_code == 422
+    assert civic_briefings.published(desk.path) == []
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 303
+    draft = _draft(desk, location)
+    assert draft["workflow"]["state"] == "published" and draft["revision"] == 4
+    assert draft["workflow"]["public_id"] != draft["id"]
+
+
+def test_stale_decisions_preserve_note_and_cannot_reuse_approval(desk):
+    location = _reviewable(desk)
+    _login(desk, "draft_reviewer")
+    rejected = _decision(
+        desk,
+        location,
+        "approve",
+        1,
+        sources_checked="yes",
+        review_note="Unsaved review note",
+    )
+    assert rejected.status_code == 409
+    assert rejected.context["workflow_form"]["review_note"] == "Unsaved review note"
+    assert rejected.context["workflow_form"]["sources_checked"] == "yes"
+    assert rejected.context["workflow_form"]["revision"] == "1"
+    assert rejected.context["draft"]["revision"] == 2
+    assert (
+        _decision(desk, location, "approve", 2, sources_checked="yes").status_code
+        == 303
+    )
+    assert (
+        _decision(desk, location, "approve", 2, sources_checked="yes").status_code
+        == 409
+    )
+    _login(desk)
+    assert _decision(desk, location, "publish", 2, ack_public="yes").status_code == 409
+    assert civic_briefings.published(desk.path) == []
+
+
+def test_changes_requested_then_edit_and_resubmit_requires_new_review(desk):
+    location = _reviewable(desk)
+    _login(desk, "draft_reviewer")
+    assert (
+        _decision(
+            desk,
+            location,
+            "request_changes",
+            2,
+            review_note="Clarify the selected-source limit.",
+        ).status_code
+        == 303
+    )
+    assert _draft(desk, location)["workflow"]["state"] == "changes_requested"
+    _login(desk)
+    assert (
+        _edit(
+            desk, location, revision="3", reviewer_username="draft_reviewer"
+        ).status_code
+        == 303
+    )
+    current = _draft(desk, location)
+    assert current["workflow"]["state"] == "draft"
+    assert current["workflow"]["approved_revision"] is None
+    assert current["workflow"]["review_note"] == "Clarify the selected-source limit."
+    assert _decision(desk, location, "publish", 4, ack_public="yes").status_code == 409
+    assert _decision(desk, location, "submit", 4).status_code == 303
+    _login(desk, "draft_reviewer")
+    assert (
+        _decision(desk, location, "approve", 5, sources_checked="yes").status_code
+        == 303
+    )
+
+
+@pytest.mark.parametrize("reassign", [False, True])
+def test_edit_or_reassignment_withdraws_public_copy_without_mutating_snapshot(
+    desk, reassign
+):
+    location, public_url = _published(desk)
+    with sqlite3.connect(desk.path) as connection:
+        original = connection.execute(
+            "SELECT snapshot FROM briefing_publications"
+        ).fetchone()[0]
+    reviewer = "other_member" if reassign else "draft_reviewer"
+    assert (
+        _edit(desk, location, revision="4", reviewer_username=reviewer).status_code
+        == 303
+    )
+    changed = _draft(desk, location)
+    assert (
+        changed["workflow"]["state"] == "draft"
+        and changed["workflow"]["approved_revision"] is None
+    )
+    assert changed["workflow"]["public_id"] is None
+    assert desk.client.get(public_url).status_code == 404
+    assert civic_briefings.published(desk.path) == []
+    with sqlite3.connect(desk.path) as connection:
+        assert (
+            connection.execute("SELECT snapshot FROM briefing_publications").fetchone()[
+                0
+            ]
+            == original
+        )
+    assert _decision(desk, location, "publish", 5, ack_public="yes").status_code == 409
+    if reassign:
+        _login(desk, "draft_reviewer")
+        assert desk.client.get(location).status_code == 404
+        assert (
+            _decision(desk, location, "approve", 5, sources_checked="yes").status_code
+            == 404
+        )
+
+
+def test_owner_can_withdraw_and_old_public_id_is_not_a_draft_alias(desk):
+    location, public_url = _published(desk)
+    assert _decision(desk, location, "withdraw", 4).status_code == 303
+    assert desk.client.get(public_url).status_code == 404
+    assert civic_briefings.published(desk.path) == []
+    assert _draft(desk, location)["workflow"]["state"] == "draft"
+    desk.client.cookies.clear()
+    assert desk.client.get("/briefings/published").status_code == 200
+    assert desk.client.get(public_url).status_code == 404
+    assert (
+        desk.client.get(
+            "/briefings/published/" + location.rsplit("/", 1)[-1]
+        ).status_code
+        == 404
+    )
+
+
+@pytest.mark.parametrize("action", ["withdraw", "request_changes"])
+def test_withdrawal_or_requesting_changes_remains_available_during_source_refresh(
+    desk, action
+):
+    if action == "withdraw":
+        location, _ = _published(desk)
+        revision = 4
+    else:
+        location = _reviewable(desk)
+        _login(desk, "draft_reviewer")
+        revision = 2
+    with civic_refresh.writer_lock(desk.corpus):
+        assert _decision(desk, location, action, revision).status_code == 303
+
+
+@pytest.mark.parametrize("stage", ["submit", "approve", "publish"])
+@pytest.mark.parametrize("change", ["version", "source_hash", "chunk_hash"])
+def test_changed_source_version_blocks_new_review_decisions_and_publication(
+    desk, stage, change
+):
+    if stage == "submit":
+        _login(desk)
+        response, _ = _create(desk, reviewer="draft_reviewer")
+        location, revision = response.headers["location"], 1
+    elif stage == "approve":
+        location, revision = _reviewable(desk), 2
+        _login(desk, "draft_reviewer")
+    else:
+        location, revision = _approved(desk), 3
+    original = _draft(desk, location)
+    if change == "version":
+        updated = deepcopy(desk.documents[0])
+        updated["text"] = "Corrected fixture record now lists the Annex."
+        civic_store.upsert_documents(desk.corpus, [updated])
+    else:
+        table = "civic_sources" if change == "source_hash" else "civic_chunks"
+        with sqlite3.connect(desk.corpus) as connection:
+            connection.execute(
+                "UPDATE " + table + " SET content_hash=? WHERE source_id=?",
+                ("d" * 64, "newark-meeting-42"),
+            )
+    checks = (
+        {"sources_checked": "yes"}
+        if stage == "approve"
+        else {"ack_public": "yes"} if stage == "publish" else {}
+    )
+    response = _decision(desk, location, stage, revision, **checks)
+    assert response.status_code == 409
+    assert response.context["source_changes"] == ["newark-meeting-42"]
+    assert _draft(desk, location)["revision"] == original["revision"]
+    assert civic_briefings.published(desk.path) == []
+
+
+def test_refetch_is_allowed_and_later_source_change_warns_without_rewriting_publication(
+    desk,
+):
+    location = _approved(desk)
+    refetched = deepcopy(desk.documents[0])
+    refetched["fetched_at"] = "2026-12-02T12:00:00+00:00"
+    civic_store.upsert_documents(desk.corpus, [refetched])
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 303
+    public_url = (
+        "/briefings/published/" + _draft(desk, location)["workflow"]["public_id"]
+    )
+    old = desk.client.get(public_url).context["publication"]
+    refetched["text"] = "A later corrected source record."
+    civic_store.upsert_documents(desk.corpus, [refetched])
+    response = desk.client.get(public_url)
+    assert response.status_code == 200 and response.context["publication"] == old
+    assert response.context["source_changes"] == ["newark-meeting-42"]
+
+
+def test_public_payload_contains_only_sanitized_snapshot_and_private_note_never_leaks(
+    desk,
+):
+    location = _reviewable(desk)
+    _login(desk, "draft_reviewer")
+    secret = "PRIVATE REVIEW NOTE <script>not public</script>"
+    assert (
+        _decision(
+            desk, location, "approve", 2, sources_checked="yes", review_note=secret
+        ).status_code
+        == 303
+    )
+    _login(desk)
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 303
+    draft = _draft(desk, location)
+    public_url = "/briefings/published/" + draft["workflow"]["public_id"]
+    desk.client.cookies.clear()
+    detail = desk.client.get(public_url)
+    listing = desk.client.get("/briefings/published")
+    assert detail.status_code == 200 and listing.status_code == 200
+    publication = detail.context["publication"]
+    assert set(publication) == {
+        "id",
+        "title",
+        "body",
+        "method",
+        "model",
+        "sources",
+        "citation_ids",
+        "revision",
+        "published_at",
+    }
+    for response in (detail, listing):
+        for private in (
+            secret,
+            draft["id"],
+            "draft_owner",
+            "draft_reviewer",
+            *(user["id"] for user in desk.users.values()),
+        ):
+            assert private not in response.text
+    assert "owner_id" not in str(publication) and "review_note" not in str(publication)
+    assert desk.client.get(location, follow_redirects=False).status_code == 303
+
+
+def test_other_admin_and_anonymous_users_have_no_review_or_publish_authority(desk):
+    location = _reviewable(desk)
+    database.set_role(desk.settings, "other_member", "admin")
+    _login(desk, "other_member")
+    for action in ("submit", "approve", "request_changes", "publish", "withdraw"):
+        assert _decision(desk, location, action, 2).status_code == 404
+    desk.client.cookies.clear()
+    assert _decision(desk, location, "approve", 2).status_code == 401
+    assert desk.client.get("/briefings/published").context["publications"] == []
+
+
+@pytest.mark.parametrize(
+    "changes,status",
+    [
+        ({"csrf_token": "wrong"}, 403),
+        ({"review_note": "x" * 2001}, 422),
+        ({"action": "admin_approve"}, 422),
+        ({"revision": "0"}, 422),
+        ({"owner_id": "forged"}, 422),
+        ({"sources_checked": "no"}, 422),
+    ],
+)
+def test_workflow_input_and_csrf_guards_never_mutate(desk, changes, status):
+    location = _reviewable(desk)
+    before = _draft(desk, location)
+    assert _decision(desk, location, "submit", 2, **changes).status_code == status
+    assert _draft(desk, location) == before
+
+
+@pytest.mark.parametrize("journal", ["DELETE", "WAL"])
+def test_publish_holds_corpus_write_reservation_through_snapshot_commit(
+    desk, monkeypatch, journal
+):
+    location = _approved(desk)
+    with sqlite3.connect(desk.corpus) as connection:
+        assert (
+            connection.execute("PRAGMA journal_mode=" + journal).fetchone()[0].upper()
+            == journal
+        )
+    original = civic_briefing_workflow._public_snapshot
+    attempted = []
+
+    def outside_writer():
+        with sqlite3.connect(desk.corpus, timeout=0.05) as connection:
+            connection.execute(
+                "UPDATE civic_sources SET content_hash=? WHERE source_id=?",
+                ("changed", "newark-meeting-42"),
+            )
+
+    def interleave(*args):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with pytest.raises(sqlite3.OperationalError, match="locked"):
+                pool.submit(outside_writer).result(timeout=2)
+        attempted.append(True)
+        return original(*args)
+
+    monkeypatch.setattr(civic_briefing_workflow, "_public_snapshot", interleave)
+    assert _decision(desk, location, "publish", 3, ack_public="yes").status_code == 303
+    assert attempted == [True]
+    assert desk.client.get(location).context["source_changes"] == []
+
+
+def test_workflow_stream_and_duplicate_fields_are_bounded_before_decision(desk):
+    location = _reviewable(desk)
+    original = _draft(desk, location)
+    pairs = [
+        ("csrf_token", _csrf(desk.client)),
+        ("action", "submit"),
+        ("revision", "2"),
+        ("revision", "1"),
+    ]
+    assert (
+        desk.client.post(
+            location + "/workflow",
+            content=urlencode(pairs),
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        ).status_code
+        == 422
+    )
+    assert (
+        desk.client.post(
+            location + "/workflow",
+            content=b"x" * 160_001,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        ).status_code
+        == 413
+    )
+    assert _draft(desk, location) == original
+
+
+def test_owner_published_html_is_escaped_for_anonymous_visitors(desk):
+    _login(desk)
+    response, _ = _create(desk, reviewer="draft_reviewer")
+    location = response.headers["location"]
+    title = "<script>alert(1)</script>"
+    body = "<img src=x onerror=alert(2)>"
+    assert (
+        _edit(
+            desk, location, title=title, body=body, reviewer_username="draft_reviewer"
+        ).status_code
+        == 303
+    )
+    assert _decision(desk, location, "submit", 2).status_code == 303
+    _login(desk, "draft_reviewer")
+    assert (
+        _decision(desk, location, "approve", 3, sources_checked="yes").status_code
+        == 303
+    )
+    _login(desk)
+    assert _decision(desk, location, "publish", 4, ack_public="yes").status_code == 303
+    public_id = _draft(desk, location)["workflow"]["public_id"]
+    desk.client.cookies.clear()
+    page = desk.client.get("/briefings/published/" + public_id)
+    assert page.status_code == 200
+    assert title not in page.text and body not in page.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page.text
+    assert "&lt;img src=x onerror=alert(2)&gt;" in page.text
+
+
+def test_stale_in_review_evidence_allows_request_changes_but_not_approval(desk):
+    location = _reviewable(desk)
+    changed = deepcopy(desk.documents[0])
+    changed["text"] = "The updated source now lists the Annex."
+    civic_store.upsert_documents(desk.corpus, [changed])
+    _login(desk, "draft_reviewer")
+    page = desk.client.get(location)
+    assert page.context["source_changes"] == ["newark-meeting-42"]
+    assert page.context["workflow_permissions"]["can_review"] is True
+    buttons = re.findall(r"<button\b[^>]*>", page.text)
+    approve = next(tag for tag in buttons if 'value="approve"' in tag)
+    request_changes = next(tag for tag in buttons if 'value="request_changes"' in tag)
+    assert "disabled" in approve and "disabled" not in request_changes
+    assert (
+        _decision(desk, location, "approve", 2, sources_checked="yes").status_code
+        == 409
+    )
+    assert _draft(desk, location)["workflow"]["state"] == "in_review"
+    assert (
+        _decision(
+            desk,
+            location,
+            "request_changes",
+            2,
+            review_note="Please replace the superseded evidence before review.",
+        ).status_code
+        == 303
+    )
+    current = _draft(desk, location)
+    assert current["workflow"]["state"] == "changes_requested"
+    assert current["revision"] == 3
+    assert current["workflow"]["approved_revision"] is None

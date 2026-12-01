@@ -6,15 +6,42 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** A guarded Newark AI assistant and signed-in meeting-summary previews, following the deployed public-data dashboard and briefing workspace.
+- **Current feature:** Review 3: revision-bound briefing review/publication, portfolio RAG/group cases, and traceable checked-release records.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
-- **Next step:** Derrick and Juan try the hosted briefing flow and record their actual work and cross-review for Group Build. Approval/publication remain later scope. Preserve the previously published individual evidence and Plan receipts.
+- **Next step:** Finish and verify the authorized review/publication path and portfolio cases, publish the checked records, and retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build history and private reflection boundaries.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
 
 This repository owns application code. The original three lessons did not include
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Checked release completion · December 1, 2026 Eastern
+
+Derrick requested the remaining Review 3 work after the current Canvas entries
+were read directly. Individual portfolio/RAG is due December 3 at 1 p.m. Eastern;
+group evidence is due December 11 at 11:59 p.m., with the group demo completed
+by December 10 at 2:20 p.m. Earlier dates in historical records stay historical.
+
+Complete the agreed separate-reviewer workflow: revision/source-bound review,
+requested changes or approval, explicit owner publication, sanitized public
+snapshots and withdrawal/re-review after editing. Keep current sign-in/CSRF,
+private-draft permissions, source writer coordination, usage guards and the
+existing four-database/host boundary. Model tools remain read-only. Add public
+RAG/group portfolio cases and recorded contact/link/keyboard/mobile checks.
+
+[Issue #17](https://github.com/Y-Just-Y/my-app-studio/issues/17), branch
+`codex/civic-checked-release`, and the [release guide](docs/checked-release.md)
+track AI-assisted engineering. The normal full check passed Black/Pylint,
+638 unit/integration cases, 18 cumulative contracts and 14 real Chromium
+journeys (670 total). New checks cover 34 review/publication regressions, six
+portfolio route cases and three browser journeys. Root review corrected a stale
+source case so the reviewer can request changes while approval stays blocked.
+Derrick explicitly approved public contact dfp@njit.edu and confirmed Juan's
+work remains pending. CI and hosted activation/trials are pending until verified.
+Juan's actual work, cross-review, human research feedback and contribution lines
+are not supplied by automated tests. No new learner quote, grade, merge or Canvas
+submission is claimed.
 
 ## Guarded AI assistant and meeting summaries · December 1, 2026 Eastern
 

@@ -1,4 +1,4 @@
-"""Authenticated draft creation/editing; an assigned reviewer has read access only."""
+"""Private drafting, separate review, and explicitly published public snapshots."""
 
 import re
 import sqlite3
@@ -13,9 +13,11 @@ from starlette.concurrency import run_in_threadpool
 from app import (
     civic_access,
     civic_ai,
+    civic_briefing_workflow,
     civic_briefings,
     civic_budget_policy,
     civic_limits,
+    civic_refresh,
     security,
 )
 from app.features.accounts import render
@@ -50,6 +52,17 @@ class Edit(BaseModel):
     body: str = Field(min_length=1, max_length=12_000)
     reviewer_username: str = Field(default="", pattern=r"^(?:[a-z0-9_]{3,32})?$")
     revision: int = Field(ge=1, le=2_147_483_647)
+
+
+class WorkflowAction(BaseModel):
+    """Small decision forms cannot edit prose or choose publication metadata."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    action: str = Field(pattern=r"^(submit|request_changes|approve|publish|withdraw)$")
+    revision: int = Field(ge=1, le=2_147_483_647)
+    review_note: str = Field(default="", max_length=2000)
+    sources_checked: str | None = Field(default=None, pattern=r"^yes$")
+    ack_public: str | None = Field(default=None, pattern=r"^yes$")
 
 
 def _path(request):
@@ -98,18 +111,29 @@ def _list(request, user, *, form=None, error=None, status=200):
 def _detail(request, user, draft, feedback=None):
     feedback = feedback or {}
     error, status = feedback.get("error"), feedback.get("status", 200)
+    changed = civic_briefings.source_changes(
+        request.app.state.civic_database, draft["sources"]
+    )
     return render(
         request,
         "briefing_detail.html",
         {
             "draft": draft,
             "can_edit": draft["owner_id"] == user["id"],
-            "source_changes": civic_briefings.source_changes(
-                request.app.state.civic_database, draft["sources"]
+            "source_changes": changed,
+            "workflow_permissions": civic_briefing_workflow.permissions(
+                draft, user["id"], stale=bool(changed)
             ),
+            "public_url": (
+                "/briefings/published/" + draft["workflow"]["public_id"]
+                if draft["workflow"]["public_id"]
+                else None
+            ),
+            "workflow_error": feedback.get("workflow_error"),
+            "workflow_form": feedback.get("workflow_form") or {},
             "error": error,
             "form": feedback.get("form"),
-            "conflict": status == 409,
+            "conflict": status == 409 and not feedback.get("workflow_error"),
             "saved": request.query_params.get("saved") == "1" and error is None,
         },
         status=status,
@@ -194,7 +218,7 @@ def _create(request, user, values):
     completed = False
     try:
         assigned = civic_briefings.reviewer(
-            request.app.state.settings, values["reviewer_username"]
+            request.app.state.settings, values["reviewer_username"], owner_id=user["id"]
         )
         chunks = civic_briefings.evidence(
             request.app.state.civic_database, values["meeting_id"]
@@ -298,6 +322,82 @@ async def briefing_create(request: Request):
     return _list(request, user, form=form, error=error, status=status)
 
 
+@router.get("/briefings/published", include_in_schema=False)
+def published_briefings(request: Request):
+    """Anonymous visitors see only deliberately published safe summaries."""
+    return render(
+        request,
+        "briefing_published_list.html",
+        {
+            "publications": civic_briefings.published(_path(request)),
+        },
+    )
+
+
+@router.get("/briefings/published/{public_id}", include_in_schema=False)
+def published_briefing(request: Request, public_id: str):
+    """Public snapshots expose no draft identifier, account name or review note."""
+    publication = civic_briefings.published(_path(request), public_id)
+    if publication is None:
+        raise HTTPException(404, "Published briefing not found.")
+    return render(
+        request,
+        "briefing_published_detail.html",
+        {
+            "publication": publication,
+            "source_changes": civic_briefings.source_changes(
+                request.app.state.civic_database, publication["sources"]
+            ),
+        },
+    )
+
+
+@router.post("/briefings/{identifier}/workflow", include_in_schema=False)
+async def briefing_workflow(request: Request, identifier: str):
+    """Decisions are current-account, CSRF-protected and revision checked."""
+    user = security.require_user(request)
+    draft = civic_briefings.get_draft(_path(request), identifier, user["id"])
+    if draft is None:
+        raise HTTPException(404, "Briefing not found.")
+    form = await _form(request)
+    try:
+        values = WorkflowAction.model_validate(form).model_dump()
+        await run_in_threadpool(
+            civic_briefings.transition,
+            _path(request),
+            request.app.state.civic_database,
+            identifier,
+            user["id"],
+            values,
+        )
+        return RedirectResponse(f"/briefings/{identifier}?saved=1", status_code=303)
+    except PermissionError:
+        raise HTTPException(404, "Briefing not found.") from None
+    except civic_briefings.BriefingConflict as failure:
+        error, status = str(failure), 409
+    except ValidationError:
+        error, status = "Check the decision, revision, note and confirmation.", 422
+    except ValueError as failure:
+        error, status = str(failure), 422
+    except civic_refresh.RefreshBusy:
+        error, status = "Source refresh is in progress. No decision was saved.", 409
+    except (OSError, sqlite3.Error):
+        error, status = "Briefing storage is temporarily unavailable.", 503
+    draft = civic_briefings.get_draft(_path(request), identifier, user["id"])
+    if draft is None:
+        raise HTTPException(404, "Briefing not found.")
+    return _detail(
+        request,
+        user,
+        draft,
+        {
+            "workflow_error": error,
+            "workflow_form": form,
+            "status": status,
+        },
+    )
+
+
 @router.get("/briefings/{identifier}", include_in_schema=False)
 def briefing_detail(request: Request, identifier: str):
     """Sharing is explicit per draft; no administrator-wide draft access exists."""
@@ -321,7 +421,9 @@ async def briefing_edit(request: Request, identifier: str):
     try:
         values = Edit.model_validate(form).model_dump()
         assigned = civic_briefings.reviewer(
-            request.app.state.settings, values.pop("reviewer_username")
+            request.app.state.settings,
+            values.pop("reviewer_username"),
+            owner_id=user["id"],
         )
         values.update(
             reviewer_id=assigned["id"] if assigned else None,

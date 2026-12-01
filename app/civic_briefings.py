@@ -13,7 +13,8 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
-from app import civic_store, database
+from app import civic_briefing_workflow as workflow
+from app import civic_refresh, civic_store, database
 from app.private_files import private_directory, private_file
 
 LIST_LIMIT = 50
@@ -89,6 +90,7 @@ def initialize(path):
                 PRIMARY KEY(owner_id, request_token)
             );
             """)
+        workflow.initialize(connection)
 
 
 def meetings(corpus):
@@ -165,7 +167,7 @@ def source_changes(corpus, snapshots):
     )
 
 
-def reviewer(settings, username):
+def reviewer(settings, username, *, owner_id=None):
     """Resolve only a supplied exact Civic username; never expose a directory."""
     if not username:
         return None
@@ -176,6 +178,10 @@ def reviewer(settings, username):
     if row is None:
         raise ValueError(
             "Enter an existing Civic reviewer username, or leave it blank."
+        )
+    if row["id"] == owner_id:
+        raise ValueError(
+            "Choose a separate Civic reviewer; owners cannot review themselves."
         )
     return dict(row)
 
@@ -224,6 +230,8 @@ def fail_request(path, owner_id, token):
 
 def complete(path, owner_id, token, draft):
     """Save the immutable snapshot and completed replay pointer atomically."""
+    if draft["reviewer_id"] == owner_id:
+        raise ValueError("Choose a separate Civic reviewer.")
     identifier, now = str(uuid4()), _now()
     with _connection(path) as connection:
         connection.execute("BEGIN IMMEDIATE")
@@ -257,6 +265,7 @@ def complete(path, owner_id, token, draft):
             "WHERE owner_id=? AND request_token=?",
             (identifier, owner_id, token),
         )
+        workflow.reset(connection, identifier)
     return identifier
 
 
@@ -270,10 +279,12 @@ def drafts(path, user_id):
                ORDER BY updated_at DESC, id LIMIT ?""",
             (user_id, user_id, LIST_LIMIT),
         ).fetchall()
+        states = {row["id"]: workflow.state(connection, row["id"]) for row in rows}
     return [
         {
             **dict(row),
-            "status": "Draft",
+            "status": workflow.STATES[states[row["id"]]["state"]],
+            "workflow": states[row["id"]],
             "can_edit": row["owner_id"] == user_id,
             "shared": row["owner_id"] != user_id,
         }
@@ -289,19 +300,24 @@ def get_draft(path, identifier, user_id):
             "AND (owner_id=? OR reviewer_id=?)",
             (identifier, user_id, user_id),
         ).fetchone()
+        current_workflow = workflow.state(connection, identifier) if row else None
     if row is None:
         return None
     return {
         **dict(row),
         "sources": json.loads(row["sources"]),
         "citation_ids": json.loads(row["citation_ids"]),
-        "status": "Draft",
+        "status": workflow.STATES[current_workflow["state"]],
+        "workflow": current_workflow,
     }
 
 
 def update(path, identifier, owner_id, values):
     """Edits never replace source snapshots, provenance, ownership or AI metadata."""
+    if values["reviewer_id"] == owner_id:
+        raise ValueError("Choose a separate Civic reviewer.")
     with _connection(path) as connection:
+        connection.execute("BEGIN IMMEDIATE")
         result = connection.execute(
             """UPDATE briefing_drafts SET title=?, body=?, reviewer_id=?,
                       reviewer_username=?, revision=revision+1, updated_at=?
@@ -317,4 +333,43 @@ def update(path, identifier, owner_id, values):
                 values["revision"],
             ),
         )
+        if result.rowcount == 1:
+            workflow.reset(connection, identifier)
         return result.rowcount == 1
+
+
+def transition(path, corpus, identifier, actor, values):
+    """Serialize source checks through the decision commit, including WAL writers.
+
+    The corpus reserved transaction changes no source rows. Together with the
+    ordinary import lock it prevents a source writer from committing between
+    source validation and the private/public workflow commit.
+    """
+    if values["action"] in {"withdraw", "request_changes"}:
+        _transition(path, None, identifier, actor, values)
+        return
+    with civic_refresh.writer_lock(corpus), _connection(corpus) as source:
+        source.execute("BEGIN IMMEDIATE")
+        _transition(path, source, identifier, actor, values)
+
+
+def _transition(path, source, identifier, actor, values):
+    with _connection(path) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            "SELECT * FROM briefing_drafts WHERE id=? "
+            "AND (owner_id=? OR reviewer_id=?)",
+            (identifier, actor, actor),
+        ).fetchone()
+        if row is None:
+            raise PermissionError("Briefing not found.")
+        try:
+            workflow.apply(connection, source, row, actor, values)
+        except workflow.WorkflowConflict as failure:
+            raise BriefingConflict(str(failure)) from None
+
+
+def published(path, identifier=None):
+    """Read only sanitized active publication snapshots, never draft identifiers."""
+    with _connection(path, readonly=True) as connection:
+        return workflow.publications(connection, identifier=identifier)

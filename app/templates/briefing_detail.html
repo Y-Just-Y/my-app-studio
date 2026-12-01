@@ -4,14 +4,19 @@
 {% block content %}
 {% set edit_form = form if form is defined and form else {} %}
 {% set has_conflict = conflict|default(false) %}
+{% set workflow = draft.workflow|default({'state': 'draft', 'review_note': '', 'submitted_at': none, 'reviewed_at': none}) %}
+{% set permissions = workflow_permissions|default({'can_submit': false, 'can_review': false, 'can_publish': false, 'can_withdraw': false}) %}
+{% set workflow_input = workflow_form|default({}) %}
+{% set workflow_conflict = workflow_input and workflow_input.get('revision', draft.revision)|int != draft.revision %}
+{% set state_labels = {'draft': 'Draft', 'in_review': 'In review', 'changes_requested': 'Changes requested', 'approved': 'Approved for publication', 'published': 'Published'} %}
 <div class="briefings-page">
   <header class="briefings-heading briefings-detail-heading">
     <div>
-      <a class="briefings-back" href="/briefings">← Briefing desk</a>
+      <a class="briefings-back" href="/briefings">Briefing desk</a>
       <p class="eyebrow">Saved briefing</p>
       <h1>{{ draft.title }}</h1>
     </div>
-    <div class="briefings-disclosure"><span class="badge">{{ draft.status }}</span><p>This is a working draft for its owner and assigned reviewer. It has not been approved or published.</p></div>
+    <div class="briefings-disclosure"><span class="badge" data-briefing-status="{{ workflow.state }}">{{ state_labels.get(workflow.state, 'Draft') }}</span><p>{% if workflow.state == 'published' %}A reviewed copy is public. Editing this draft or changing its reviewer removes the public copy and starts a new review.{% elif workflow.state == 'approved' %}The assigned reviewer approved the saved wording and sources. It stays private until the owner chooses to publish.{% elif workflow.state == 'in_review' %}This private draft is waiting for its assigned reviewer. Approval and publication are separate steps.{% elif workflow.state == 'changes_requested' %}The reviewer requested changes. The owner can revise this private draft and send it for another review.{% else %}This private working draft is for its owner and assigned reviewer. Send the saved text for review before publishing.{% endif %}</p></div>
   </header>
 
   <dl class="briefings-draft-facts">
@@ -23,6 +28,7 @@
 
   {% if error %}<p class="briefings-message briefings-error" role="alert">{{ error }}</p>{% endif %}
   {% if saved %}<p class="briefings-message" role="status">Draft saved. Its original source snapshots are retained below.</p>{% endif %}
+  {% if workflow_error|default('') %}<p class="briefings-message briefings-error" role="alert">{{ workflow_error }}</p>{% endif %}
   {% if has_conflict %}
   <section class="briefings-message" aria-labelledby="conflict-title">
     <h2 id="conflict-title">A newer revision was saved</h2>
@@ -33,7 +39,8 @@
   {% if source_changes %}
   <section class="briefings-message briefings-source-change" aria-labelledby="changed-sources-title">
     <h2 id="changed-sources-title">Source records have changed</h2>
-    <p>This draft retains the passages captured when it was created. Check them against the current official records before reusing its claims.</p>
+    <p>This draft keeps the earlier source passages. Create a fresh briefing from the current meeting records before requesting approval or publishing.</p>
+    <a class="briefings-record-link" href="/briefings#briefing-create">Create a briefing with current sources</a>
     <p class="briefings-help">Affected source IDs: {% for source_id in source_changes %}<code>{{ source_id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
   </section>
   {% endif %}
@@ -52,14 +59,14 @@
         <div class="briefings-field">
           <label for="briefing-body">Briefing text</label>
           <textarea id="briefing-body" name="body" rows="18" required minlength="1" maxlength="12000" aria-describedby="briefing-body-help">{{ edit_form.get('body', draft.body)|e }}</textarea>
-          <p id="briefing-body-help" class="briefings-help">Keep claims tied to the saved passages and their citation IDs. Editing saves your text; it does not generate a new AI answer.</p>
+          <p id="briefing-body-help" class="briefings-help">Keep claims tied to the saved passages and their citation IDs. Saving does not generate a new AI answer. Changes remove any public copy and require another review.</p>
         </div>
         <div class="briefings-field">
           <label for="briefing-reviewer">Reviewer username (optional)</label>
           <input id="briefing-reviewer" name="reviewer_username" value="{{ edit_form.get('reviewer_username', draft.reviewer_username or '') }}" minlength="3" maxlength="32" pattern="[a-z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="reviewer-help">
-          <p id="reviewer-help" class="briefings-help">Use an existing Civic account’s exact lowercase username for read-only access. Leave blank to remove reviewer access.</p>
+          <p id="reviewer-help" class="briefings-help">Use a different existing Civic account’s exact lowercase username. The reviewer can read the draft and make a review decision after you send it. Changing or removing the reviewer requires another review and removes any public copy.</p>
         </div>
-        <div class="briefings-form-actions"><button class="button" type="submit" {% if has_conflict %}disabled{% endif %}>Save draft</button><span class="briefings-help">Remains a draft after saving.</span></div>
+        <div class="briefings-form-actions"><button class="button" type="submit" {% if has_conflict %}disabled{% endif %}>Save draft</button><span class="briefings-help">Returns to private Draft after saving changes.</span></div>
       </form>
       {% else %}
       <p class="briefings-help">Only the owner can edit this draft. You can inspect its saved evidence alongside the text.</p>
@@ -90,5 +97,56 @@
       {% else %}<p class="briefings-empty">No saved source passages are attached to this draft.</p>{% endfor %}
     </aside>
   </div>
+
+  <section class="briefings-workflow briefings-panel" aria-labelledby="workflow-title" data-briefing-workflow>
+    <div class="briefings-section-heading"><h2 id="workflow-title">Review and publication</h2><span class="briefings-meta">{{ state_labels.get(workflow.state, 'Draft') }}</span></div>
+    <p>Review and publication use the last saved text. Save your edits first. Saving changes requires another review and removes any public copy. These steps make no AI requests.</p>
+    {% if workflow.submitted_at %}<p class="briefings-meta">Sent for review <time datetime="{{ workflow.submitted_at }}">{{ workflow.submitted_at|civic_time }}</time>.</p>{% endif %}
+    {% if workflow.reviewed_at %}<p class="briefings-meta">Review decision recorded <time datetime="{{ workflow.reviewed_at }}">{{ workflow.reviewed_at|civic_time }}</time>.</p>{% endif %}
+    {% if workflow.review_note %}<div class="briefings-private-note"><h3>Private review note</h3><p>{{ workflow.review_note|e }}</p><p class="briefings-help">Visible only to the owner and assigned reviewer.</p></div>{% endif %}
+    {% if workflow_conflict %}<p class="briefings-message" role="alert">This review form refers to an older saved revision. Your note is preserved below. Reload the current briefing before making another decision.</p><a class="briefings-record-link" href="/briefings/{{ draft.id }}">Reload current briefing</a>{% endif %}
+    {% if permissions.can_review %}
+    <form class="briefings-form briefings-review-form" method="post" action="/briefings/{{ draft.id }}/workflow" data-briefing-review>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ workflow_input.get('revision', draft.revision) }}">
+      <div class="briefings-field">
+        <label for="briefing-review-note">Private review note (optional)</label>
+        <textarea id="briefing-review-note" class="briefings-note-input" name="review_note" rows="4" maxlength="2000" aria-describedby="review-note-help">{{ workflow_input.get('review_note', '')|e }}</textarea>
+        <p id="review-note-help" class="briefings-help">Explain a needed correction or what you checked. The note stays private.</p>
+      </div>
+      <label class="briefings-check" for="briefing-sources-checked"><input id="briefing-sources-checked" type="checkbox" name="sources_checked" value="yes" required {% if workflow_input.get('sources_checked') == 'yes' %}checked{% endif %}><span>I checked this saved wording and its claims against the source passages below.</span></label>
+      {% if source_changes %}<p class="briefings-help">The saved sources have changed. You can request changes, but approval needs a new briefing with current sources.</p>{% endif %}
+      <div class="briefings-form-actions briefings-workflow-actions">
+        <button class="button" type="submit" name="action" value="approve" {% if workflow_conflict or has_conflict or source_changes %}disabled{% endif %}>Approve saved briefing</button>
+        <button class="button briefings-button-secondary" type="submit" name="action" value="request_changes" formnovalidate {% if workflow_conflict or has_conflict %}disabled{% endif %}>Request changes</button>
+      </div>
+    </form>
+    {% elif workflow_input.get('review_note') %}<div class="briefings-private-note"><h3>Your unsaved review note</h3><p>{{ workflow_input.get('review_note')|e }}</p></div>{% endif %}
+    {% if can_edit %}
+      {% if permissions.can_submit %}
+      <form class="briefings-form" method="post" action="/briefings/{{ draft.id }}/workflow" data-briefing-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ workflow_input.get('revision', draft.revision) }}"><input type="hidden" name="action" value="submit">
+        <p>The assigned reviewer will check the saved text and sources. Sending for review keeps it private.</p>
+        <button class="button" type="submit" {% if workflow_conflict or has_conflict or source_changes %}disabled{% endif %}>Send for review</button>
+      </form>
+      {% elif workflow.state in ['draft', 'changes_requested'] and not draft.reviewer_username %}<p class="briefings-help">Assign a different Civic account as the reviewer and save the draft before sending it for review.</p>{% endif %}
+      {% if permissions.can_publish %}
+      <form class="briefings-form" method="post" action="/briefings/{{ draft.id }}/workflow" data-briefing-publish>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ workflow_input.get('revision', draft.revision) }}"><input type="hidden" name="action" value="publish">
+        <p>Publishing makes the approved text and its saved source passages visible to everyone. Private review notes and account details are not included.</p>
+        <label class="briefings-check" for="briefing-publish-confirm"><input id="briefing-publish-confirm" type="checkbox" name="ack_public" value="yes" required {% if workflow_input.get('ack_public') == 'yes' %}checked{% endif %}><span>I want to make this reviewed briefing and its saved sources public.</span></label>
+        <button class="button" type="submit" {% if workflow_conflict or has_conflict or source_changes %}disabled{% endif %}>Publish briefing</button>
+      </form>
+      {% endif %}
+      {% if permissions.can_withdraw %}
+      <form class="briefings-form" method="post" action="/briefings/{{ draft.id }}/workflow" data-briefing-withdraw>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ workflow_input.get('revision', draft.revision) }}"><input type="hidden" name="action" value="withdraw">
+        <button class="button briefings-button-secondary" type="submit" {% if workflow_conflict or has_conflict %}disabled{% endif %}>Withdraw public briefing</button>
+      </form>
+      {% endif %}
+    {% elif not permissions.can_review %}<p class="briefings-help">You can read the saved text and evidence. Review decisions are available to the assigned reviewer after the owner sends this revision for review.</p>{% endif %}
+    {% if public_url|default('') %}<p class="briefings-public-link"><a class="briefings-record-link" href="{{ public_url }}">View published briefing</a></p>{% endif %}
+    <a class="briefings-record-link" href="/briefings/published">Browse published briefings</a>
+  </section>
 </div>
 {% endblock %}

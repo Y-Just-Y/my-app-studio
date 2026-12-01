@@ -1,5 +1,9 @@
 # Newark Briefing Desk
 
+This page preserves the first draft-only slice and its dated checks. The later
+[checked-release guide](checked-release.md) documents the requested review and
+publication extension and its separately verified status.
+
 This is the first group-project feature requested by Derrick: choose an imported
 meeting and turn its saved evidence into a private, editable briefing draft.
 AI assists the implementation and checks. This feature does not establish Juan's

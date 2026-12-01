@@ -457,6 +457,95 @@
   border: 0;
 }
 
+.briefings-public-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 28px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+
+.briefings-public-entry p { margin: 0; }
+
+.briefings-workflow { margin-block: 30px; }
+
+.briefings-workflow > .briefings-section-heading {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.briefings-workflow form { margin-top: 22px; }
+.briefings-workflow-actions { flex-wrap: wrap; }
+
+.briefings-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 22px 0;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+.briefings-check input {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.briefings-field .briefings-note-input { min-height: 8rem; }
+
+.briefings-private-note {
+  padding: 18px 20px;
+  margin-top: 20px;
+  background: var(--pale);
+  border-left: 3px solid var(--accent);
+}
+
+.briefings-private-note h3 { font-size: 1.125rem; }
+.briefings-private-note > p { white-space: pre-wrap; }
+
+.briefings-page .briefings-button-secondary {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--muted);
+}
+
+.briefings-page .briefings-button-secondary:hover {
+  background: var(--pale);
+}
+
+.briefings-public-link { margin-bottom: 0; }
+
+.briefings-public-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.briefings-public-card h2 { font-size: 1.65rem; }
+.briefings-public-card .briefings-record-link { margin-top: 12px; }
+
+.briefings-public-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  border-block: 1px solid var(--line);
+  padding-block: 18px;
+  margin: 0 0 28px;
+}
+
+.briefings-public-facts dt { color: var(--muted); font-size: .875rem; }
+.briefings-public-facts dd { margin: 4px 0 0; }
+
 @media (max-width: 1000px) {
   .briefings-heading {
     gap: 28px;
@@ -482,7 +571,9 @@
   }
 
   .briefings-heading,
-  .briefings-card-grid {
+  .briefings-card-grid,
+  .briefings-public-list,
+  .briefings-public-facts {
     grid-template-columns: minmax(0, 1fr);
   }
 
