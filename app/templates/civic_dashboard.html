@@ -1,0 +1,170 @@
+{% set dashboard = live|default({}) %}
+{% set source_map = dashboard.get('sources', {}) %}
+{% set empty_source = {'available': false, 'status': 'unavailable', 'message': 'No saved reading is available yet.', 'data': {}, 'source_url': '', 'as_of': none, 'fetched_at': none, 'last_attempt_at': none, 'publication_cadence': '', 'check_interval': ''} %}
+{% set treasury = source_map.get('treasury', empty_source) %}
+{% set world = source_map.get('world_debt', empty_source) %}
+{% set census = source_map.get('census', empty_source) %}
+{% set weather = source_map.get('weather', empty_source) %}
+{% set council = source_map.get('council', empty_source) %}
+{% set coverage = dashboard.get('coverage', {}) %}
+{% set next_meeting = coverage.get('next_meeting') %}
+{% set current_weather = weather.get('data', {}).get('current', {}) %}
+{% macro state(source) -%}
+<span class="badge feed-state" data-feed-state="{{ source.status }}">{% if source.status == 'ok' %}Latest available{% elif source.status == 'stale' %}Check overdue{% elif source.status == 'error' %}Check failed{% elif source.status == 'not_configured' %}Setup needed{% else %}No saved reading{% endif %}</span>
+{%- endmacro %}
+{% macro warning(source) -%}
+{% if source.status != 'ok' %}<p class="feed-notice" data-source-warning>{{ source.message }}{% if source.available %} The saved reading remains visible below.{% endif %}</p>{% endif %}
+{%- endmacro %}
+{% macro source_details(source) -%}
+<details class="feed-details">
+  <summary>Source and update details</summary>
+  <dl>
+    {% if source.source_url %}<dt>Publisher</dt><dd><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">Open the source</a></dd>{% endif %}
+    {% if source.get('publication_cadence') %}<dt>Publication schedule</dt><dd>{{ source.publication_cadence }}</dd>{% endif %}
+    {% if source.get('check_interval') %}<dt>Our check interval</dt><dd>{{ source.check_interval }}</dd>{% endif %}
+    {% if source.get('source_updated_at') %}<dt>Publisher update</dt><dd>{{ source.source_updated_at|civic_time }}</dd>{% endif %}
+    <dt>Last successful fetch</dt><dd>{% if source.fetched_at %}<time datetime="{{ source.fetched_at }}">{{ source.fetched_at|civic_time }}</time>{% else %}No successful fetch yet{% endif %}</dd>
+    <dt>Last check attempt</dt><dd>{% if source.last_attempt_at %}<time datetime="{{ source.last_attempt_at }}">{{ source.last_attempt_at|civic_time }}</time>{% else %}No attempt recorded{% endif %}</dd>
+  </dl>
+</details>
+{%- endmacro %}
+{% macro metric(value, filter_name='number') -%}
+{% if value is not none %}{% if filter_name == 'money' %}{{ value|live_money }}{% elif filter_name == 'percent' %}{{ value|live_percent }}{% else %}{{ value|live_number }}{% endif %}{% else %}Not reported{% endif %}
+{%- endmacro %}
+<div class="live-dashboard civic-home" data-live-dashboard data-server-now="{{ dashboard.get('server_now', '') }}" data-revision="{{ dashboard.get('revision', '') }}">
+  <section class="civic-snapshot live-snapshot" aria-labelledby="snapshot-title">
+    <div>
+      <p class="eyebrow">From the public record</p><h2 id="snapshot-title">Real records.<br>Questions worth asking.</h2>
+      <p>Explore {{ civic.sources }} saved source records with links to their originals. This selected collection does not cover every city record or decision.</p>
+      <a class="button" href="/ask">Ask Newark</a>
+      <p class="source-line">{% if dashboard.get('schedule_configured') %}Sources are checked automatically on their own schedules.{% else %}Automatic checks are not configured in this environment.{% endif %} Publication dates stay attached to the readings.</p>
+    </div>
+    <div class="snapshot-records">
+      {% for record in civic.documents[:2] %}<article><span class="badge">{{ 'Meeting' if record.metadata.kind == 'meeting' else 'Budget extract' if record.metadata.kind == 'budget' else 'Agenda item' }}</span><h3><a href="{{ record.url }}" target="_blank" rel="noopener noreferrer">{{ record.title }}</a></h3><p>{% if record.metadata.meeting_date_display %}{{ record.metadata.meeting_date_display }}{% endif %}{% if record.metadata.meeting_time %} · {{ record.metadata.meeting_time }} America/New_York{% endif %}</p></article>{% else %}<p>No council records have been imported yet.</p>{% endfor %}
+      <p class="source-line">A meeting schedule or agenda listing does not establish occurrence or final passage.</p>
+    </div>
+  </section>
+
+  <section id="idea" class="overview" aria-labelledby="overview-title">
+    <div class="section-heading"><h2 id="overview-title">The local picture</h2><span class="section-note">Your decisions. Your dates. Your public money.</span></div>
+    <div class="news-grid">
+      <article class="lead-story" aria-labelledby="decisions-title" data-source="council">
+        <div class="card-top"><span class="eyebrow">01 / Local decisions</span>{{ state(council) }}</div>
+        <div class="civic-art" aria-hidden="true"><span class="art-grid"></span><span class="tower tower-one"></span><span class="tower tower-two"></span><span class="tower tower-three"></span><span class="art-orbit"></span><span class="art-word">PUBLIC<br>MATTERS.</span><span class="art-caption">A LOCAL LENS / NCP</span></div>
+        <h3 id="decisions-title">Inside the council agenda.</h3>
+        <p>Selected imported agenda items, with dates and source versions. Read the original record before treating a proposal as a decision.</p>
+        {{ warning(council) }}
+        <div class="sample-row"><span>Current coverage</span><strong>{{ coverage.get('meeting_count', 0) }} meeting records · {{ coverage.get('agenda_count', 0) }} selected agenda records</strong></div>
+        <ul class="live-agenda-list">
+          {% for item in coverage.get('agenda_items', [])[:4] %}
+          <li><p class="live-agenda-date">{{ item.metadata.get('meeting_date_display') or item.metadata.get('meeting_date') or 'Meeting date not supplied' }} · Source version {{ item.version }}</p><h4><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a></h4><p class="source-line">Fetched <time datetime="{{ item.fetched_at }}">{{ item.fetched_at|civic_time }}</time></p></li>
+          {% else %}<li class="live-empty">No selected agenda items have been imported. This does not establish that no proposals exist.</li>{% endfor %}
+        </ul>
+        <a class="text-link" href="/briefings">Prepare a cited briefing</a>
+        {{ source_details(council) }}
+      </article>
+      <div class="local-stack">
+        <article class="news-card deadlines" aria-labelledby="next-meeting-title">
+          <div class="card-top"><span class="eyebrow">02 / Dates that matter</span><span class="badge">Scheduled records</span></div>
+          <h3 id="next-meeting-title">The next listed meeting.</h3>
+          {% if next_meeting %}
+          {% set meeting_meta = next_meeting.metadata|default({}) %}
+          <p>{{ next_meeting.title }}</p>
+          <dl class="next-meeting-facts"><dt>Scheduled date</dt><dd>{{ meeting_meta.get('meeting_date_display') or meeting_meta.get('meeting_date') or 'Not supplied' }}</dd><dt>Scheduled time</dt><dd>{{ meeting_meta.get('meeting_time') or 'Not supplied' }} · America/New_York</dd><dt>Location</dt><dd>{{ meeting_meta.get('location') or 'Not supplied' }}</dd></dl>
+          {% if meeting_meta.get('meeting_starts_at') %}<div class="deadline-display"><div><span>Scheduled start in</span><strong data-meeting-countdown="{{ meeting_meta.meeting_starts_at }}">Calculating…</strong></div></div>{% endif %}
+          <p class="source-line">Schedules can change. This is not a comment deadline or confirmation that a meeting will occur.</p>
+          <a class="text-link" href="{{ next_meeting.url }}" target="_blank" rel="noopener noreferrer">Check the official meeting record</a>
+          {% else %}<p>No upcoming meeting appears in the selected feed within the next 90 days. Check the official calendar for other events or schedule changes.</p><a class="text-link" href="https://www.newarknj.gov/166/Office-of-the-City-Clerk" target="_blank" rel="noopener noreferrer">Check the City Clerk’s calendar</a>{% endif %}
+          {% if council.status != 'ok' %}<p class="feed-notice">{{ council.message }}</p>{% endif %}
+        </article>
+        <article class="news-card funding" id="budget" aria-labelledby="budget-title">
+          <div class="card-top"><span class="eyebrow">03 / Public money</span><span class="badge">{{ '2026 · Introduced' if civic.budget.available else 'No reviewed extract' }}</span></div>
+          <h3 id="budget-title">Follow the city’s funding.</h3>
+          {% if civic.budget.available %}
+          <p>Introduced 2026 municipal budget. These proposed figures do not establish the final adopted budget or actual spending.</p>
+          <dl class="budget-figures"><dt>Total general appropriations, including reserve</dt><dd>{{ civic.budget.display.total_general_including_reserve }}</dd><dt>General appropriations, excluding reserve</dt><dd>{{ civic.budget.display.total_general_exclusive }}</dd><dt>Reserve for uncollected taxes</dt><dd>{{ civic.budget.display.reserve }}</dd><dt>Amount to be raised by taxation in the municipal budget</dt><dd>{{ civic.budget.display.municipal_taxation }}</dd></dl>
+          <p class="source-line"><a href="{{ civic.budget.source_url }}" target="_blank" rel="noopener noreferrer">Official introduced budget · PDF page {{ civic.budget.pdf_page }}</a><br>USD · {{ civic.budget.coverage }}<br>Source verified: {{ civic.budget.fetched_at|civic_time }}. Adoption not verified.</p>
+          <p class="source-line">Budget source check: {{ civic.refresh.sources.budget_2026_introduced.status }}. A changed scanned budget needs review before these figures change.</p>
+          <a class="text-link" href="/ask">Ask about the introduced budget</a>
+          {% else %}<p>No reviewed municipal-budget extract is loaded. A proposal or blank certification form cannot establish an adopted budget.</p><a class="text-link" href="/research">Read the source method</a>{% endif %}
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="context" aria-labelledby="context-title">
+    <div class="section-heading"><h2 id="context-title">Beyond the headline</h2><span class="section-note">Different measures. Clear reference dates.</span></div>
+    <div class="live-context-grid">
+      <article class="live-census-card" data-source="census" aria-labelledby="census-title">
+        <div class="card-top"><p class="eyebrow">04 / City comparisons</p>{{ state(census) }}</div>
+        <h3 id="census-title">Newark, in perspective.</h3>
+        <p>Newark, Jersey City and Paterson, compared using the same Census release. These are survey estimates with margins of error.</p>
+        {{ warning(census) }}
+        {% if census.available %}
+        <p class="live-reference">{{ census.data.year }} {{ census.data.dataset }} · income in {{ census.data.year }} inflation-adjusted U.S. dollars</p>
+        <div class="city-estimate-grid">
+          {% for city in census.data.cities %}
+          <section class="city-estimate" aria-label="{{ city.name }} Census estimates"><h4>{{ city.name }}</h4>
+            <dl><dt>Population estimate</dt><dd>{{ metric(city.population.estimate) }}</dd><dt>Median household income</dt><dd>{{ metric(city.median_household_income.estimate, 'money') }}</dd><dt>People below poverty level</dt><dd>{{ metric(city.poverty_pct.estimate, 'percent') }}</dd></dl>
+            <details class="city-moe"><summary>Margins of error and definitions</summary><dl>
+              <dt>Population margin of error</dt><dd>{% if city.population.moe is not none %}± {% endif %}{{ metric(city.population.moe) }}</dd>
+              <dt>Income margin of error</dt><dd>{% if city.median_household_income.moe is not none %}± {% endif %}{{ metric(city.median_household_income.moe, 'money') }}</dd>
+              <dt>Poverty margin of error</dt><dd>{% if city.poverty_pct.moe is not none %}± {{ metric(city.poverty_pct.moe) }} percentage points{% else %}Not reported{% endif %}</dd>
+              <dt>Poverty-status universe</dt><dd>{{ metric(city.poverty_universe.estimate) }} people</dd>
+              {% for field in ['population', 'median_household_income', 'poverty_pct', 'poverty_universe'] %}{% if city[field].get('estimate_annotation') or city[field].get('moe_annotation') %}<dt>{{ field|replace('_', ' ')|capitalize }} annotation</dt><dd>{{ city[field].get('estimate_annotation') or '' }} {{ city[field].get('moe_annotation') or '' }}</dd>{% endif %}{% endfor %}
+            </dl></details>
+          </section>
+          {% endfor %}
+        </div>
+        <p class="source-line">Population: ACS survey estimate. Poverty percentage applies to people for whom poverty status is determined. Margins of error describe 90% confidence; differences are not rankings or significance tests.</p>
+        {% else %}<div class="comparison-selected"><strong>Comparison cities</strong><span>Newark · Jersey City · Paterson</span><p>Values will appear after a successful Census API fetch. Unavailable estimates are not shown as zero.</p></div>{% endif %}
+        {{ source_details(census) }}
+      </article>
+
+      <article class="live-economy-card" aria-labelledby="economy-title">
+        <p class="eyebrow">05 / The wider economy</p><h3 id="economy-title">Put debt in context.</h3><p>U.S. federal debt and world government debt use different definitions, units and dates. They are separate from Newark’s budget.</p>
+        <section class="debt-reading" data-source="treasury" aria-labelledby="us-debt-title"><div class="card-top"><h4 id="us-debt-title">U.S. gross federal debt</h4>{{ state(treasury) }}</div>{{ warning(treasury) }}
+          {% if treasury.available %}<p class="debt-value">{{ treasury.data.total_usd|live_trillions }}</p><p class="live-reference">USD · Treasury record date {{ treasury.data.record_date }}</p><details class="debt-components"><summary>Exact amount and components</summary><dl><dt>Gross federal debt</dt><dd>{{ treasury.data.total_usd|live_money }}</dd><dt>Debt held by the public</dt><dd>{{ treasury.data.held_by_public_usd|live_money }}</dd><dt>Intragovernmental holdings</dt><dd>{{ treasury.data.intragovernmental_usd|live_money }}</dd></dl></details><p class="source-line">Published business-day values; no estimated per-second counter.</p>{% else %}<p class="live-empty">No verified Treasury reading is saved.</p>{% endif %}
+          {{ source_details(treasury) }}
+        </section>
+        <section class="debt-reading" data-source="world_debt" aria-labelledby="world-debt-title"><div class="card-top"><h4 id="world-debt-title">World government debt</h4>{{ state(world) }}</div>{{ warning(world) }}
+          {% if world.available %}<p class="debt-value">{{ world.data.ratio_pct_gdp|live_percent }} <span>of GDP</span></p><p class="live-reference">{{ world.data.year }} {{ world.data.classification }} · {{ world.data.vintage }}</p><p>{{ world.data.definition }}</p>{% if world.data.get('forecast') %}<p class="source-line">{{ world.data.forecast.year }} IMF projection: {{ world.data.forecast.ratio_pct_gdp|live_percent }} of GDP. A projection is not an observed debt amount.</p>{% endif %}{% else %}<p class="live-empty">No verified IMF world reading is saved.</p>{% endif %}
+          {{ source_details(world) }}
+        </section>
+      </article>
+
+      <section class="weather-panel" id="civic-clock" data-source="weather" data-weather-scene="{{ current_weather.get('scene', 'unavailable') if weather.available else 'unavailable' }}" data-weather-day="{{ 'true' if current_weather.get('is_day') else 'false' }}" data-weather-current="{{ 'true' if weather.status == 'ok' else 'false' }}" aria-labelledby="clock-title">
+        <div class="card-top"><p class="eyebrow">06 / Civic clock</p>{{ state(weather) }}</div>
+        <h3 id="clock-title">Newark, right now.</h3>
+        {{ warning(weather) }}
+        <div class="weather-scene" aria-hidden="true">
+          <div class="sky-glow"></div>
+          <svg class="sky-sun" viewBox="0 0 160 160"><g class="sun-rays" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M80 11v17m0 104v17M11 80h17m104 0h17M31 31l12 12m74 74 12 12M31 129l12-12m74-74 12-12"/></g><circle cx="80" cy="80" r="39" fill="currentColor"/></svg>
+          <svg class="sky-moon" viewBox="0 0 130 130"><path d="M91 20a48 48 0 1 0 19 79A52 52 0 0 1 91 20Z" fill="currentColor"/></svg>
+          <div class="sky-stars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <svg class="sky-cloud sky-cloud-back" viewBox="0 0 240 130"><path d="M45 112a35 35 0 0 1-3-70 49 49 0 0 1 91-8 38 38 0 0 1 58 26 27 27 0 0 1 2 53H45Z" fill="currentColor"/></svg>
+          <svg class="sky-cloud sky-cloud-front" viewBox="0 0 240 130"><path d="M45 112a35 35 0 0 1-3-70 49 49 0 0 1 91-8 38 38 0 0 1 58 26 27 27 0 0 1 2 53H45Z" fill="currentColor"/></svg>
+          <div class="sky-rain"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="sky-snow"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="sky-fog"><span></span><span></span><span></span></div>
+          <div class="scene-horizon"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="weather-now">
+          <div class="weather-condition"><p class="weather-reading-label">{{ 'Model conditions' if weather.status == 'ok' else 'Saved model conditions' }}</p>{% if weather.available %}<p class="weather-temperature">{% if current_weather.get('temperature_f') is not none %}{{ current_weather.temperature_f }}<span>°F</span>{% else %}Not reported{% endif %}</p><p class="weather-condition-name">{{ current_weather.condition }}</p>{% else %}<p class="weather-condition-name">Weather unavailable</p>{% endif %}</div>
+          <div class="civic-local-clock"><svg class="civic-clock-svg" viewBox="0 0 200 200" aria-hidden="true"><circle class="clock-ring" cx="100" cy="100" r="91"/><g class="clock-quarter-marks"><path d="M100 18v13m0 138v13M18 100h13m138 0h13"/></g><line class="clock-hour-hand" data-clock-hour x1="100" y1="105" x2="100" y2="54"/><line class="clock-minute-hand" data-clock-minute x1="100" y1="111" x2="100" y2="33"/><line class="clock-second-hand" data-clock-second x1="100" y1="119" x2="100" y2="24"/><circle class="clock-center-pin" cx="100" cy="100" r="5"/></svg><time class="newark-clock-time" data-newark-clock>Time loading…</time><span class="newark-clock-zone">America/New_York</span><span class="newark-clock-date" data-newark-date></span></div>
+        </div>
+        {% if weather.available %}
+        <p class="weather-observation">{% if current_weather.get('apparent_temperature_f') is not none %}Feels like {{ current_weather.apparent_temperature_f }}°F{% endif %}{% if current_weather.get('wind_mph') is not none %} · Wind {{ current_weather.wind_mph }} mph{% endif %}</p>
+        <p class="weather-asof">Model time <time datetime="{{ current_weather.as_of }}">{{ current_weather.as_of|civic_time }}</time></p>
+        <ol class="weather-forecast" aria-label="Next three full days of forecast">
+          {% for day in weather.data.get('forecast', [])[:3] %}<li><time datetime="{{ day.date }}" data-forecast-date>{{ day.date }}</time><strong>{{ day.condition }}</strong><p><span>High {% if day.get('high_f') is not none %}{{ day.high_f }}°F{% else %}not reported{% endif %}</span><span>Low {% if day.get('low_f') is not none %}{{ day.low_f }}°F{% else %}not reported{% endif %}</span></p><p class="forecast-rain">Rain chance {{ metric(day.get('rain_chance_pct'), 'percent') }}</p></li>{% endfor %}
+        </ol>
+        {% endif %}
+        <p class="weather-attribution">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Conditions and forecasts use weather models. The animation follows the saved condition code; the clock shows Newark time.</p>
+        <noscript><p class="weather-asof">Enable JavaScript for the moving clock and automatic page updates.</p></noscript>
+        {{ source_details(weather) }}
+      </section>
+    </div>
+  </section>
+  <p class="live-refresh-note" data-live-refresh-message role="status">The page checks for refreshed readings every minute while open. Source publication schedules vary.</p>
+</div>

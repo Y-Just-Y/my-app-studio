@@ -1,0 +1,59 @@
+{
+  "observed_at": "2026-12-01T04:38:20.948380+00:00",
+  "branch": "codex/civic-live-data",
+  "assistance": "AI-assisted technical implementation and verification requested by Derrick; not a teammate contribution or Canvas submission.",
+  "normal_full_check": {
+    "command": "PYTHONTZPATH= .venv/bin/python studio.py check",
+    "result": "passed",
+    "black": "passed",
+    "pylint": "passed",
+    "unit_integration": 492,
+    "cumulative_app003_contracts": 18,
+    "actual_chromium_journeys": 5,
+    "total": 515
+  },
+  "new_browser_journey": "test_live_weather_clock_and_saved_reading_refresh[chromium]",
+  "browser_observations": [
+    "Five synthetic scenes select real CSS/SVG weather animation.",
+    "Clock readings and SVG hands advance; server calibration and DST separately checked.",
+    "Reduced motion stops decorative animation.",
+    "Actual same-origin polling preserves a saved rain reading and shows a warning after simulated provider failure.",
+    "Desktop 1440 and mobile 390 have no horizontal overflow; strict CSP and same-origin browser requests preserved."
+  ],
+  "actual_local_providers": {
+    "census": {
+      "as_of": "2025",
+      "fetched_at": "2026-12-01T04:28:27.699215+00:00",
+      "status": "ok"
+    },
+    "council": {
+      "as_of": "2026-11-30",
+      "fetched_at": "2026-12-01T04:28:27.699215+00:00",
+      "status": "ok"
+    },
+    "treasury": {
+      "as_of": "2026-11-27",
+      "fetched_at": "2026-12-01T04:28:27.699215+00:00",
+      "status": "ok"
+    },
+    "weather": {
+      "as_of": "2026-12-01T04:15:00+00:00",
+      "fetched_at": "2026-12-01T04:28:27.699215+00:00",
+      "status": "ok"
+    },
+    "world_debt": {
+      "as_of": "2025",
+      "fetched_at": "2026-12-01T04:28:27.699215+00:00",
+      "status": "ok"
+    }
+  },
+  "model_requests_this_extension": 0,
+  "embedding_requests_this_extension": 0,
+  "scope_limits": [
+    "Synthetic tests do not certify source accuracy or accessibility.",
+    "Real imports use a disposable preview store; production has not been replaced.",
+    "World measure is government debt as percent GDP, excluding private debt.",
+    "Newark budget adoption remains unverified.",
+    "Teammate review, group comparison and a new Canvas submission are not claimed."
+  ]
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Refresh the selected Civic public-data API cache
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/newark-civic-pulse-host
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/newark-civic-pulse
+ExecStart=/opt/newark-civic-pulse/deploy/civic/live-data/run.sh
+ExecStopPost=/opt/newark-civic-pulse/deploy/civic/live-data/run.sh --cleanup
+TimeoutStartSec=270
+TimeoutStopSec=30
+NoNewPrivileges=true
+Restart=no

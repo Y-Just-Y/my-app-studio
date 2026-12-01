@@ -207,3 +207,11 @@ Primary references: [Docker's Ubuntu installation guide](https://docs.docker.com
 [internal rewrites](https://caddyserver.com/docs/caddyfile/directives/rewrite),
 [path normalization](https://caddyserver.com/docs/caddyfile/directives/uri),
 and [redirects](https://caddyserver.com/docs/caddyfile/directives/redir).
+# Public-data dashboard extension
+
+The November 30 live-data extension uses this same host and proxy. See
+[the dedicated worker guide](live-data/README.md) for the Census-only private
+configuration and five-minute systemd scheduler with provider-specific intervals.
+The existing nightly budget timer is separate. The
+[data guide](../../docs/civic-live-data.md) records definitions, source timing,
+actual checks and recovery results.

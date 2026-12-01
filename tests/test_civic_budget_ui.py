@@ -34,7 +34,7 @@ def _budget_document():
 
 
 def test_budget_card_appears_only_after_a_reviewed_source_is_loaded(settings):
-    """A working import fills its card while unrelated previews stay unfilled."""
+    """The reviewed budget fills its card without fabricating separate API figures."""
     application = create_app(settings)
     with TestClient(application, base_url=settings.origin) as browser:
         assert "2026 · Introduced" not in browser.get("/").text
@@ -50,8 +50,9 @@ def test_budget_card_appears_only_after_a_reviewed_source_is_loaded(settings):
         assert "$288,267,071.55" in response.text
         assert civic_documents.PDF_URL + "#page=1" in response.text
         assert "Adoption not verified" in response.text
-        assert "Comparison city" in response.text
-        assert "Not selected" in response.text
+        assert 'data-source="census"' in response.text
+        assert "Newark · Jersey City · Paterson" in response.text
+        assert "Values will appear after a successful Census API fetch" in response.text
 
 
 def test_budget_search_and_ai_page_keep_status_year_and_page(settings):

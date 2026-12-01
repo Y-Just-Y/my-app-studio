@@ -1,6 +1,7 @@
 """Real Chromium checks; each run names its actual implemented lesson scope."""
 
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from zoneinfo import ZoneInfo
 
 import pytest
 from playwright.sync_api import expect
@@ -337,3 +339,168 @@ def _check_role_boundary(page, server, username):
             expect(
                 page.get_by_role("heading", name="Administration", exact=True)
             ).to_be_visible()
+
+
+def test_live_weather_clock_and_saved_reading_refresh(page, server):
+    """Controlled cache readings drive real animation, time, and failure handling."""
+    path = Path(server.environment["CIVIC_DATABASE"]).with_name("civic-live.json")
+    previous = path.read_bytes() if path.exists() else None
+    external_requests, script_errors, csp_errors = [], [], []
+
+    def local_resources_only(route):
+        if not route.request.url.startswith(server.url + "/"):
+            external_requests.append(route.request.url)
+            route.abort()
+        else:
+            route.continue_()
+
+    def console_message(message):
+        text = message.text
+        if "Content Security Policy" in text or "violates the following" in text:
+            csp_errors.append(text)
+
+    page.route("**/*", local_resources_only)
+    page.on("pageerror", lambda error: script_errors.append(str(error)))
+    page.on("console", console_message)
+
+    def save_cache(value):
+        temporary = path.with_suffix(".fixture.tmp")
+        temporary.write_text(json.dumps(value), encoding="utf-8")
+        temporary.replace(path)
+
+    def weather_entry(code, daytime):
+        instant = datetime.now(timezone.utc)
+        stamp = instant.isoformat()
+        today = instant.astimezone(ZoneInfo("America/New_York")).date()
+        return {
+            "payload": {
+                "as_of": stamp,
+                "source_updated_at": None,
+                "source_url": "https://open-meteo.com/en/docs",
+                "data": {
+                    "current": {
+                        "as_of": stamp,
+                        "temperature_f": "42.0",
+                        "apparent_temperature_f": "38.0",
+                        "weather_code": code,
+                        "is_day": daytime,
+                        "wind_mph": "0",
+                        "precipitation_in": "0",
+                    },
+                    "forecast": [
+                        {
+                            "date": (today + timedelta(days=index + 1)).isoformat(),
+                            "condition": condition,
+                            "scene": scene,
+                            "high_f": "45.0",
+                            "low_f": "31.0",
+                            "rain_chance_pct": str(rain),
+                        }
+                        for index, (condition, scene, rain) in enumerate(
+                            (
+                                ("Overcast", "cloudy", 0),
+                                ("Rain", "rain", 70),
+                                ("Snow", "snow", 90),
+                            )
+                        )
+                    ],
+                },
+            },
+            "fetched_at": stamp,
+            "last_attempt_at": stamp,
+            "error_code": None,
+        }
+
+    values = {"schema_version": 1, "sources": {}}
+    try:
+        page.emulate_media(reduced_motion="no-preference")
+        for code, daytime, scene, condition, moving_selector, property_name in (
+            (0, True, "sunny", "Clear sky", ".sun-rays", "transform"),
+            (3, True, "cloudy", "Overcast", ".sky-cloud-front", "transform"),
+            (73, True, "snow", "Snow", ".sky-snow span", "transform"),
+            (0, False, "clear-night", "Clear sky", ".sky-stars span", "opacity"),
+            (63, True, "rain", "Rain", ".sky-rain span", "transform"),
+        ):
+            values["sources"]["weather"] = weather_entry(code, daytime)
+            save_cache(values)
+            if page.url == server.url + "/#civic-clock":
+                page.reload()
+            else:
+                page.goto(server.url + "/#civic-clock")
+            panel = page.locator("#civic-clock")
+            expect(panel).to_have_attribute("data-weather-scene", scene)
+            expect(panel).to_have_attribute("data-weather-current", "true")
+            expect(panel.locator(".weather-condition-name")).to_have_text(condition)
+            expect(panel.locator(".weather-temperature")).to_contain_text("42.0")
+            expect(panel.locator(".forecast-rain").first).to_have_text(
+                "Rain chance 0.0%"
+            )
+            moving = panel.locator(moving_selector).first
+            expect(moving).to_be_visible()
+            expect(moving).to_have_css("animation-play-state", "running")
+            initial = moving.evaluate(
+                "(element, name) => getComputedStyle(element).getPropertyValue(name)",
+                property_name,
+            )
+            expect(moving).not_to_have_css(property_name, initial)
+            if scene == "clear-night":
+                expect(panel.locator(".sky-moon")).to_be_visible()
+                expect(panel.locator(".sky-sun")).not_to_be_visible()
+
+        second_hand = page.locator("[data-clock-second]")
+        expect(second_hand).to_have_attribute("transform", re.compile(r"rotate\("))
+        before = second_hand.get_attribute("transform")
+        expect(second_hand).not_to_have_attribute("transform", before)
+
+        page.emulate_media(reduced_motion="reduce")
+        drops = page.locator("#civic-clock .sky-rain span").first
+        expect(drops).to_have_css("animation-name", "none")
+        expect(second_hand).not_to_be_visible()
+        digital = page.locator("[data-newark-clock]")
+        before = digital.get_attribute("datetime")
+        expect(digital).not_to_have_attribute("datetime", before)
+        page.emulate_media(reduced_motion="no-preference")
+
+        # A new check fails: keep the exact saved weather and use the real partial.
+        saved = values["sources"]["weather"]["payload"]
+        values["sources"]["weather"].update(
+            error_code="unavailable",
+            last_attempt_at=datetime.now(timezone.utc).isoformat(),
+        )
+        save_cache(values)
+        with page.expect_response(
+            lambda response: response.url == server.url + "/live-dashboard"
+        ) as updated:
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        assert updated.value.status == 200
+        panel = page.locator("#civic-clock")
+        expect(panel).to_have_attribute("data-weather-current", "false")
+        expect(panel.locator(".weather-reading-label")).to_have_text(
+            "Saved model conditions"
+        )
+        expect(panel.locator("[data-source-warning]")).to_contain_text("saved")
+        expect(panel.locator(".weather-temperature")).to_contain_text(
+            saved["data"]["current"]["temperature_f"]
+        )
+        expect(panel.locator(".weather-condition-name")).to_have_text("Rain")
+        frozen = panel.locator(".sky-rain span").first
+        expect(frozen).to_have_css("animation-play-state", "paused")
+        transform = frozen.evaluate("element => getComputedStyle(element).transform")
+        before = page.locator("[data-newark-clock]").get_attribute("datetime")
+        expect(page.locator("[data-newark-clock]")).not_to_have_attribute(
+            "datetime", before
+        )
+        expect(frozen).to_have_css("transform", transform)
+        for width in (1440, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            )
+        assert not external_requests and not script_errors and not csp_errors
+    finally:
+        if previous is None:
+            path.unlink(missing_ok=True)
+        else:
+            temporary = path.with_suffix(".fixture.tmp")
+            temporary.write_bytes(previous)
+            temporary.replace(path)

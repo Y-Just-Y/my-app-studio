@@ -7,6 +7,8 @@ source-cited OpenAI answers.
 
 ## Current project
 
+- [Civic dashboard and Newark clock](https://civic.lwdgyasteri.com/#civic-clock) · [public-data sources, timing and limits](docs/civic-live-data.md)
+- [Meeting selection and saved briefing drafts](https://civic.lwdgyasteri.com/briefings) · [briefing guide](docs/newark-briefing-desk.md)
 - [Live professional portfolio](https://derrickparker.lwdgyasteri.com/) · [local preview](http://127.0.0.1:8000/portfolio) with `python3 studio.py run`
 - [Live LWDGY ASTERI case study](https://derrickparker.lwdgyasteri.com/portfolio/projects/asteri) · [local preview](http://127.0.0.1:8000/portfolio/projects/asteri)
 - [Live Newark chatbot](https://civic.lwdgyasteri.com/ask) · choose **AI answer with citations**
@@ -26,6 +28,13 @@ and a separate backup/restore check.
 and [recovery evidence](docs/research/newark-recovery-check.json) retain the scope.
 The chatbot answers Newark-data questions; project research is published on the
 research page. API usage is separate from server cost.
+
+The newer public-data dashboard uses a separate scheduled cache for Treasury,
+IMF, Census and Open-Meteo readings, and an hourly selected council import.
+Page visits make no upstream API, embedding or model requests. The dated
+snapshots below remain historical evidence. See the
+[current data guide](docs/civic-live-data.md) for configuration, definitions,
+checks and the separately recorded hosted status.
 
 The November 10, 2026 snapshot contains **seven official sources, eight chunks
 and eight compatible 1,536-dimensional embeddings**. It covers five recent
