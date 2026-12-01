@@ -364,6 +364,7 @@ def test_forged_provider_selection_fails_before_calls_or_writes(
         '{"schema_version":1,"sources":[]}',
         " " * (live.MAX_BYTES + 1),
     ],
+    ids=["invalid-json", "non-object", "unknown-schema", "invalid-sources", "oversize"],
 )
 def test_corrupt_oversized_or_unknown_cache_is_unavailable(tmp_path, providers, body):
     database = tmp_path / "civic.sqlite3"
