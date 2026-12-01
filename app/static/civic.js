@@ -1,94 +1,344 @@
 "use strict";
 
-const root = document.querySelector("[data-civic-chat]");
-if (root) {
+(() => {
+  const root = document.querySelector("[data-civic-chat]");
+  if (!root) return;
+
   const form = root.querySelector("[data-question-form]");
   const question = form.querySelector("textarea");
+  const mode = form.elements.mode;
+  const aiOption = mode.querySelector('option[value="ai"]');
   const transcript = root.querySelector("[data-transcript]");
   const status = root.querySelector("[data-chat-status]");
   const submit = form.querySelector("button[type=submit]");
+  const accessPanel = root.querySelector("[data-ai-access]");
+  const accessMessage = root.querySelector("[data-ai-access-message]");
+  const quota = root.querySelector("[data-ai-quota]");
+  const login = root.querySelector("[data-ai-login]");
+  const refresh = root.querySelector("[data-refresh-allowance]");
+  const examples = [...root.querySelectorAll("[data-question]")];
+  const states = new Set(["available", "login_required", "limited", "busy", "unavailable"]);
+  const numbers = new Intl.NumberFormat("en-US");
+  const dates = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+  let inFlight = false;
+  let refreshing = false;
+  let draftRevision = 0;
+  let retryAttempt = null;
+  class RequestProblem extends Error {}
 
-  function paragraph(parent, text, className) {
+  function count(value) {
+    if (value === null || value === undefined || value === "") return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number >= 0 ? number : null;
+  }
+
+  function text(value, fallback = "") {
+    return typeof value === "string" && value.trim() ? value.trim() : fallback;
+  }
+
+  function normalizedAccess(value) {
+    return {
+      state: states.has(value.state) ? value.state : "unavailable",
+      remaining_requests: count(value.remaining_requests),
+      remaining_tokens: count(value.remaining_tokens),
+      reset_at: text(value.reset_at),
+      retry_after_seconds: count(value.retry_after_seconds),
+    };
+  }
+
+  let access = normalizedAccess({
+    state: root.dataset.aiAuthenticated === "true" ? root.dataset.aiState : "login_required",
+    remaining_requests: root.dataset.aiRemainingRequests,
+    remaining_tokens: root.dataset.aiRemainingTokens,
+    reset_at: root.dataset.aiResetAt,
+    retry_after_seconds: root.dataset.aiRetryAfterSeconds,
+  });
+
+  function dateLabel(value) {
+    const raw = text(value);
+    if (!raw) return "Not provided";
+    // A year or calendar date must not become a fabricated local timestamp.
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(raw)) return raw;
+    const date = new Date(raw);
+    return Number.isFinite(date.getTime()) ? dates.format(date) : "Not provided";
+  }
+
+  function isRetry() {
+    return retryAttempt && mode.value === "ai" && question.value.trim() === retryAttempt.text;
+  }
+
+  function updateControls() {
+    aiOption.disabled = access.state !== "available";
+    mode.disabled = inFlight;
+    examples.forEach((button) => { button.disabled = inFlight; });
+    refresh.disabled = inFlight || refreshing;
+    submit.disabled = inFlight || refreshing || (mode.value === "ai" && access.state !== "available");
+    submit.textContent = inFlight
+      ? (mode.value === "ai" ? "Preparing AI answer…" : "Finding passages…")
+      : mode.value === "ai"
+        ? (isRetry() ? "Retry this AI request" : "Generate AI answer")
+        : "Ask the records";
+    form.setAttribute("aria-busy", String(inFlight));
+  }
+
+  function renderAccess() {
+    const messages = {
+      available: "AI answers are available for your account.",
+      login_required: "Source search is free. Sign in to use AI answers.",
+      limited: "Your AI allowance is used up. Source search is still available.",
+      busy: "AI answers are busy. Source search is still available.",
+      unavailable: "AI answers are temporarily unavailable. Source search is still available.",
+    };
+    root.dataset.aiState = access.state;
+    accessPanel.dataset.state = access.state;
+    accessMessage.textContent = messages[access.state];
+    login.hidden = access.state !== "login_required";
+    root.querySelector("[data-chat-badge]").textContent = access.state === "available"
+      ? "AI available" : "Source search ready";
+    const parts = [];
+    if (access.state !== "login_required") {
+      if (access.remaining_requests !== null) {
+        parts.push(numbers.format(access.remaining_requests) + " AI requests remaining.");
+      }
+      if (access.remaining_tokens !== null) {
+        parts.push("Token allowance remaining: " + numbers.format(access.remaining_tokens) + ".");
+      }
+      if (access.reset_at) parts.push("Resets " + dateLabel(access.reset_at) + ".");
+      if (access.retry_after_seconds) {
+        parts.push("Check availability again in " + numbers.format(access.retry_after_seconds) + " seconds.");
+      }
+    }
+    quota.textContent = parts.join(" ");
+    quota.hidden = !parts.length;
+    updateControls();
+  }
+
+  function applyUsage(value) {
+    if (!value || typeof value !== "object" || !states.has(value.state)) return false;
+    access = normalizedAccess(value);
+    renderAccess();
+    return true;
+  }
+
+  function paragraph(parent, value, className) {
     const element = document.createElement("p");
-    element.textContent = text;
+    element.textContent = value;
     if (className) element.className = className;
     parent.append(element);
     return element;
   }
 
-  function message(role, text) {
+  function message(role, value) {
     const item = document.createElement("li");
     item.className = "chat-message " + role;
     paragraph(item, role === "reader" ? "You" : "Newark Civic Pulse", "message-author");
-    paragraph(item, text, "message-text");
+    paragraph(item, value, "message-text");
     transcript.append(item);
     return item;
   }
 
+  function sourceDate(parent, label, value, marker) {
+    const line = paragraph(parent, label + ": " + dateLabel(value), "source-line");
+    line.setAttribute(marker, "");
+  }
+
   function evidence(parent, sources) {
-    if (!sources.length) return;
+    if (!Array.isArray(sources) || !sources.length) return;
+    const section = document.createElement("section");
+    section.className = "answer-evidence";
+    section.setAttribute("data-answer-evidence", "");
+    const heading = document.createElement("h3");
+    heading.textContent = "Check the evidence";
+    section.append(heading);
     const list = document.createElement("ol");
     list.className = "citation-list";
     for (const source of sources) {
+      if (!source || typeof source !== "object") continue;
       const item = document.createElement("li");
-      const link = document.createElement("a");
-      const address = new URL(source.url);
-      if (address.protocol !== "https:") continue;
-      link.href = address.href;
-      link.textContent = source.title;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      item.append(link);
-      paragraph(item, source.text, "source-excerpt");
-      paragraph(item, "Source passage: " + source.chunk_id + " · Retrieved " + source.fetched_at, "source-line");
+      const title = text(source.title, "Public source");
+      try {
+        const address = new URL(source.url);
+        if (address.protocol !== "https:" || address.username || address.password) throw new Error();
+        const link = document.createElement("a");
+        link.href = address.href;
+        link.textContent = title;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.referrerPolicy = "no-referrer";
+        item.append(link);
+      } catch {
+        paragraph(item, title + " · Source link unavailable", "source-title");
+      }
+      const metadata = source.metadata && typeof source.metadata === "object" ? source.metadata : {};
+      const year = metadata.year || metadata.fiscal_year;
+      const yearLabel = source.kind === "budget" || metadata.kind === "budget"
+        ? "Fiscal year " : "Source year ";
+      const period = text(source.period_label)
+        || (metadata.meeting_date ? "Meeting date " + metadata.meeting_date : "")
+        || (year ? yearLabel + year : "");
+      const periodLine = paragraph(item, "Source period: " + (period || "Not provided"), "source-period");
+      periodLine.setAttribute("data-source-period", "");
+      const documentStatus = text(source.document_status) || text(metadata.status);
+      if (documentStatus) paragraph(item, "Document status: " + documentStatus, "source-status");
+      if (source.as_of) sourceDate(item, "Data as of", source.as_of, "data-source-as-of");
+      if (source.source_updated_at) {
+        sourceDate(item, "Source updated", source.source_updated_at, "data-source-updated");
+      }
+      sourceDate(item, "Fetched", source.fetched_at, "data-source-fetched");
+      const freshness = text(source.freshness);
+      if (freshness) {
+        const freshnessLabels = {
+          ok: "Latest cached source check succeeded.",
+          stale: "Saved data · this source is stale. Check the dates before using it.",
+          error: "Saved data · the latest source check failed.",
+          unavailable: "The source is currently unavailable.",
+        };
+        const state = paragraph(item, freshnessLabels[freshness] || "Freshness: " + freshness, "source-freshness");
+        state.setAttribute("data-source-status", freshness);
+      }
+      if (text(source.text)) paragraph(item, source.text, "source-excerpt");
+      const identifier = text(source.chunk_id) || text(source.id);
+      if (identifier) paragraph(item, "Source reference: " + identifier, "source-line");
       list.append(item);
     }
-    parent.append(list);
+    section.append(list);
+    parent.append(section);
   }
 
-  root.querySelectorAll("[data-question]").forEach((button) => {
+  question.addEventListener("input", () => { draftRevision += 1; updateControls(); });
+  mode.addEventListener("change", () => { draftRevision += 1; updateControls(); });
+  examples.forEach((button) => {
     button.addEventListener("click", () => {
+      if (inFlight) return;
       question.value = button.dataset.question;
+      draftRevision += 1;
+      updateControls();
       question.focus();
     });
   });
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    const text = question.value.trim();
-    if (text.length < 3) return;
-    submit.disabled = true;
-    status.textContent = "Checking the saved records…";
-    message("reader", text);
+  refresh.addEventListener("click", async () => {
+    if (refreshing || inFlight) return;
+    refreshing = true;
+    updateControls();
+    status.textContent = "Checking AI availability…";
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const tokenResponse = await fetch("/api/csrf", { credentials: "same-origin" });
-      if (!tokenResponse.ok) throw new Error("Could not start a secure question. Refresh and try again.");
-      const token = await tokenResponse.json();
-      const response = await fetch("/api/civic/chat", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": token.csrf_token },
-        body: JSON.stringify({ question: text, mode: form.elements.mode.value }),
+      const response = await fetch("/api/civic/allowance", {
+        credentials: "same-origin", cache: "no-store", signal: controller.signal,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "That request could not be completed.");
-      const item = message("assistant", result.answer);
-      const modeLabel = result.insufficient_evidence
-        ? "Insufficient evidence · no supported answer"
-        : result.mode === "ai"
-          ? "AI-generated · " + result.model + " · " + result.retrieval + " retrieval"
-          : "Source search · no AI-generated answer";
-      paragraph(item, modeLabel, "message-mode");
-      evidence(item, result.sources || []);
-      question.value = "";
-      status.textContent = "Evidence checked against the saved snapshot.";
-    } catch (error) {
-      message("assistant", error.message || "The request failed. Please try again.");
-      status.textContent = "Your question is still in the field so you can retry.";
+      if (!response.ok || !applyUsage(result)) throw new Error();
+      status.textContent = "AI availability checked. No AI request was made.";
+    } catch {
+      status.textContent = "Could not check AI availability. Source search is still available.";
     } finally {
-      submit.disabled = false;
-      question.focus();
+      window.clearTimeout(timeout);
+      refreshing = false;
+      updateControls();
     }
   });
-}
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (inFlight || refreshing || !form.reportValidity()) return;
+    const value = question.value.trim();
+    if (value.length < 3) return;
+    if (mode.value === "ai" && access.state !== "available") {
+      status.textContent = accessMessage.textContent;
+      return;
+    }
+    const repeat = isRetry();
+    let requestToken = null;
+    if (mode.value === "ai") {
+      try {
+        requestToken = repeat ? retryAttempt.request_token : crypto.randomUUID();
+      } catch {
+        status.textContent = "AI requests need a browser with secure request support. Source search is still available.";
+        return;
+      }
+    }
+    const attempt = {
+      text: value, mode: mode.value, revision: draftRevision,
+      request_token: requestToken,
+      reader: repeat ? retryAttempt.reader : null,
+    };
+    inFlight = true;
+    updateControls();
+    status.textContent = attempt.mode === "ai"
+      ? "Preparing an answer from public evidence…" : "Checking the saved records…";
+    if (!attempt.reader) attempt.reader = message("reader", attempt.text);
+    let sent = false;
+    let confirmed = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 150000);
+    try {
+      const tokenResponse = await fetch("/api/csrf", {
+        credentials: "same-origin", cache: "no-store", signal: controller.signal,
+      });
+      if (!tokenResponse.ok) throw new RequestProblem("Could not start a secure question. Refresh and try again.");
+      const token = await tokenResponse.json();
+      const body = { question: attempt.text, mode: attempt.mode };
+      if (attempt.request_token) body.request_token = attempt.request_token;
+      sent = true;
+      const response = await fetch("/api/civic/chat", {
+        method: "POST", credentials: "same-origin", signal: controller.signal,
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": token.csrf_token },
+        body: JSON.stringify(body),
+      });
+      const result = await response.json();
+      if (!result || typeof result !== "object" || Array.isArray(result)) {
+        throw new RequestProblem("Could not read the server’s reply. Your question is still in the field.");
+      }
+      confirmed = true;
+      if (attempt.mode === "ai") retryAttempt = null;
+      const hasUsage = applyUsage(result.usage);
+      if (!response.ok) {
+        if (!hasUsage && attempt.mode === "ai") {
+          const state = response.status === 401 ? "login_required"
+            : response.status === 429 ? "busy" : response.status === 503 ? "unavailable" : null;
+          if (state) applyUsage({ state, retry_after_seconds: response.headers.get("Retry-After") });
+        }
+        const detail = text(result.detail, "That request could not be completed. Your question is still in the field.");
+        throw new RequestProblem(repeat && response.status === 409
+          ? detail + " Submit again only if you want to start a new AI request." : detail);
+      }
+      const item = message("assistant", text(result.answer, "No supported answer was returned."));
+      const modeLabel = result.insufficient_evidence
+        ? "Insufficient evidence · no supported answer"
+        : attempt.mode === "ai"
+          ? "AI-generated" + (text(result.model) ? " · " + result.model : "")
+          : "Source search · no AI-generated answer";
+      paragraph(item, modeLabel, "message-mode");
+      evidence(item, result.sources);
+      if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
+      if (draftRevision === attempt.revision && question.value.trim() === attempt.text && mode.value === attempt.mode) {
+        question.value = "";
+        draftRevision += 1;
+      }
+      status.textContent = "Evidence checked against saved sources. Each source keeps its own period and fetch date.";
+    } catch (error) {
+      const uncertain = attempt.mode === "ai" && sent && !confirmed;
+      if (attempt.mode === "ai" && !confirmed) retryAttempt = attempt;
+      const detail = uncertain
+        ? "Could not confirm whether this AI request completed. You can retry the same request; it will not run twice. A previous answer may not be recoverable."
+        : error instanceof RequestProblem
+          ? error.message : "The request failed. Your question is still in the field.";
+      const item = message("assistant", detail);
+      item.classList.add("chat-error");
+      status.textContent = uncertain
+        ? "Retrying this unchanged question reuses the same request. No automatic retry was made."
+        : "Your question and answer mode have been kept. Source search is available.";
+    } finally {
+      window.clearTimeout(timeout);
+      inFlight = false;
+      updateControls();
+    }
+  });
+
+  renderAccess();
+})();

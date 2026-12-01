@@ -1,6 +1,7 @@
 """Private briefing workflows use isolated accounts/corpus and mocked AI only."""
 
 from copy import deepcopy
+import hashlib
 import os
 import sqlite3
 from types import SimpleNamespace
@@ -11,7 +12,8 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 import pytest
 
-from app import civic_ai, civic_briefings, civic_limits, civic_store, database, security
+from app import civic_ai, civic_briefings, civic_limits, civic_store, civic_usage
+from app import database, security
 from app.main import create_app
 
 PASSPHRASE = "isolated briefing test passphrase 42"
@@ -349,7 +351,9 @@ def test_ai_is_opt_in_bounded_uses_shared_limits_and_replay_calls_once(
     with sqlite3.connect(desk.corpus.with_name("civic-limits.sqlite3")) as connection:
         assert (
             connection.execute(
-                "SELECT count FROM request_limits WHERE bucket='application'"
+                "SELECT COUNT(*) FROM ai_usage_requests WHERE purpose='briefing' "
+                "AND account_id=? AND state='completed'",
+                (desk.users["draft_owner"]["id"],),
             ).fetchone()[0]
             == 1
         )
@@ -427,7 +431,18 @@ def test_pending_nonce_and_daily_ceiling_prevent_model_calls(desk, monkeypatch):
     )
     assert _create(desk, mode="ai", token=token)[0].status_code == 409
     for index in range(30):
-        civic_limits.consume(desk.corpus, f"controlled-{index}")
+        # Distinct controlled account/client identities fill the shared paid ledger.
+        # No provider call is made by these completed request scopes.
+        fingerprint = hashlib.sha256(f"controlled-{index}".encode()).hexdigest()
+        with civic_usage.request_scope(
+            desk.corpus,
+            account_id=str(uuid4()),
+            client_id=fingerprint,
+            request_token=str(uuid4()),
+            purpose="briefing",
+            fingerprint=fingerprint,
+        ):
+            pass
     response, _ = _create(desk, mode="ai")
     assert response.status_code == 429
     assert "Retry-After" in response.headers

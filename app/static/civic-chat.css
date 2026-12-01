@@ -1,0 +1,183 @@
+.ask-heading .eyebrow,
+.ask-heading .ask-disclosure,
+.site-header nav,
+.site-footer,
+[data-civic-chat] .eyebrow,
+[data-civic-chat] .badge,
+[data-civic-chat] .chat-panel > .muted,
+[data-civic-chat] .question-form label,
+[data-civic-chat] .question-options select,
+[data-civic-chat] .question-examples button,
+[data-civic-chat] .field-help,
+[data-civic-chat] .message-author,
+[data-civic-chat] .message-mode,
+[data-civic-chat] .source-line,
+[data-civic-chat] .snapshot-facts,
+[data-civic-chat] .etl-steps,
+[data-civic-chat] .text-link,
+.source-catalog .section-note,
+.source-catalog .badge,
+.source-catalog .record-card .source-line {
+  font-size: .875rem;
+}
+
+[data-civic-chat] .question-form textarea,
+[data-civic-chat] .message-text,
+[data-civic-chat] .citation-list,
+[data-civic-chat] .source-excerpt,
+.source-catalog .record-card > p,
+.source-catalog .record-card > a {
+  font-size: 1rem;
+}
+
+[data-civic-chat] .chat-panel,
+[data-civic-chat] .evidence-panel,
+[data-civic-chat] .question-options,
+[data-civic-chat] .question-options select {
+  min-width: 0;
+}
+
+[data-civic-chat] .question-examples button {
+  min-height: 44px;
+  font: inherit;
+  font-size: .875rem;
+}
+
+.assistant-access {
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  margin-block: 16px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+
+.assistant-schedule {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+.assistant-schedule li { margin-bottom: 8px; }
+
+.assistant-access-message {
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.assistant-quota {
+  margin: 8px 0 0;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.assistant-access-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: .875rem;
+}
+
+.assistant-access-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+.assistant-check {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  cursor: pointer;
+}
+
+[data-civic-chat] [hidden] {
+  display: none;
+}
+
+[data-civic-chat] .question-submit {
+  align-items: flex-start;
+}
+
+[data-civic-chat] .question-submit [role="status"] {
+  min-width: 0;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+[data-civic-chat] .question-submit .button {
+  flex-shrink: 0;
+  min-height: 44px;
+  font-size: .875rem;
+}
+
+[data-civic-chat] button:disabled {
+  cursor: not-allowed;
+}
+
+[data-civic-chat] [aria-busy="true"] button:disabled {
+  cursor: wait;
+}
+
+.answer-evidence {
+  margin-top: 20px;
+}
+
+.answer-evidence h3 {
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.answer-evidence .citation-list {
+  margin-bottom: 0;
+}
+
+.answer-evidence .source-period,
+.answer-evidence .source-status,
+.answer-evidence .source-freshness,
+.answer-evidence .source-title {
+  font-size: .875rem;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+.answer-evidence .source-period,
+.answer-evidence .source-status {
+  font-weight: 650;
+}
+
+.answer-evidence [data-source-status="stale"],
+.answer-evidence [data-source-status="error"] {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
+.chat-error {
+  border-left: 3px solid var(--accent);
+}
+
+.chat-briefing-link {
+  margin: 24px 0 0;
+  font-size: .875rem;
+}
+
+.chat-briefing-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 650px) {
+  .assistant-access { padding: 12px; }
+  [data-civic-chat] .question-submit .button { width: 100%; }
+}

@@ -2,22 +2,33 @@
 
 from datetime import datetime
 from decimal import Decimal
-import hashlib
 import json
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    UUID4,
+    ValidationError,
+    field_validator,
+)
 from starlette.concurrency import run_in_threadpool
 
 from app import (
     civic_ai,
+    civic_access,
+    civic_assistant,
+    civic_briefings,
     civic_budget_policy,
     civic_documents,
     civic_etl,
     civic_limits,
+    civic_live,
     civic_refresh,
     civic_store,
     civic_vectors,
@@ -47,6 +58,21 @@ class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=3, max_length=1000)
     mode: str = Field(default="search", pattern=r"^(search|ai)$")
+    request_token: UUID4 | None = None
+
+    @field_validator("question")
+    @classmethod
+    def valid_unicode(cls, value):
+        """Reject escaped lone surrogates before hashing or sending any input."""
+        value.encode("utf-8")
+        return value
+
+
+class SummaryRequest(BaseModel):
+    """A signed-in click can select only an opaque operation token."""
+
+    model_config = ConfigDict(extra="forbid")
+    request_token: UUID4
 
 
 def status(request):
@@ -84,8 +110,20 @@ def status(request):
 def ask_page(request: Request):
     """Make evidence and the current AI connection state visible before asking."""
     return request.app.state.templates.TemplateResponse(
-        request=request, name="civic_chat.html", context={"civic": status(request)}
+        request=request,
+        name="civic_chat.html",
+        context={
+            "civic": status(request),
+            "ai_access": civic_access.allowance(request),
+            "live": civic_live.snapshot(request.app.state.civic_database),
+        },
     )
+
+
+@router.get("/api/civic/allowance")
+def civic_allowance(request: Request):
+    """A private uncached status read never initiates paid work."""
+    return civic_access.allowance(request)
 
 
 @router.get("/research", include_in_schema=False)
@@ -160,8 +198,8 @@ def _current_chunks(database, chunks):
     return current
 
 
-def _answer(request, question):
-    """Paid calls only occur for an explicit AI request with server opt-in."""
+def _answer(request, question, user=None):
+    """Explicit paid requests are authenticated, nonce-bound and quota-scoped."""
     database = request.app.state.civic_database
     if question.mode == "search":
         chunks = civic_store.search(database, question.question, limit=5)
@@ -179,6 +217,9 @@ def _answer(request, question):
             "insufficient_evidence": not bool(chunks),
             "model": None,
         }
+    user = user or security.require_user(request)
+    if question.request_token is None:
+        raise HTTPException(422, "Refresh the form before requesting AI assistance.")
     provider = civic_ai.configuration_status()
     if not request.app.state.civic_allow_ai or not provider["configured"]:
         raise HTTPException(
@@ -186,49 +227,38 @@ def _answer(request, question):
             "AI answers are not connected yet. Source search works while the "
             "operator configures the API key privately.",
         )
-    with civic_limits.one_request():
-        try:
-            chunks, method = _retrieval(request, question.question, provider)
-            if not chunks:
-                return {
-                    "mode": "insufficient_evidence",
-                    "retrieval": method,
-                    "answer": (
-                        "The imported records do not support an answer. "
-                        "Please check the official city source for information "
-                        "outside this snapshot."
-                    ),
-                    "sources": [],
-                    "insufficient_evidence": True,
-                    "model": None,
-                }
-            chunks = _current_chunks(database, chunks)
-            gap = civic_budget_policy.guard_request(question.question, chunks)
-            if gap is not None:
-                return {
-                    **gap,
-                    "mode": "insufficient_evidence",
-                    "retrieval": method,
-                    "sources": [],
-                    "model": None,
-                    "status_guard": "budget_adoption",
-                }
-            result = civic_ai.generate_answer(question.question, chunks)
-            chunks = _current_chunks(database, chunks)
-            result = civic_budget_policy.guard_answer(question.question, result, chunks)
-        except (civic_ai.ModelNotConfigured, civic_ai.ModelServiceError) as error:
-            raise HTTPException(503, str(error)) from None
-        except civic_vectors.VectorIndexUnavailable:
-            raise HTTPException(
-                503, "The search index is temporarily unavailable. Try source search."
-            ) from None
-    cited = set(result["citation_ids"])
-    return {
-        **result,
-        "mode": "ai",
-        "retrieval": method,
-        "sources": [chunk for chunk in chunks if chunk["chunk_id"] in cited],
-    }
+    refusal = civic_assistant.preflight(database, question.question)
+    if refusal:
+        return refusal
+    try:
+        with (
+            civic_access.operation(
+                request,
+                user,
+                question.request_token,
+                purpose="assistant",
+                values={"question": question.question, "mode": question.mode},
+            ),
+            civic_limits.one_request(),
+        ):
+            result = civic_assistant.answer(
+                database,
+                question.question,
+                retriever=lambda query: _retrieval(request, query, provider)[0],
+            )
+    except civic_assistant.EvidenceChanged:
+        raise HTTPException(
+            409,
+            "The source records changed while answering. "
+            "Please submit the question again.",
+        ) from None
+    except (civic_ai.ModelNotConfigured, civic_ai.ModelServiceError) as error:
+        raise HTTPException(503, str(error)) from None
+    except civic_vectors.VectorIndexUnavailable:
+        raise HTTPException(
+            503, "The search index is temporarily unavailable. Try source search."
+        ) from None
+    return result
 
 
 async def _question(request):
@@ -248,15 +278,125 @@ async def _question(request):
 
 @router.post("/api/civic/chat")
 async def civic_chat(request: Request):
-    """Queries stay out of logs/database; no account or private content is indexed."""
+    """Questions stay out of storage; paid activity uses one authenticated nonce."""
     api_csrf(request)
     question = await _question(request)
-    # Hash the direct peer address; do not trust arbitrary forwarded headers.
-    peer = request.client.host if request.client else "unknown"
-    bucket = hashlib.sha256(peer.encode()).hexdigest()
-    civic_limits.consume(request.app.state.civic_database, bucket)
-    result = await run_in_threadpool(_answer, request, question)
+    user = security.require_user(request) if question.mode == "ai" else None
+    if question.mode == "ai" and question.request_token is None:
+        raise HTTPException(422, "Refresh the form before requesting AI assistance.")
+    if question.mode == "search":
+        # Free search has its own existing abuse ceiling, independent of paid quotas.
+        civic_limits.consume(
+            request.app.state.civic_database, civic_access.peer_bucket(request)
+        )
+    try:
+        result = await run_in_threadpool(_answer, request, question, user)
+    except HTTPException as failure:
+        return JSONResponse(
+            {"detail": failure.detail, "usage": civic_access.allowance(request, user)},
+            status_code=failure.status_code,
+            headers=failure.headers,
+        )
     result["checked_at"] = datetime.now(ZoneInfo("America/New_York")).isoformat()
+    result["usage"] = civic_access.allowance(request, user)
+    result["request_token"] = (
+        str(question.request_token) if question.request_token else None
+    )
+    return result
+
+
+SUMMARY_QUESTION = (
+    "Summarize this selected Newark Municipal Council meeting record and its "
+    "selected linked agenda passages in a short, readable preview. State its "
+    "scheduled date, time and location when supplied, then the selected topics. "
+    "Keep proposed/introduced/held status and explain the partial coverage. "
+    "A schedule or agenda does not prove occurrence, votes or passage. "
+    "Use only the supplied passages and cite their IDs."
+)
+
+
+def _meeting_summary(request, user, source_id, token):
+    if not re.fullmatch(r"newark-meeting-[1-9][0-9]{0,12}", source_id):
+        raise HTTPException(422, "Choose an imported council meeting.")
+    if (
+        not request.app.state.civic_allow_ai
+        or not civic_ai.configuration_status()["configured"]
+    ):
+        raise HTTPException(
+            503, "AI summarization is not connected. Source records remain available."
+        )
+    try:
+        chunks = civic_briefings.evidence(request.app.state.civic_database, source_id)
+    except ValueError:
+        raise HTTPException(
+            404, "The selected meeting is not in the imported collection."
+        ) from None
+    try:
+        with (
+            civic_access.operation(
+                request,
+                user,
+                token,
+                purpose="summary",
+                values={"source_id": source_id},
+            ),
+            civic_limits.one_request(),
+        ):
+            result = civic_ai.generate_answer(SUMMARY_QUESTION, chunks)
+            if civic_briefings.source_changes(request.app.state.civic_database, chunks):
+                raise HTTPException(
+                    409,
+                    "The source records changed while summarizing. "
+                    "Select the current meeting again.",
+                )
+            result = civic_budget_policy.guard_answer(SUMMARY_QUESTION, result, chunks)
+    except (civic_ai.ModelServiceError, civic_ai.ModelNotConfigured) as failure:
+        raise HTTPException(503, str(failure)) from None
+    current = _current_chunks(request.app.state.civic_database, chunks)
+    cited = set(result["citation_ids"])
+    return {
+        **result,
+        "mode": "meeting_summary",
+        "retrieval": "selected_meeting_packet",
+        "sources": civic_assistant.source_cards(
+            [row for row in current if row["chunk_id"] in cited]
+        ),
+        "coverage": "One saved meeting passage and up to four selected linked "
+        "agenda passages; not full minutes or voting history.",
+    }
+
+
+@router.post("/api/civic/meetings/{source_id}/summary")
+async def civic_meeting_summary(request: Request, source_id: str):
+    """An authenticated click previews evidence without saving or publishing."""
+    user = security.require_user(request)
+    api_csrf(request)
+    body = bytearray()
+    async for block in request.stream():
+        body.extend(block)
+        if len(body) > 256:
+            raise HTTPException(413, "Submit only the meeting summary request token.")
+    try:
+        values = SummaryRequest.model_validate(json.loads(body))
+    except (ValidationError, ValueError, UnicodeDecodeError):
+        raise HTTPException(
+            422, "Refresh the meeting list before requesting a summary."
+        ) from None
+    try:
+        result = await run_in_threadpool(
+            _meeting_summary, request, user, source_id, values.request_token
+        )
+    except HTTPException as failure:
+        return JSONResponse(
+            {"detail": failure.detail, "usage": civic_access.allowance(request, user)},
+            status_code=failure.status_code,
+            headers=failure.headers,
+        )
+    result.update(
+        usage=civic_access.allowance(request, user),
+        request_token=str(values.request_token),
+        checked_at=datetime.now(ZoneInfo("America/New_York")).isoformat(),
+    )
     return result
 
 

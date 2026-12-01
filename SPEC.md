@@ -6,7 +6,7 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Automatically checked public-data cards, current council coverage and an animated Newark weather clock, following the saved briefing feature.
+- **Current feature:** A guarded Newark AI assistant and signed-in meeting-summary previews, following the deployed public-data dashboard and briefing workspace.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
 - **Next step:** Derrick and Juan try the hosted briefing flow and record their actual work and cross-review for Group Build. Approval/publication remain later scope. Preserve the previously published individual evidence and Plan receipts.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
@@ -15,6 +15,83 @@ This repository owns application code. The original three lessons did not includ
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Guarded AI assistant and meeting summaries · December 1, 2026 Eastern
+
+**Agreed scope:** Derrick approved a more capable Newark AI assistant and
+explicitly requested researched protection against token exhaustion and prompt
+injection. He also requested a per-meeting Summarize button for signed-in users.
+Use current Newark council/budget records, cached Newark weather and same-vintage
+city statistics. The earlier Newark-only chatbot decision remains in effect;
+the wider national/world economy cards are separate dashboard context.
+
+**Decisions:** one strictly validated read-only evidence tool, one dispatch and
+at most two Responses calls, with an optional single existing hybrid query
+embedding for record search. No model-selected arbitrary URL, SQL, command,
+import, account/draft read, sharing or publication tool is exposed. Source
+instructions are untrusted evidence. The server computes population, income
+and poverty differences with their units/year/MOEs retained. Citations and
+version/freshness checks support inspection; they do not prove entailment or
+eliminate prompt injection.
+
+**Paid access:** sign-in, CSRF and UUID nonce required. Shared persistent limits
+cover chat, summary previews and existing AI briefing creation: five paid
+operations/client/five-minute window, ten/account/UTC day, thirty/app/UTC day;
+50,000 tokens/account/day, 200,000/app/day, and a persistent 1,000,000-token pilot
+ceiling across all days until operator review. Reserve conservative input bytes
+plus framing/output allowance before each call; reconcile validated usage,
+count reasoning once, and retain unknown reservations. Reject replay/concurrent
+work and automatic paid retries. These are application controls, separate from
+provider billing enforcement. Explicit trusted embedding/evaluation CLIs retain
+their existing separately authorized boundary. Free source search has its own
+existing abuse ceiling and remains independent of the paid ledger.
+
+**Summary behavior:** an explicit member click selects one public saved meeting
+passage and up to four linked selected agenda passages. Show a cited preview;
+do not save/share/publish it automatically or imply complete minutes, occurrence
+or voting results. Existing Create briefing remains an explicit draft workflow.
+Admin accounts use the same paid limits as members.
+
+**Work record:** [issue #15](https://github.com/Y-Just-Y/my-app-studio/issues/15),
+branch `codex/civic-assistant-guards`. AI assists research, implementation and
+checks at Derrick's request. See the
+[primary-sourced safety review](docs/research/civic-ai-safety.md).
+Normal full APP-003 checks passed: Black/Pylint, 598 unit/integration tests,
+18 cumulative contracts and 11 actual Chromium journeys (**627 total**).
+The checks include 39 controlled assistant/adversarial cases, real HTTP/gateway
+accounting with an offline transport, all three paid web paths, restart/replay,
+and six new UI journeys. See [local evidence](docs/checks/civic-assistant-local-2026-12-01.json).
+
+**CI, activation and API trial:** source `36c7e53a799500becf53d41821ffefed06429fb1`
+passed [Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46583320283):
+627 Linux checks passed; Windows passed 625 with two OS-specific symlink skips.
+The existing Civic app activated December 1 at 05:35:31 UTC, image prefix
+`6508af71c670`, healthy and preserving prior four-database tables, account roles,
+environment/proxy and timers at activation.
+
+Two disposable-member HTTPS operations passed AI inspection: the 2025 ACS
+poverty comparison retained Newark 20.7% ±3.5, Jersey City 13.5% ±2.3 and the
+server's 7.2-percentage-point difference without a significance claim; a preview
+of meeting `302237` retained the December 2 scheduled 12:30 p.m. Council Chamber
+details, two First Reading agenda topics and partial-coverage/occurrence limits.
+Three Responses calls used 3,785 input and 759 output tokens (4,544 total),
+zero embeddings and no automatic retries. Replays returned 409 with unchanged
+usage, and the deterministic credential override made zero model calls.
+The test identity/session cleanup completed, charges were retained and no draft
+was created. These two examples are not general model-quality evidence.
+
+**Restart/recovery and interface:** all four databases’ complete table
+fingerprints, charged usage and circuit survived one ordinary app-only restart.
+A separate network-disabled four-database restore matched every archived table.
+Original users/admin, private drafts, corpus and vectors were preserved; proxy,
+private environments, Compose and both timers stayed unchanged. Hosted signed-out
+1280px/390px pages were readable without horizontal overflow, with free search
+default and sign-in prompts for paid AI/meeting summaries. Authenticated
+production behavior was verified with isolated HTTPS calls; controlled Chromium
+fixtures cover signed-in UI states. Open-Meteo later timed out during TLS
+connection; saved weather stayed explicitly stale and scheduled checks continued.
+See the [hosted receipt](docs/checks/civic-assistant-hosted-2026-12-01.json).
+This does not establish Juan's work/review, learner explanations or a Canvas submission.
 
 ## Public-data dashboard · November 30, 2026 Eastern
 
