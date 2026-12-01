@@ -76,9 +76,36 @@ denies another member access.
 A separate AI browser inspection used disposable local accounts and public
 record copies. Saved edits survived a process restart; a simulated source change
 raised a warning while retaining the original draft and source packet. These
-are AI checks, not Juan's feedback or a measured manual/AI comparison. Hosted
-activation and CI will be recorded after verification. Historical November 10/17
-RAG and portfolio checks remain separate evidence.
+are AI checks, not Juan's feedback or a measured manual/AI comparison. Historical
+November 10/17 RAG and portfolio checks remain separate evidence.
+
+### Hosted result · November 30, 2026 Eastern
+
+[Draft PR #12](https://github.com/Y-Just-Y/my-app-studio/pull/12) contains source
+revision `574fc35`. Its [Linux and Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46569865034)
+passed before the app-only update at 10:43 p.m. Eastern. The live page and
+stylesheet return HTTPS 200 on the existing Civic host.
+
+A disposable-account HTTPS journey created and edited a source draft, enforced
+the owner/reviewer boundary, rejected bad CSRF and returned the same draft on
+completed form replay. One actual `gpt-5-mini` generation created a draft using
+meeting `302235` version1 and agenda records `517769`/`517770` version2. Its listed
+schedule and towing/impound and salary summaries matched the saved passages,
+with occurrence and final passage explicitly left unproven. This is one
+AI-inspected example, not a general accuracy or quality result.
+
+Both draft types, the saved edit and the existing owner session survived an
+ordinary live app restart. Temporary test accounts, sessions and drafts were
+removed afterward. Four private SQLite backups were restored from the archive
+into separate files and passed integrity and table-fingerprint checks. Prior
+account user rows, civic source versions and vector bytes were preserved.
+The proxy, timer and existing portfolio stayed in place. Vector coverage remains
+11/17; this slice makes no embedding refresh. The live check used one generation,
+no embeddings and no automatic retries; exact dollar cost was not measured.
+
+See the [local check receipt](checks/newark-briefing-local-2026-11-30.json) and
+[hosted check receipt](checks/newark-briefing-hosted-2026-11-30.json). The PR remains
+unmerged. These checks do not establish a real teammate review or Canvas submission.
 
 Juan's Civic account assignment, his own build/test work, a real cross-review,
 the planned manual/AI experiment, approval/publication and each teammate's
