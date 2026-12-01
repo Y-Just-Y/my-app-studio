@@ -1,0 +1,388 @@
+"""Production chat UI with controlled browser responses; no model or provider calls."""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlsplit
+import uuid
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+import pytest
+from playwright.sync_api import expect
+
+from app import branding
+
+ROOT = Path(__file__).resolve().parents[2]
+ORIGIN = "https://civic-ui.test"
+pytestmark = pytest.mark.e2e
+POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self'; connect-src 'self'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'self'"
+)
+
+
+def _allowance(state="available", requests=3, tokens=12000):
+    return {
+        "state": state,
+        "remaining_requests": requests,
+        "remaining_tokens": tokens,
+        "reset_at": "2026-12-02T00:00:00+00:00",
+        "retry_after_seconds": None,
+    }
+
+
+def _answer(mode="source_search", usage=None):
+    return {
+        "answer": "Controlled UI fixture: see the dated source evidence.",
+        "mode": mode,
+        "model": "fixture-model" if mode == "ai" else None,
+        "insufficient_evidence": False,
+        "citation_ids": ["fixture-census-2025"],
+        "checked_at": "2026-12-01T06:00:00+00:00",
+        "usage": usage or _allowance(),
+        "sources": [
+            {
+                "chunk_id": "fixture-census-2025",
+                "title": "Controlled Census fixture",
+                "url": "https://api.census.gov/data/2025/acs/acs1/subject",
+                "text": "This fixture tests source periods, not real Census accuracy.",
+                "kind": "census",
+                "period_label": "2025 ACS 1-year estimates",
+                "as_of": "2025",
+                "fetched_at": "2026-12-01T05:00:00+00:00",
+                "source_updated_at": None,
+                "freshness": "stale",
+            }
+        ],
+    }
+
+
+def _html(signed_in, allowance):
+    """Render the real template with explicitly synthetic public context."""
+    environment = Environment(
+        loader=FileSystemLoader(ROOT / "app" / "templates"),
+        autoescape=select_autoescape(["html"]),
+    )
+    state = SimpleNamespace(
+        brand=branding.load_brand,
+        feature_flags=lambda: {"accounts": True, "roles": True},
+        current_user=lambda _request: (
+            {"username": "ui-fixture", "role": "member"} if signed_in else None
+        ),
+        live_reload=False,
+    )
+    civic = {
+        "provider": {"enabled": True},
+        "budget": {"available": False},
+        "sources": 0,
+        "chunks": 0,
+        "last_fetched_at": None,
+        "coverage": "Controlled UI fixture records only.",
+        "vectors": {"complete": False, "indexed_chunks": 0, "total_chunks": 0},
+        "refresh": {
+            "schedule": {"configured": True},
+            "message": "Controlled nightly check fixture.",
+            "completed_at": None,
+            "sources": {
+                "council": {"status": "ok"},
+                "budget_2026_introduced": {"status": "unavailable"},
+            },
+        },
+        "documents": [],
+    }
+    live = {
+        "schedule_configured": True,
+        "sources": {
+            identifier: {
+                "check_interval": interval,
+                "fetched_at": "2026-12-01T05:00:00+00:00",
+                "status": "ok",
+            }
+            for identifier, interval in (
+                ("council", "Every hour"),
+                ("weather", "Every 15 minutes"),
+                ("census", "Every day"),
+                ("treasury", "Every hour"),
+                ("world_debt", "Every week"),
+            )
+        },
+    }
+    return environment.get_template("civic_chat.html").render(
+        request=SimpleNamespace(app=SimpleNamespace(state=state)),
+        civic=civic,
+        live=live,
+        ai_access=allowance,
+    )
+
+
+def _mount(page, *, signed_in=True, allowance=None):
+    """Only the actual DOM/assets run; every HTTP response is an isolated fixture."""
+    allowance = allowance or _allowance()
+    network = SimpleNamespace(
+        posts=[],
+        held=[],
+        allowance_checks=0,
+        allowance=allowance,
+        handler=None,
+        external=[],
+        errors=[],
+        csp=[],
+    )
+    markup = _html(signed_in, allowance)
+    static_files = {"site.css", "civic-chat.css", "civic.js", "logo.svg"}
+
+    def route_request(route):
+        parsed = urlsplit(route.request.url)
+        if not route.request.url.startswith(ORIGIN + "/"):
+            network.external.append(route.request.url)
+            route.abort()
+        elif parsed.path == "/ask":
+            route.fulfill(
+                content_type="text/html",
+                body=markup,
+                headers={"Content-Security-Policy": POLICY},
+            )
+        elif parsed.path == "/brand.css":
+            route.fulfill(content_type="text/css", body=branding.stylesheet())
+        elif parsed.path.startswith("/static/") and parsed.path[8:] in static_files:
+            filename = parsed.path[8:]
+            content_type = (
+                "application/javascript"
+                if filename.endswith(".js")
+                else "text/css" if filename.endswith(".css") else "image/svg+xml"
+            )
+            route.fulfill(
+                content_type=content_type,
+                body=(ROOT / "app" / "static" / filename).read_bytes(),
+            )
+        elif parsed.path == "/api/csrf":
+            route.fulfill(json={"csrf_token": "controlled-ui-csrf-token"})
+        elif parsed.path == "/api/civic/allowance":
+            network.allowance_checks += 1
+            route.fulfill(json=network.allowance, headers={"Cache-Control": "no-store"})
+        elif parsed.path == "/api/civic/chat":
+            payload = json.loads(route.request.post_data)
+            network.posts.append(payload)
+            if network.handler:
+                network.handler(route, payload)
+            else:
+                network.held.append(route)
+        else:
+            route.abort()
+            pytest.fail("Unexpected controlled UI request: " + parsed.path)
+
+    page.on("pageerror", lambda error: network.errors.append(str(error)))
+    page.on(
+        "console",
+        lambda entry: (
+            network.csp.append(entry.text)
+            if "Content Security Policy" in entry.text
+            else None
+        ),
+    )
+    page.route("**/*", route_request)
+    page.goto(ORIGIN + "/ask")
+    expect(page.get_by_role("heading", name="Ask Newark.", exact=True)).to_be_visible()
+    return network
+
+
+def _finish(route, result=None, *, status=200):
+    route.fulfill(status=status, json=result or _answer())
+
+
+def _assert_clean(network):
+    assert not network.external
+    assert not network.errors
+    assert not network.csp
+
+
+def test_anonymous_source_search_has_dated_inert_evidence(page):
+    """Anonymous browsing/search costs no AI request; response text cannot run."""
+    network = _mount(
+        page,
+        signed_in=False,
+        allowance=_allowance("login_required", requests=None, tokens=None),
+    )
+    expect(page.locator("#answer-mode")).to_have_value("search")
+    expect(page.locator('#answer-mode option[value="ai"]')).to_be_disabled()
+    expect(page.get_by_role("link", name="Log in for AI answers")).to_be_visible()
+    expect(page.locator("[data-ai-quota]")).to_be_hidden()
+    expect(page.locator(".evidence-panel")).to_contain_text("Every hour")
+    expect(page.locator(".evidence-panel")).to_contain_text("Every day")
+    page.get_by_role("button", name="Latest imported meeting", exact=True).click()
+    assert network.posts == []
+    page.get_by_label("What would you like to know?").fill(
+        "Find Newark Census source passages"
+    )
+    result = _answer(usage=_allowance("login_required", requests=None, tokens=None))
+    result["answer"] = '<img src="x" onerror="window.uiInjected=true">'
+    result["sources"][0]["text"] = "<script>window.uiInjected=true</script>"
+    result["sources"].append(
+        {
+            "title": "<img src=x onerror=window.uiInjected=true>",
+            "url": "javascript:window.uiInjected=true",
+            "text": "A malformed link stays inert.",
+            "metadata": {},
+        }
+    )
+    result["sources"].append(
+        {
+            "title": "Controlled survey-year fixture",
+            "url": "https://api.census.gov/data/2025/acs/acs1/subject",
+            "text": "A source year alone is not a budget fiscal year.",
+            "metadata": {"kind": "census", "year": 2025},
+        }
+    )
+    network.handler = lambda route, _payload: _finish(route, result)
+    page.get_by_role("button", name="Ask the records", exact=True).click()
+    expect(page.locator(".message-mode")).to_contain_text("no AI-generated answer")
+    assert len(network.posts) == 1
+    assert network.posts[0]["mode"] == "search"
+    assert "request_token" not in network.posts[0]
+    expect(page.locator('#answer-mode option[value="ai"]')).to_be_disabled()
+    expect(page.locator("[data-source-period]").first).to_have_text(
+        "Source period: 2025 ACS 1-year estimates"
+    )
+    expect(page.locator("[data-source-fetched]").first).to_contain_text("Dec 1, 2026")
+    expect(page.locator("[data-source-as-of]")).to_have_text("Data as of: 2025")
+    expect(page.locator('[data-source-status="stale"]')).to_contain_text(
+        "this source is stale"
+    )
+    expect(page.locator("[data-source-period]").nth(1)).to_have_text(
+        "Source period: Not provided"
+    )
+    expect(page.locator("[data-source-fetched]").nth(1)).to_have_text(
+        "Fetched: Not provided"
+    )
+    expect(page.locator("[data-source-period]").nth(2)).to_have_text(
+        "Source period: Source year 2025"
+    )
+    assert page.locator(".chat-transcript img, .chat-transcript script").count() == 0
+    assert page.locator('.chat-transcript a[href^="javascript:"]').count() == 0
+    assert page.evaluate("window.uiInjected === undefined")
+    assert network.allowance_checks == 0
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert (
+        page.locator(".message-text").first.evaluate(
+            "node => parseFloat(getComputedStyle(node).fontSize)"
+        )
+        >= 16
+    )
+    question = page.get_by_label("What would you like to know?")
+    question.focus()
+    page.keyboard.press("Tab")
+    expect(page.get_by_label("Answer mode", exact=True)).to_be_focused()
+    assert (
+        page.get_by_label("Answer mode", exact=True).evaluate(
+            "node => getComputedStyle(node).outlineStyle"
+        )
+        != "none"
+    )
+    _assert_clean(network)
+
+
+def test_explicit_ai_click_guards_duplicates_and_keeps_next_draft(page):
+    """One operation owns one UUID while the reader can type their next question."""
+    network = _mount(page)
+    question = page.get_by_label("What would you like to know?")
+    page.get_by_label("Answer mode", exact=True).select_option("ai")
+    question.fill("What year does Newark's population figure represent?")
+    assert network.posts == []
+    with page.expect_request(ORIGIN + "/api/civic/chat"):
+        page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.locator("[data-question-form]")).to_have_attribute("aria-busy", "true")
+    page.locator("[data-question-form]").evaluate("""form => {
+          for (let i = 0; i < 3; i++) {
+            form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+          }
+        }""")
+    assert len(network.posts) == 1
+    token = network.posts[0]["request_token"]
+    assert str(uuid.UUID(token, version=4)) == token
+    assert page.locator(".chat-message.reader").count() == 1
+    question.fill("What does the saved forecast say for Newark?")
+    _finish(network.held.pop(), _answer("ai", _allowance(requests=2, tokens=9000)))
+    expect(page.locator(".message-mode")).to_contain_text("AI-generated")
+    expect(question).to_have_value("What does the saved forecast say for Newark?")
+    expect(page.get_by_label("Answer mode", exact=True)).to_have_value("ai")
+    expect(page.locator("[data-ai-quota]")).to_contain_text("2 AI requests remaining")
+    expect(page.locator("[data-ai-quota]")).to_contain_text("9,000")
+    expect(page.locator("[data-ai-quota]")).to_contain_text("EST")
+    expect(page.locator("[data-question-form]")).to_have_attribute("aria-busy", "false")
+    assert len(network.posts) == 1
+    network.handler = lambda route, _payload: _finish(
+        route, _answer("ai", _allowance(requests=1, tokens=6000))
+    )
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(question).to_have_value("")
+    expect(page.locator(".message-mode")).to_have_count(2)
+    assert network.posts[1]["request_token"] != token
+    _assert_clean(network)
+
+
+def test_lost_ai_response_reuses_nonce_then_quota_keeps_free_search(page):
+    """Retry is explicit, replay makes no cached-answer promise, and zero is real."""
+    network = _mount(page)
+    question = page.get_by_label("What would you like to know?")
+    mode = page.get_by_label("Answer mode", exact=True)
+    mode.select_option("ai")
+    question.fill("What was the introduced Newark budget year?")
+
+    def lose_response(route, _payload):
+        route.abort("failed")
+
+    network.handler = lose_response
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.get_by_role("button", name="Retry this AI request")).to_be_enabled()
+    assert len(network.posts) == 1
+    original = network.posts[0]["request_token"]
+    expect(question).to_have_value("What was the introduced Newark budget year?")
+    expect(mode).to_have_value("ai")
+    expect(page.locator("[data-chat-status]")).to_contain_text("No automatic retry")
+    network.handler = lambda route, _payload: _finish(
+        route,
+        {"detail": "That request cannot be replayed.", "usage": _allowance(requests=2)},
+        status=409,
+    )
+    page.get_by_role("button", name="Retry this AI request", exact=True).click()
+    expect(page.locator(".chat-transcript")).to_contain_text(
+        "Submit again only if you want to start a new AI request"
+    )
+    assert len(network.posts) == 2
+    assert network.posts[1]["request_token"] == original
+    assert page.locator(".chat-message.reader").count() == 1
+
+    exhausted = _allowance("limited", requests=0, tokens=0)
+    exhausted["retry_after_seconds"] = 10
+    network.handler = lambda route, _payload: _finish(
+        route,
+        {"detail": "Your AI allowance is used up.", "usage": exhausted},
+        status=429,
+    )
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.locator("[data-ai-access]")).to_have_attribute("data-state", "limited")
+    assert network.posts[2]["request_token"] != original
+    expect(question).to_have_value("What was the introduced Newark budget year?")
+    expect(mode).to_have_value("ai")
+    expect(page.locator("[data-ai-quota]")).to_contain_text("0 AI requests remaining")
+    expect(page.locator("[data-ai-quota]")).to_contain_text(
+        "Token allowance remaining: 0."
+    )
+    expect(page.get_by_role("button", name="Generate AI answer")).to_be_disabled()
+    mode.select_option("search")
+    network.handler = lambda route, _payload: _finish(route, _answer(usage=exhausted))
+    page.get_by_role("button", name="Ask the records", exact=True).click()
+    expect(page.locator(".message-mode")).to_contain_text("Source search")
+    assert network.posts[3]["mode"] == "search"
+    assert "request_token" not in network.posts[3]
+    network.allowance = _allowance(requests=1, tokens=1000)
+    page.get_by_role("button", name="Check AI availability", exact=True).click()
+    expect(page.locator("[data-ai-access]")).to_have_attribute(
+        "data-state", "available"
+    )
+    assert network.allowance_checks == 1
+    assert len(network.posts) == 4
+    expect(mode).to_have_value("search")
+    _assert_clean(network)

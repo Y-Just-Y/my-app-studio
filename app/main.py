@@ -20,6 +20,7 @@ from app import (
     civic_live,
     civic_live_format,
     civic_store,
+    civic_usage,
     database,
     security,
 )
@@ -72,6 +73,7 @@ def create_app(settings=None):
         not explicit_settings and os.getenv("CIVIC_AI_ENABLED", "0") == "1"
     )
     civic_store.initialize(application.state.civic_database)
+    civic_usage.initialize(application.state.civic_database)
     civic_briefings.initialize(settings.database.parent / "briefings.sqlite3")
     application.state.current_user = security.authenticate
     application.state.brand = branding.load_brand

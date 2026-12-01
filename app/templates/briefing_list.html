@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Briefing desk · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css"><link rel="stylesheet" href="/static/civic-summary.css">{% endblock %}
 {% block content %}
 {% set viewer = user|default(current_user) %}
 {% set draft_form = form|default({}) %}
-<div class="briefings-page">
+{% set summary_access = ai_access|default({'state': 'unavailable', 'remaining_requests': none, 'remaining_tokens': none, 'reset_at': none, 'retry_after_seconds': none}) %}
+{% set summary_state = summary_access.state if viewer else 'login_required' %}
+<div class="briefings-page" data-civic-summaries data-ai-state="{{ summary_state }}" data-ai-enabled="{{ 'true' if ai_enabled else 'false' }}">
   <header class="briefings-heading">
     <div>
       <p class="eyebrow">Newark Briefing Desk</p>
@@ -26,7 +28,7 @@
       {% elif not meetings %}
       <p class="briefings-message">No meeting records have been imported yet. Draft creation will be available when a saved meeting is in the collection.</p>
       {% endif %}
-      <form class="briefings-form" method="post" action="/briefings">
+      <form id="briefing-create" class="briefings-form" method="post" action="/briefings">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="request_token" value="{{ draft_form.get('request_token', '') }}">
         <fieldset {% if not viewer or not meetings %}disabled{% endif %}>
@@ -97,6 +99,9 @@
 
   <section class="briefings-section" aria-labelledby="meetings-title">
     <div class="briefings-section-heading"><h2 id="meetings-title">Meetings in the collection</h2><p class="briefings-meta">{{ meetings|length }} saved meeting {{ 'record' if meetings|length == 1 else 'records' }}</p></div>
+    {% if viewer %}
+    <p class="meeting-summary-access" data-summary-access>{% if summary_state == 'available' and ai_enabled %}AI previews are available for your account.{% elif summary_state == 'limited' %}Your AI allowance is used up. You can still create a source-based draft.{% elif summary_state == 'busy' %}AI is busy. Refresh this page to check availability.{% else %}AI summaries are unavailable. Source-based drafting remains available.{% endif %}{% if summary_access.remaining_requests is not none %} {{ summary_access.remaining_requests }} AI requests remaining.{% endif %}{% if summary_access.remaining_tokens is not none %} Token allowance remaining: {{ summary_access.remaining_tokens }}.{% endif %}{% if summary_access.reset_at %} Resets {{ summary_access.reset_at }}.{% endif %}</p>
+    {% endif %}
     {% if meetings %}
     <div class="briefings-card-grid">
       {% for meeting in meetings %}
@@ -120,10 +125,21 @@
           </dl>
           {% if meeting.url %}<a class="briefings-record-link" href="{{ meeting.url }}" target="_blank" rel="noopener noreferrer">Open official record <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
         </details>
+        <div class="meeting-summary" data-summary-card data-meeting-id="{{ meeting.source_id }}">
+          {% if viewer %}
+          <p class="meeting-summary-help">AI preview · uses your AI allowance. One saved meeting passage and up to four linked agenda passages, not full minutes or voting history.</p>
+          <button class="button meeting-summary-button" type="button" data-meeting-summary data-meeting-id="{{ meeting.source_id }}" aria-controls="meeting-summary-{{ loop.index }}" aria-describedby="summary-status-{{ loop.index }}" {% if not ai_enabled or summary_state != 'available' %}disabled{% endif %}>Summarize meeting</button>
+          <p class="meeting-summary-status" id="summary-status-{{ loop.index }}" data-summary-status role="status" aria-live="polite">Selected public passages are sent to OpenAI only when you click. The preview is not saved, shared or published.</p>
+          <section class="meeting-summary-result" id="meeting-summary-{{ loop.index }}" data-summary-result aria-label="Meeting summary preview" tabindex="-1" hidden></section>
+          {% else %}
+          <p class="meeting-summary-help"><a href="/login">Log in to summarize this meeting</a>. Source-based drafting is available after signing in.</p>
+          {% endif %}
+        </div>
       </article>
       {% endfor %}
     </div>
     {% else %}<p class="briefings-empty">The meeting collection is empty. No meeting history or upcoming schedule is inferred from an empty collection.</p>{% endif %}
   </section>
 </div>
+{% if viewer %}<script src="/static/civic-summary.js" defer></script>{% endif %}
 {% endblock %}

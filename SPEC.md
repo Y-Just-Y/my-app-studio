@@ -6,7 +6,7 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Automatically checked public-data cards, current council coverage and an animated Newark weather clock, following the saved briefing feature.
+- **Current feature:** A guarded Newark AI assistant and signed-in meeting-summary previews, following the deployed public-data dashboard and briefing workspace.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
 - **Next step:** Derrick and Juan try the hosted briefing flow and record their actual work and cross-review for Group Build. Approval/publication remain later scope. Preserve the previously published individual evidence and Plan receipts.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
@@ -15,6 +15,53 @@ This repository owns application code. The original three lessons did not includ
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Guarded AI assistant and meeting summaries · December 1, 2026 Eastern
+
+**Agreed scope:** Derrick approved a more capable Newark AI assistant and
+explicitly requested researched protection against token exhaustion and prompt
+injection. He also requested a per-meeting Summarize button for signed-in users.
+Use current Newark council/budget records, cached Newark weather and same-vintage
+city statistics. The earlier Newark-only chatbot decision remains in effect;
+the wider national/world economy cards are separate dashboard context.
+
+**Decisions:** one strictly validated read-only evidence tool, one dispatch and
+at most two Responses calls, with an optional single existing hybrid query
+embedding for record search. No model-selected arbitrary URL, SQL, command,
+import, account/draft read, sharing or publication tool is exposed. Source
+instructions are untrusted evidence. The server computes population, income
+and poverty differences with their units/year/MOEs retained. Citations and
+version/freshness checks support inspection; they do not prove entailment or
+eliminate prompt injection.
+
+**Paid access:** sign-in, CSRF and UUID nonce required. Shared persistent limits
+cover chat, summary previews and existing AI briefing creation: five paid
+operations/client/five-minute window, ten/account/UTC day, thirty/app/UTC day;
+50,000 tokens/account/day, 200,000/app/day, and a persistent 1,000,000-token pilot
+ceiling across all days until operator review. Reserve conservative input bytes
+plus framing/output allowance before each call; reconcile validated usage,
+count reasoning once, and retain unknown reservations. Reject replay/concurrent
+work and automatic paid retries. These are application controls, separate from
+provider billing enforcement. Explicit trusted embedding/evaluation CLIs retain
+their existing separately authorized boundary. Free source search has its own
+existing abuse ceiling and remains independent of the paid ledger.
+
+**Summary behavior:** an explicit member click selects one public saved meeting
+passage and up to four linked selected agenda passages. Show a cited preview;
+do not save/share/publish it automatically or imply complete minutes, occurrence
+or voting results. Existing Create briefing remains an explicit draft workflow.
+Admin accounts use the same paid limits as members.
+
+**Work record:** [issue #15](https://github.com/Y-Just-Y/my-app-studio/issues/15),
+branch `codex/civic-assistant-guards`. AI assists research, implementation and
+checks at Derrick's request. See the
+[primary-sourced safety review](docs/research/civic-ai-safety.md).
+Normal full APP-003 checks passed: Black/Pylint, 598 unit/integration tests,
+18 cumulative contracts and 11 actual Chromium journeys (**627 total**).
+The checks include 39 controlled assistant/adversarial cases, real HTTP/gateway
+accounting with an offline transport, all three paid web paths, restart/replay,
+and six new UI journeys. CI, live trial and deployment remain pending until verified.
+This does not establish Juan's work/review or a Canvas submission.
 
 ## Public-data dashboard · November 30, 2026 Eastern
 

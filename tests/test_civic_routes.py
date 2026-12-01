@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import sqlite3
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import httpx
@@ -10,6 +11,7 @@ import pytest
 
 from app import civic_ai, civic_etl, civic_limits, civic_store, database, security
 from app.main import create_app
+from civic_legacy_protocol import install_legacy_protocol, sign_in_ai
 
 REAL_MODEL_REQUEST = civic_ai._request
 TEST_KEY = "unit-test-placeholder-not-a-real-openai-key"
@@ -67,6 +69,7 @@ def fixture_civic_client(settings, monkeypatch, public_documents):
         )
 
     monkeypatch.setattr(civic_ai, "_request", no_model_requests)
+    install_legacy_protocol(monkeypatch)
     application = create_app(settings)
     application.state.civic_allow_ai = False
     civic_store.upsert_documents(application.state.civic_database, public_documents)
@@ -79,9 +82,13 @@ def _csrf(client):
 
 
 def _question(client, question="Where was the council meeting?", mode="search"):
+    body = {"question": question, "mode": mode}
+    if mode == "ai":
+        sign_in_ai(client)
+        body["request_token"] = str(uuid4())
     return client.post(
         "/api/civic/chat",
-        json={"question": question, "mode": mode},
+        json=body,
         headers=_csrf(client),
     )
 
@@ -118,7 +125,8 @@ def test_civic_page_escapes_source_titles_and_explains_ai_status(civic_client):
     civic_store.upsert_documents(database, [document])
     response = civic_client.get("/ask")
     assert response.status_code == 200
-    assert "AI generation is not connected yet" in response.text
+    assert "Sign in to use AI answers" in response.text
+    assert "Source search is free" in response.text
     assert "&lt;script&gt;" in response.text
     assert '<script>alert("untrusted civic text")</script>' not in response.text
     assert 'src="/static/civic.js"' in response.text
@@ -263,7 +271,8 @@ def test_mocked_ai_returns_only_cited_current_chunks(civic_client, monkeypatch):
     result = response.json()
     assert seen["question"] == "Where was the council meeting?"
     assert result["mode"] == "ai"
-    assert result["model"] == "mocked-test-provider"
+    assert result["model"] == civic_ai.configuration_status()["chat_model"]
+    assert result["retrieval"] == "bounded_read_tool"
     assert len(result["sources"]) == 1
     assert result["sources"][0]["chunk_id"] == result["citation_ids"][0]
     assert TEST_KEY not in response.text

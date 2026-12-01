@@ -1,9 +1,12 @@
 """Public budget presentation checks use controlled records, never API credit."""
 
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from app import civic_ai, civic_documents, civic_store
 from app.main import create_app
+from civic_legacy_protocol import install_legacy_protocol, sign_in_ai
 
 
 def _budget_document():
@@ -88,10 +91,15 @@ def test_approved_budget_request_stops_before_generation(settings, monkeypatch):
 
     monkeypatch.setattr(civic_ai, "_request", forbidden_model_call)
     with TestClient(application, base_url=settings.origin) as browser:
+        sign_in_ai(browser)
         token = browser.get("/api/csrf").json()["csrf_token"]
         response = browser.post(
             "/api/civic/chat",
-            json={"question": "What is the approved 2026 budget?", "mode": "ai"},
+            json={
+                "question": "What is the approved 2026 budget?",
+                "mode": "ai",
+                "request_token": str(uuid4()),
+            },
             headers={"X-CSRF-Token": token},
         )
         assert response.status_code == 200
@@ -121,17 +129,20 @@ def test_valid_citation_cannot_turn_proposal_into_approved_amount(
         }
 
     monkeypatch.setattr(civic_ai, "generate_answer", false_approval)
+    install_legacy_protocol(monkeypatch)
     with TestClient(application, base_url=settings.origin) as browser:
+        sign_in_ai(browser)
         token = browser.get("/api/csrf").json()["csrf_token"]
         result = browser.post(
             "/api/civic/chat",
             json={
                 "question": "What does the introduced 2026 budget list?",
                 "mode": "ai",
+                "request_token": str(uuid4()),
             },
             headers={"X-CSRF-Token": token},
         ).json()
         assert result["insufficient_evidence"] is True
         assert result["sources"] == []
-        assert result["model"] == "offline-mock"
+        assert result["model"] == civic_ai.configuration_status()["chat_model"]
         assert "$900" not in result["answer"]

@@ -1,6 +1,5 @@
 """Authenticated draft creation/editing; an assigned reviewer has read access only."""
 
-import hashlib
 import re
 import sqlite3
 from urllib.parse import parse_qsl
@@ -11,7 +10,14 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, UUID4, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from app import civic_ai, civic_briefings, civic_budget_policy, civic_limits, security
+from app import (
+    civic_access,
+    civic_ai,
+    civic_briefings,
+    civic_budget_policy,
+    civic_limits,
+    security,
+)
 from app.features.accounts import render
 
 router = APIRouter()
@@ -81,6 +87,7 @@ def _list(request, user, *, form=None, error=None, status=200):
                 civic_briefings.drafts(_path(request), user["id"]) if user else []
             ),
             "ai_enabled": _ai_enabled(request),
+            "ai_access": civic_access.allowance(request, user),
             "form": values,
             "error": error,
         },
@@ -197,12 +204,19 @@ def _create(request, user, values):
                 raise HTTPException(
                     503, "AI drafting is not connected. Use source mode."
                 )
-            with civic_limits.one_request():
-                peer = request.client.host if request.client else "unknown"
-                civic_limits.consume(
-                    request.app.state.civic_database,
-                    hashlib.sha256(peer.encode()).hexdigest(),
-                )
+            with (
+                civic_access.operation(
+                    request,
+                    user,
+                    values["request_token"],
+                    purpose="briefing",
+                    values={
+                        "meeting_id": values["meeting_id"],
+                        "reviewer_username": values["reviewer_username"],
+                    },
+                ),
+                civic_limits.one_request(),
+            ):
                 result = _ai_result(chunks)
         else:
             result = _source_result(chunks)

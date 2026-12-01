@@ -1,0 +1,56 @@
+{
+  "checked_at": "2026-12-01T05:28:36.918778+00:00",
+  "branch": "codex/civic-assistant-guards",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/15",
+  "assistance": "AI-assisted implementation/research/checks requested by Derrick; not a learner explanation, Juan review or Canvas submission.",
+  "full_check": {
+    "command": "PYTHONTZPATH= .venv/bin/python studio.py check",
+    "result": "passed",
+    "black": "passed",
+    "pylint": "passed",
+    "unit_integration": 598,
+    "cumulative_contracts": 18,
+    "real_chromium_journeys": 11,
+    "total": 627
+  },
+  "focused": {
+    "assistant_adversarial_core": 39,
+    "actual_http_gateway_ledger_with_mocktransport": 15,
+    "usage_plus_existing_gateway_suite": 80,
+    "new_chat_browser_journeys": 3,
+    "new_summary_browser_journeys": 3,
+    "migrated_prior_regressions": 56
+  },
+  "safety_checks": [
+    "anonymous paid access rejected; source search independent",
+    "nonce replay and forged input blocked before additional provider work",
+    "persistent atomic user/client/global daily and lifetime pilot reservations",
+    "valid usage settled, unknown usage retained, overrun safety circuit",
+    "finite tool/model calls, fixed source scope, malicious args and multiple calls rejected",
+    "no secret/environment/account/draft content in model inputs",
+    "Census numeric differences calculated in Python with year/MOE/units preserved",
+    "source-version race rejection and unchanged-refetch metadata preserved",
+    "summary preview makes no draft/share/publication write",
+    "inert HTML/URL rendering, keyboard/narrow layout, no automatic paid calls or retry"
+  ],
+  "initial_failure_and_fix": "Explicit OPENAI_API_KEY spelling was not caught by the convenience refusal regex; names and obvious pasted-secret patterns now covered. Read-only authority bounds already held. No assertion removed.",
+  "defaults": {
+    "client_paid_ops_per_5min": 5,
+    "account_paid_ops_per_utc_day": 10,
+    "app_paid_ops_per_utc_day": 30,
+    "account_tokens_per_utc_day": 50000,
+    "app_tokens_per_utc_day": 200000,
+    "app_pilot_tokens_across_days": 1000000,
+    "responses_per_turn": 2,
+    "optional_query_embeddings_per_turn": 1,
+    "response_output_tokens_including_reasoning": 1536
+  },
+  "model_requests": 0,
+  "embedding_requests": 0,
+  "limits": [
+    "Controlled mocked tests are not general model quality or prompt-injection certification.",
+    "Application token controls are not an exact OpenAI billing cap.",
+    "Stage elapsed checks and per-call timeouts are not an exact end-to-end latency guarantee.",
+    "CI and hosted trial/deployment not yet established."
+  ]
+}

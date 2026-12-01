@@ -7,6 +7,7 @@ source-cited OpenAI answers.
 
 ## Current project
 
+- [Guarded AI assistant and meeting-summary guide](docs/civic-assistant.md) · [primary-sourced safety research](docs/research/civic-ai-safety.md)
 - [Civic dashboard and Newark clock](https://civic.lwdgyasteri.com/#civic-clock) · [public-data sources, timing and limits](docs/civic-live-data.md)
 - [Meeting selection and saved briefing drafts](https://civic.lwdgyasteri.com/briefings) · [briefing guide](docs/newark-briefing-desk.md)
 - [Live professional portfolio](https://derrickparker.lwdgyasteri.com/) · [local preview](http://127.0.0.1:8000/portfolio) with `python3 studio.py run`

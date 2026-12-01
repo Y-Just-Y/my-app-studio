@@ -1,12 +1,14 @@
 """Version-race regressions with real isolated SQLite and mocked model calls only."""
 
 from copy import deepcopy
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
 
 from app import civic_ai, civic_store, civic_vectors
 from app.main import create_app
+from civic_legacy_protocol import install_legacy_protocol, sign_in_ai
 
 
 @pytest.fixture(name="public_document")
@@ -44,6 +46,7 @@ def fixture_freshness_client(settings, monkeypatch, public_document):
         raise AssertionError("Freshness regressions must not make an API request.")
 
     monkeypatch.setattr(civic_ai, "_request", no_provider_requests)
+    install_legacy_protocol(monkeypatch)
     application = create_app(settings)
     application.state.civic_allow_ai = True
     civic_store.upsert_documents(application.state.civic_database, [public_document])
@@ -52,10 +55,15 @@ def fixture_freshness_client(settings, monkeypatch, public_document):
 
 
 def _ask_ai(client):
+    sign_in_ai(client)
     token = client.get("/api/csrf").json()["csrf_token"]
     return client.post(
         "/api/civic/chat",
-        json={"question": "Where was the council meeting?", "mode": "ai"},
+        json={
+            "question": "Where was the council meeting?",
+            "mode": "ai",
+            "request_token": str(uuid4()),
+        },
         headers={"X-CSRF-Token": token},
     )
 
@@ -161,5 +169,6 @@ def test_unchanged_refetch_during_generation_preserves_answer_and_current_metada
     assert result["citation_ids"] == [old_id]
     assert result["sources"][0]["chunk_id"] == old_id
     assert result["sources"][0]["fetched_at"] == new_fetch
+    assert result["sources"][0]["source_updated_at"] == "2026-11-10T18:04:00"
     assert result["sources"][0]["version"] == 1
     assert len(calls) == 1

@@ -9,9 +9,13 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app import civic_usage
+
 API_ORIGIN = "https://api.openai.com/v1"
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 MAX_CONTEXT_CHARACTERS = 24000
+MAX_REQUEST_BYTES = 32 * 1024
+MAX_OUTPUT_TOKENS = 1536
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}\Z")
 CHUNK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}\Z")
 
@@ -57,7 +61,7 @@ def configuration_status():
     }
 
 
-def _request(endpoint, payload, transport=None):
+def _http_request(endpoint, payload, transport=None):
     """Make exactly one fixed-origin request, with no redirects or automatic retries."""
     authorization = "Bearer " + _key()
     try:
@@ -102,6 +106,245 @@ def _request(endpoint, payload, transport=None):
     if not isinstance(result, dict):
         raise ModelServiceError("The AI service returned an unexpected response.")
     return result
+
+
+def _request(endpoint, payload, transport=None):
+    """Every scoped outbound call reserves tokens before touching the network."""
+    _validate_payload(endpoint, payload)
+    _key()  # Missing configuration is a known no-dispatch failure.
+    with civic_usage.gateway_call(endpoint, payload) as reservation:
+        result = _http_request(endpoint, payload, transport=transport)
+        if reservation is not None:
+            civic_usage.settle(reservation, result)
+        return result
+
+
+def _validate_tools(payload):
+    tools = payload.get("tools", [])
+    if not isinstance(tools, list) or len(tools) > 1:
+        raise ValueError("Only the bounded Newark context function is available.")
+    if payload.get("tool_choice", "none") not in ("required", "none"):
+        raise ValueError("The AI tool choice is invalid.")
+    if (tools or "parallel_tool_calls" in payload) and payload.get(
+        "parallel_tool_calls"
+    ) is not False:
+        raise ValueError("Parallel AI tool calls are not available.")
+    if payload.get("tool_choice") == "required" and not tools:
+        raise ValueError("A required context function must be supplied.")
+    for tool in tools:
+        if not isinstance(tool, dict) or set(tool) != {
+            "type",
+            "name",
+            "description",
+            "parameters",
+            "strict",
+        }:
+            raise ValueError("The Newark context function has an invalid definition.")
+        if (
+            tool["type"] != "function"
+            or tool["name"] != "read_newark_context"
+            or tool["strict"] is not True
+        ):
+            raise ValueError("Only the strict Newark context function is available.")
+        if not isinstance(tool["description"], str) or len(tool["description"]) > 1000:
+            raise ValueError("The context function description is too large.")
+        if (
+            not isinstance(tool["parameters"], dict)
+            or tool["parameters"].get("type") != "object"
+            or tool["parameters"].get("additionalProperties") is not False
+        ):
+            raise ValueError("The context function requires a closed object schema.")
+
+
+def _validate_input(value):
+    if isinstance(value, str):
+        if not value.strip() or len(value) > MAX_CONTEXT_CHARACTERS:
+            raise ValueError("AI input must be nonempty and bounded.")
+        return
+    if not isinstance(value, list) or not 1 <= len(value) <= 16:
+        raise ValueError("AI response-item input must be a bounded list.")
+    for item in value:
+        _validate_item(item)
+
+
+def _validate_message(item):
+    if item.get("role") not in ("user", "assistant"):
+        raise ValueError("AI message input requires a user or assistant role.")
+    content = item.get("content")
+    if not isinstance(content, (str, list)):
+        raise ValueError("AI messages require bounded text.")
+    if isinstance(content, list) and any(
+        not isinstance(part, dict)
+        or part.get("type") not in ("input_text", "output_text")
+        or not isinstance(part.get("text"), str)
+        for part in content
+    ):
+        raise ValueError("Only text message input is supported.")
+
+
+def _validate_item(item):
+    if not isinstance(item, dict) or item.get("role") not in (
+        None,
+        "user",
+        "assistant",
+    ):
+        raise ValueError("AI input cannot supply system or developer roles.")
+    kind = item.get("type", "message")
+    if kind == "function_call":
+        if item.get("name") != "read_newark_context" or not isinstance(
+            item.get("arguments"), str
+        ):
+            raise ValueError("The input function call is invalid.")
+    elif kind == "function_call_output":
+        if not isinstance(item.get("output"), str):
+            raise ValueError("The context function output must be text.")
+    elif kind == "message":
+        _validate_message(item)
+    elif kind != "reasoning":
+        raise ValueError("This AI input item type is not supported.")
+    if kind in ("function_call", "function_call_output") and (
+        not isinstance(item.get("call_id"), str) or not 1 <= len(item["call_id"]) <= 160
+    ):
+        raise ValueError("The context function needs a bounded call identity.")
+
+
+def _validate_embedding(payload, size):
+    if (
+        set(payload) != {"model", "input", "encoding_format"}
+        or payload.get("encoding_format") != "float"
+    ):
+        raise ValueError("The embedding request is invalid.")
+    if (
+        size > 270_000
+        or not isinstance(payload["input"], list)
+        or not 1 <= len(payload["input"]) <= 32
+    ):
+        raise ValueError("The embedding request is too large.")
+    if any(
+        not isinstance(text, str)
+        or not text.strip()
+        or len(text.encode("utf-8")) > 8000
+        for text in payload["input"]
+    ):
+        raise ValueError("Each embedding input must be bounded text.")
+
+
+def _validate_payload(endpoint, payload):
+    if not isinstance(payload, dict) or endpoint not in ("/responses", "/embeddings"):
+        raise ValueError(
+            "Only fixed OpenAI response and embedding endpoints are allowed."
+        )
+    try:
+        size = len(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        )
+    except (TypeError, ValueError, RecursionError):
+        raise ValueError("The AI request has invalid data.") from None
+    if not isinstance(payload.get("model"), str) or not MODEL_NAME.fullmatch(
+        payload["model"]
+    ):
+        raise ValueError("The server's AI model setting is invalid.")
+    if endpoint == "/embeddings":
+        _validate_embedding(payload, size)
+        return
+    allowed = {
+        "model",
+        "instructions",
+        "input",
+        "store",
+        "max_output_tokens",
+        "reasoning",
+        "text",
+        "tools",
+        "tool_choice",
+        "parallel_tool_calls",
+    }
+    if (
+        set(payload) - allowed
+        or payload.get("store") is not False
+        or size > MAX_REQUEST_BYTES
+    ):
+        raise ValueError("The AI request is outside the bounded stateless contract.")
+    maximum = payload.get("max_output_tokens")
+    if (
+        isinstance(maximum, bool)
+        or not isinstance(maximum, int)
+        or not 1 <= maximum <= MAX_OUTPUT_TOKENS
+    ):
+        raise ValueError("The AI output ceiling is invalid.")
+    if (
+        not isinstance(payload.get("instructions"), str)
+        or not 1 <= len(payload["instructions"]) <= 8000
+    ):
+        raise ValueError("The AI instructions must be bounded text.")
+    if payload.get("reasoning") != {"effort": "low"}:
+        raise ValueError("Only bounded low-effort reasoning is available.")
+    _validate_input(payload.get("input"))
+    _validate_tools(payload)
+    if "text" in payload:
+        text = payload["text"]
+        if not isinstance(text, dict) or not isinstance(text.get("format"), dict):
+            raise ValueError("The AI response format is invalid.")
+        output_format = text["format"]
+        if (
+            output_format.get("type") != "json_schema"
+            or output_format.get("strict") is not True
+            or not isinstance(output_format.get("schema"), dict)
+        ):
+            raise ValueError("AI text requires a strict JSON response schema.")
+
+
+def generate_response(payload, *, transport=None):
+    """Server-only raw Responses result; tools cannot select URLs or write data."""
+    allowed = {
+        "instructions",
+        "input",
+        "max_output_tokens",
+        "text",
+        "tools",
+        "tool_choice",
+        "parallel_tool_calls",
+    }
+    if not isinstance(payload, dict) or set(payload) - allowed:
+        raise ValueError(
+            "The server-generated AI request contains unsupported options."
+        )
+    request = {
+        **payload,
+        "model": _model("OPENAI_CHAT_MODEL", "gpt-5-mini"),
+        "store": False,
+        "reasoning": {"effort": "low"},
+        "max_output_tokens": payload.get("max_output_tokens", MAX_OUTPUT_TOKENS),
+    }
+    return _request("/responses", request, transport=transport)
+
+
+def _citation_ids(identifiers):
+    if not isinstance(identifiers, list) or not 1 <= len(identifiers) <= 10:
+        raise ValueError("Supply between one and ten source identities.")
+    if any(
+        not isinstance(item, str) or not CHUNK_NAME.fullmatch(item)
+        for item in identifiers
+    ) or len(set(identifiers)) != len(identifiers):
+        raise ValueError("Source identities must be unique and bounded.")
+    return identifiers
+
+
+def answer_schema(identifiers):
+    """Expose the existing cited-answer schema to the bounded assistant."""
+    return _answer_schema(_citation_ids(identifiers))
+
+
+def response_text(response):
+    """Extract completed assistant text without accepting tool/refusal output."""
+    if not isinstance(response, dict):
+        raise ModelServiceError("The AI service returned an unexpected response.")
+    return _answer_text(response)
+
+
+def validate_answer(text, identifiers):
+    """Reuse citation/body validation rather than duplicate its security checks."""
+    return _validated_answer(text, _citation_ids(identifiers))
 
 
 def _evidence(chunks):
