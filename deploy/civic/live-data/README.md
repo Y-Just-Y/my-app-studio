@@ -9,6 +9,8 @@ the existing `/opt/newark-civic-pulse` path. It installs and verifies the two
 systemd units and enables a five-minute timer with up to 20 seconds of jitter.
 Provider-specific intervals in `app/civic_live.py` usually cause most checks
 to skip. No failed provider is retried continuously or on every visitor request.
+These are minimum elapsed intervals; the next five-minute timer tick can add
+about five minutes and its small jitter before a due provider actually runs.
 
 Save only an activated Census key, privately and unquoted, in
 `/opt/newark-civic-pulse/deploy/civic/.env.live-data`:

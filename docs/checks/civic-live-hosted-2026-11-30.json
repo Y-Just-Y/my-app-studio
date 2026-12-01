@@ -1,0 +1,355 @@
+{
+  "observed_at": "2026-12-01T04:55:07.110471+00:00",
+  "assistance": "AI-assisted implementation and checks at Derrick request; no Juan contribution, human review, merge or new Canvas submission claimed.",
+  "source_commit": "c621fa0533efc200cf6ea1b0fe7a33bec8ed5228",
+  "pull_request": "https://github.com/Y-Just-Y/my-app-studio/pull/14",
+  "ci": {
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46577815954",
+    "conclusion": "success",
+    "linux": {
+      "passed": 515
+    },
+    "windows": {
+      "passed": 513,
+      "os_dependent_symlink_skips": 2
+    },
+    "windows_fix": "Explicit short label for oversized cache test; payload/assertions unchanged."
+  },
+  "activation": {
+    "activated_at": "2026-12-01T04:48:22.908638+00:00",
+    "source_commit": "c621fa0533efc200cf6ea1b0fe7a33bec8ed5228",
+    "image": "sha256:9d5ceff219ae37868dcdf60c87b3db1f6f303d2d337614fcc8865e2e81395d29",
+    "healthy": true,
+    "initial_refresh": {
+      "status": "ok",
+      "updated_ids": [
+        "treasury",
+        "world_debt",
+        "census",
+        "weather",
+        "council"
+      ],
+      "model_requests": 0,
+      "embedding_requests": 0
+    },
+    "private_databases_preserved": true,
+    "reviewed_budget_preserved": true,
+    "existing_source_ids_preserved": true,
+    "existing_vector_bytes_preserved": true,
+    "caddy_start_and_config_preserved": true,
+    "nightly_timer_preserved": true,
+    "live_data_timer": "enabled and active",
+    "source_counts": {
+      "before": 16,
+      "after": 19
+    },
+    "changed_existing_source_versions": [],
+    "app_only_recreation_after_import": "passed",
+    "credential_isolation": "Census-only worker config verified; OpenAI/signing credentials absent in worker environment."
+  },
+  "recovery": {
+    "before": {
+      "consistent_backups": 4,
+      "separate_network_disabled_restore": "passed",
+      "every_table_fingerprint": "matched"
+    },
+    "after": {
+      "checked_at": "2026-12-01T04:49:28.339331+00:00",
+      "consistent_backups": 4,
+      "separate_network_disabled_restore": "passed",
+      "every_table_fingerprint": "matched"
+    },
+    "archive_hashes": {
+      "before": {
+        "source_sha256": "427161128df65ae4e5c9afdd485dabde976bdeb14284a19ade97a84521243bca",
+        "sqlite_sha256": "7b28365709374e1867c910eaaf781cb4422e55b9739a0bd969413dfe5d9ef631"
+      },
+      "after": {
+        "source_sha256": "ad71855d6182d4be1f6dbce8a75776ddee970e233eaae5223f17ac3c0e6b910a",
+        "sqlite_sha256": "cb35c6b4774b208f17bebb3971a2e0d41c31100b1d9fddd391f4ed3f9fcdc828"
+      }
+    }
+  },
+  "scheduled_run": {
+    "start": "2026-12-01T04:50:14+00:00",
+    "exit": "2026-12-01T04:50:18+00:00",
+    "exit_status": 0,
+    "result": "success",
+    "updated_ids": [],
+    "skipped_ids": [
+      "treasury",
+      "world_debt",
+      "census",
+      "weather",
+      "council"
+    ],
+    "reason": "Initial successful refresh was still within every provider interval.",
+    "model_requests": 0,
+    "embedding_requests": 0
+  },
+  "https": {
+    "observed_at": "2026-12-01T04:48:48.429775+00:00",
+    "origin": "https://civic.lwdgyasteri.com",
+    "http": {
+      "/health": 200,
+      "/": 200,
+      "/api/civic/live": 200,
+      "/live-dashboard": 200,
+      "/api/civic/status": 200,
+      "/briefings": 200,
+      "/ask": 200,
+      "/research": 200,
+      "/static/civic-live.css": 200,
+      "/static/civic-live.js": 200,
+      "/group-plan": 200
+    },
+    "model_requests": 0,
+    "embedding_requests": 0,
+    "portfolio_http": 200,
+    "source_readings": {
+      "treasury": {
+        "status": "ok",
+        "as_of": "2026-11-27",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "source_url": "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/"
+      },
+      "world_debt": {
+        "status": "ok",
+        "as_of": "2025",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "source_url": "https://data.imf.org/en/datasets/IMF.RES:WEO"
+      },
+      "census": {
+        "status": "ok",
+        "as_of": "2025",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "source_url": "https://www.census.gov/data/developers/data-sets/acs-1year.html"
+      },
+      "weather": {
+        "status": "ok",
+        "as_of": "2026-12-01T04:45:00+00:00",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "source_url": "https://open-meteo.com/en/docs"
+      },
+      "council": {
+        "status": "ok",
+        "as_of": "2026-11-30",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "source_url": "https://www.newarknj.gov/166/Office-of-the-City-Clerk"
+      }
+    },
+    "public_values": {
+      "treasury": {
+        "total_usd": "40822875319521.59",
+        "held_by_public_usd": "33000473233647.08",
+        "intragovernmental_usd": "7822402085874.51",
+        "record_date": "2026-11-27"
+      },
+      "world_government_debt": {
+        "year": 2025,
+        "ratio_pct_gdp": "94",
+        "classification": "estimate",
+        "vintage": "World Economic Outlook (October 2026)",
+        "definition": "World general-government gross debt as a percentage of GDP; excludes private-sector debt.",
+        "forecast": {
+          "year": 2026,
+          "ratio_pct_gdp": "94.6",
+          "classification": "projection"
+        }
+      },
+      "census": {
+        "year": 2025,
+        "dataset": "ACS 1-year subject tables",
+        "cities": [
+          {
+            "name": "Newark",
+            "geoid": "3451000",
+            "population": {
+              "estimate_annotation": null,
+              "estimate": "323800",
+              "moe_annotation": null,
+              "moe": "43"
+            },
+            "median_household_income": {
+              "estimate_annotation": null,
+              "estimate": "58081",
+              "moe_annotation": null,
+              "moe": "6662"
+            },
+            "poverty_pct": {
+              "estimate_annotation": null,
+              "estimate": "20.7",
+              "moe_annotation": null,
+              "moe": "3.5"
+            },
+            "poverty_universe": {
+              "estimate_annotation": null,
+              "estimate": "310801",
+              "moe_annotation": null,
+              "moe": "1078"
+            }
+          },
+          {
+            "name": "Jersey City",
+            "geoid": "3436000",
+            "population": {
+              "estimate_annotation": null,
+              "estimate": "302004",
+              "moe_annotation": null,
+              "moe": "48"
+            },
+            "median_household_income": {
+              "estimate_annotation": null,
+              "estimate": "110258",
+              "moe_annotation": null,
+              "moe": "7319"
+            },
+            "poverty_pct": {
+              "estimate_annotation": null,
+              "estimate": "13.5",
+              "moe_annotation": null,
+              "moe": "2.3"
+            },
+            "poverty_universe": {
+              "estimate_annotation": null,
+              "estimate": "299345",
+              "moe_annotation": null,
+              "moe": "1236"
+            }
+          },
+          {
+            "name": "Paterson",
+            "geoid": "3457000",
+            "population": {
+              "estimate_annotation": null,
+              "estimate": "161794",
+              "moe_annotation": null,
+              "moe": "32"
+            },
+            "median_household_income": {
+              "estimate_annotation": null,
+              "estimate": "68685",
+              "moe_annotation": null,
+              "moe": "7405"
+            },
+            "poverty_pct": {
+              "estimate_annotation": null,
+              "estimate": "17.5",
+              "moe_annotation": null,
+              "moe": "3.6"
+            },
+            "poverty_universe": {
+              "estimate_annotation": null,
+              "estimate": "161383",
+              "moe_annotation": null,
+              "moe": "285"
+            }
+          }
+        ],
+        "definitions": {
+          "population": "ACS total population estimate; not a current headcount.",
+          "median_household_income": "Household median, in 2025 inflation-adjusted US dollars.",
+          "poverty_pct": "Percent below poverty level among people for whom poverty status is determined; MOE is percentage points.",
+          "poverty_universe": "Population for whom poverty status is determined.",
+          "moe": "Published margins of error use 90% confidence. Controlled or unavailable MOEs retain their Census annotation."
+        }
+      },
+      "weather": {
+        "current": {
+          "as_of": "2026-12-01T04:45:00+00:00",
+          "weather_code": 0,
+          "is_day": false,
+          "condition": "Clear sky",
+          "scene": "clear-night",
+          "temperature_f": "39.6",
+          "apparent_temperature_f": "33.3",
+          "wind_mph": "4.6",
+          "precipitation_in": "0.0"
+        },
+        "forecast": [
+          {
+            "date": "2026-12-01",
+            "condition": "Overcast",
+            "scene": "cloudy",
+            "high_f": "47.0",
+            "low_f": "34.5",
+            "rain_chance_pct": "0"
+          },
+          {
+            "date": "2026-12-02",
+            "condition": "Overcast",
+            "scene": "cloudy",
+            "high_f": "47.9",
+            "low_f": "32.3",
+            "rain_chance_pct": "1"
+          },
+          {
+            "date": "2026-12-03",
+            "condition": "Overcast",
+            "scene": "cloudy",
+            "high_f": "55.9",
+            "low_f": "43.0",
+            "rain_chance_pct": "0"
+          }
+        ],
+        "timezone": "America/New_York",
+        "location": "Newark, NJ",
+        "attribution_url": "https://open-meteo.com/"
+      }
+    },
+    "coverage": {
+      "meeting_count": 6,
+      "agenda_count": 4
+    },
+    "next_meeting": {
+      "source_id": "newark-meeting-302237",
+      "title": "Newark Municipal Council meeting \u2014 December 2, 2026",
+      "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+      "metadata": {
+        "kind": "meeting",
+        "meeting_date": "2026-12-02",
+        "meeting_date_display": "December 2, 2026",
+        "meeting_time": "12:30 PM",
+        "meeting_starts_at": "2026-12-02T12:30:00-05:00",
+        "location": "Council Chamber",
+        "timezone": "America/New_York"
+      }
+    },
+    "rag": {
+      "sources": 19,
+      "chunks": 20,
+      "vectors": {
+        "available": true,
+        "indexed_chunks": 11,
+        "total_chunks": 20,
+        "model": "text-embedding-3-small",
+        "dimensions": 1536,
+        "complete": false,
+        "compatible": true
+      },
+      "new_upcoming_record_found_lexically": true,
+      "provider_configuration_retained": true
+    },
+    "boundaries": {
+      "public_refresh_post": 405,
+      "anonymous_briefing_creation": 401,
+      "strict_csp": true,
+      "no_key_in_public_responses": true,
+      "reviewed_introduced_budget_status_retained": true,
+      "no_paid_test_calls": true
+    }
+  },
+  "limits": [
+    "World card measures general-government debt as % GDP, excluding private debt.",
+    "Census is annual survey data, not a live headcount.",
+    "Weather is model output, not an official alert service.",
+    "Selected council coverage is partial and does not establish occurrence or passage.",
+    "Budget remains introduced; adoption unverified.",
+    "Automatic imports do not refresh paid embeddings; current semantic coverage is 11/20."
+  ]
+}

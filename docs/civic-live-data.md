@@ -20,6 +20,11 @@ does not become a second-by-second observation. Treasury amounts are not
 interpolated into a moving counter. World government debt is neither an
 all-sector world debt dollar amount nor the sum of displayed countries.
 
+The intervals are minimum elapsed times, inspected by a five-minute scheduler
+with up to 20 seconds of jitter. A due check can therefore occur about five
+minutes later; weather normally checks about every 15–20 minutes. Browser
+polling is independent and does not speed up a publisher's releases.
+
 Census uses the same annual vintage for all three cities, with published
 90%-confidence margins of error and Census annotations. Missing/suppressed
 values are not zero. Income is in that year's inflation-adjusted dollars;
@@ -103,7 +108,40 @@ verified all five providers, including the privately entered Census key, without
 any OpenAI or embedding requests. These bounded checks do not establish general
 source accuracy, accessibility certification or human peer approval.
 
+## Hosted result · November 30, 2026 Eastern
+
+Source `c621fa0` activated at 11:48 p.m. Eastern after
+[Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46577815954)
+passed. Linux ran 515 checks; Windows ran 513 and skipped two OS-dependent
+symlink cases. Windows initially exposed an oversized automatic pytest case
+label; a short explicit label fixed it without reducing the tested payload or
+assertions. [Draft PR #14](https://github.com/Y-Just-Y/my-app-studio/pull/14) remains
+unmerged, stacked on the briefing branch.
+
+All five actual feeds returned `ok` over HTTPS. Treasury's latest saved date was
+November 27, 2026; the world government ratio was the 2025 estimate, 94.0% of GDP,
+with the 2026 projection separately shown. The city comparison used 2025 ACS.
+Weather's 11:45 p.m. model reading was 39.6°F with a clear-night scene. These
+are dated examples, not current-value promises. The next listed meeting was
+December 2 at 12:30 p.m. Eastern, Council Chamber, subject to official changes.
+
+The corpus grew from 16 to 19 sources (20 chunks); the prior source versions,
+11 vector entries, reviewed budget rows and private database fingerprints were
+preserved. A public source-search request found the new December meeting.
+Compatible semantic coverage is 11/20; automatic imports do not spend embedding
+credit to complete it. The app-only recreation retained the cache and private
+data. At 11:50 p.m., a real systemd-triggered run completed successfully and
+skipped all five providers because their minimum intervals had not elapsed.
+
+Four-database backups before and after activation were restored into separate,
+network-disabled temporary files: integrity and every table fingerprint
+matched. The proxy configuration/start time and existing nightly budget timer
+were preserved. Public HTTP checks verified the dashboard, JSON/HTML reads,
+briefings, chatbot, research, assets and portfolio. An anonymous briefing create
+remained 401; a public refresh POST remained 405. This release made zero model
+or embedding requests and introduced no paid service.
+
 See [the local receipt](checks/civic-live-local-2026-11-30.json),
+[hosted receipt](checks/civic-live-hosted-2026-11-30.json),
 [host operations](../deploy/civic/live-data/README.md) and
-[issue #13](https://github.com/Y-Just-Y/my-app-studio/issues/13). Hosted CI,
-deployment and recovery results are recorded after they actually run.
+[issue #13](https://github.com/Y-Just-Y/my-app-studio/issues/13).

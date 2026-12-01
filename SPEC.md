@@ -50,7 +50,21 @@ movement, failed-refresh persistence and reduced motion. AI browser inspection
 also checked desktop and 390px layouts. See the
 [data guide](docs/civic-live-data.md) and
 [local receipt](docs/checks/civic-live-local-2026-11-30.json).
-Hosted deployment and CI are recorded separately after verification.
+**Hosted verification:** [draft PR #14](https://github.com/Y-Just-Y/my-app-studio/pull/14)
+is stacked on the briefing branch. Source `c621fa0` passed
+[Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46577815954)
+and activated at 11:48 p.m. Eastern. All five actual feeds returned `ok` over
+HTTPS. The selected council import added three sources, preserving all 16
+existing source versions, all private database fingerprints, budget rows and
+existing vector bytes. Current coverage is 19 sources/20 chunks/11 compatible
+vectors; newly imported passages are searchable lexically. The app-only
+recreation retained the saved readings. The first scheduled run at 11:50 p.m.
+succeeded and skipped all providers correctly because their intervals had not
+elapsed. Caddy and the nightly budget timer were preserved. Four-database
+archives taken before and after activation each passed a separate,
+network-disabled restore with matching integrity and table fingerprints.
+No model or embedding request was made. See the
+[hosted receipt](docs/checks/civic-live-hosted-2026-11-30.json).
 
 ## Newark Briefing Desk · November 30, 2026 Eastern
 
