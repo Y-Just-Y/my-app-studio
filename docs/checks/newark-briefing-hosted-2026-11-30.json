@@ -1,0 +1,106 @@
+{
+  "observed_at": "2026-12-01T03:44:08.670394+00:00",
+  "origin": "https://civic.lwdgyasteri.com",
+  "test_identity": "Disposable release-test accounts, not Derrick or Juan",
+  "paid_generation_requests": 1,
+  "embedding_requests": 0,
+  "automatic_provider_retries": 0,
+  "source_workflow": {
+    "meeting_id": "newark-meeting-302235",
+    "source_packet_ids": [
+      "newark-meeting-302235-v1-001",
+      "newark-agenda-517769-v2-001",
+      "newark-agenda-517770-v2-001"
+    ],
+    "create": 303,
+    "owner_read": 200,
+    "owner_edit": 303,
+    "revision_after_edit": "2",
+    "reviewer_read": 200,
+    "reviewer_edit": 404,
+    "other_member_read": 404,
+    "invalid_csrf_edit": 403,
+    "completed_replay": "same draft"
+  },
+  "ai_briefing": {
+    "create": 303,
+    "configured_model": "gpt-5-mini",
+    "citation_ids": [
+      "newark-meeting-302235-v1-001",
+      "newark-agenda-517769-v2-001",
+      "newark-agenda-517770-v2-001"
+    ],
+    "source_packet_ids": [
+      "newark-meeting-302235-v1-001",
+      "newark-agenda-517769-v2-001",
+      "newark-agenda-517770-v2-001"
+    ],
+    "answer": "Draft briefing \u2014 Newark Municipal Council meeting (selected items)\n\nScheduled meeting date/time/location (as listed on the agenda):\n- Date: November 24, 2026\n- Time: 6:30 PM (America/New_York)\n- Location: Council Chamber\n(Note: the agenda record is marked \u201cFinal,\u201d but a scheduled meeting or agenda does not by itself establish that the meeting occurred or that items passed.)\n\nSelected agenda summaries (preserve listed status):\n1) Ordinance 26-1443 \u2014 Traffic & parking; municipal towing/impound (listed as Public Hearing, Second Reading and Final Passage)\n- Purpose (as listed): Amend Title XXIII, Chapter 23:5 (Parking, Stopping and Standing) of the Newark ordinances to add Section 23:5-11.3 establishing municipal towing and impound facilities; supplement Section 23:5-11 to authorize use of city towing and city impound facilities; and exempt city towing operations from certain wrecker licensing requirements in Chapter 8:19.\n- Listed matter status on the agenda: Public Hearing, Second Reading and Final Passage.\n- Record note: the agenda listing does not by itself constitute evidence of final passage; full text, votes or minutes are not included in this import.\n\n2) Ordinance 26-1474 \u2014 Salaries for positions in Mayor\u2019s Office and Department of Finance (listed as Public Hearing, Second Reading and Final Passage)\n- Purpose (as listed): Establish salaries for specified positions/titles in the Office of the Mayor and in the Department of Finance.\n- Listed matter status on the agenda: Public Hearing, Second Reading and Final Passage.\n- Record note: the agenda listing does not by itself constitute evidence of final passage; full text, votes or minutes are not included in this import.\n\nPrepared from the supplied agenda excerpts; consult the official meeting record/minutes for occurrence, vote results, full ordinance text and attachments.",
+    "completed_replay": "same draft; no second provider call by server nonce design"
+  },
+  "ordinary_app_restart": {
+    "source_draft_and_edit_preserved": true,
+    "ai_draft_preserved": true,
+    "existing_owner_session_preserved": true,
+    "reviewer_boundary_preserved": true
+  },
+  "disposable_test_data_removed": true,
+  "completed_at": "2026-12-01T03:47:37.825533+00:00",
+  "deployment": {
+    "completed_at": "2026-12-01T03:46:02.829662+00:00",
+    "source_commit": "574fc35f8dbc97b88e4aabd6fec9feeb77c2d151",
+    "image": "sha256:3aea1a4db108e055baff9532f6772c8029d12f167d7b48e20b6154ae379c072c",
+    "healthy_after_restart": true,
+    "consistent_backup_and_separate_restore_integrity": {
+      "databases": 4,
+      "result": "Passed: saved archive restored to separate temporary files; all integrity checks and table fingerprints match."
+    },
+    "prior_public_corpus_versions_and_vector_bytes_preserved": true,
+    "prior_account_user_rows_preserved": true,
+    "briefing_file_owner_uid": 10001,
+    "briefing_file_permissions": "0600",
+    "caddy_start_and_config_preserved": true,
+    "refresh_timer_preserved": true,
+    "briefing_tables": {
+      "briefing_drafts": 0,
+      "briefing_requests": 0
+    },
+    "limits_note": "Expected test request-limit and session housekeeping changes are separate from source/account preservation."
+  },
+  "ci": {
+    "commit": "574fc35f8dbc97b88e4aabd6fec9feeb77c2d151",
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46569865034",
+    "linux": "passed",
+    "windows": "passed"
+  },
+  "pr": "https://github.com/Y-Just-Y/my-app-studio/pull/12",
+  "http_checks": {
+    "/health": 200,
+    "/briefings": 200,
+    "/static/briefings.css": 200,
+    "/ask": 200,
+    "/research": 200,
+    "/portfolio": 200,
+    "/group-plan": 200,
+    "personal_portfolio": 200,
+    "anonymous_briefing_create": 401
+  },
+  "collection": {
+    "sources": 16,
+    "chunks": 17,
+    "vectors": {
+      "available": true,
+      "indexed_chunks": 11,
+      "total_chunks": 17,
+      "model": "text-embedding-3-small",
+      "dimensions": 1536,
+      "complete": false,
+      "compatible": true
+    }
+  },
+  "ai_support_review": {
+    "reviewer": "AI inspection, not teammate feedback",
+    "result": "Listed November 24 2026, 6:30 PM America/New_York and Council Chamber match the saved meeting; towing/impound and salary summaries match the two cited agenda excerpts. The output preserves agenda-stage wording and explicitly avoids claiming occurrence or final passage.",
+    "limit": "One supported example; no manual/AI comparison or general accuracy claim."
+  }
+}

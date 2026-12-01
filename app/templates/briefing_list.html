@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Briefing desk · {{ brand.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block content %}
+{% set viewer = user|default(current_user) %}
+{% set draft_form = form|default({}) %}
+<div class="briefings-page">
+  <header class="briefings-heading">
+    <div>
+      <p class="eyebrow">Newark Briefing Desk</p>
+      <h1>Bring the record into focus.</h1>
+      <p class="briefings-lede">Choose a saved council meeting. Build a cited draft. Share it for a closer read.</p>
+    </div>
+    <p class="briefings-disclosure">These are selected imported public records, not a complete meeting calendar. A schedule or final agenda does not establish that a meeting happened or an item passed.</p>
+  </header>
+
+  <div class="briefings-overview">
+    <section class="briefings-panel briefings-create" aria-labelledby="create-title">
+      <p class="eyebrow">Start with a source</p>
+      <h2 id="create-title">Create a briefing</h2>
+      <p>Create a draft, then check and edit it against the saved sources.</p>
+      <p class="briefings-help">Each draft uses one meeting passage and up to four linked agenda passages. This selected packet does not include the full agenda or voting history.</p>
+      {% if error %}<p class="briefings-message briefings-error" role="alert">{{ error }}</p>{% endif %}
+      {% if not viewer %}
+      <p class="briefings-message"><a href="/login">Log in with your Civic account</a> to create a draft or read one shared with you.</p>
+      {% elif not meetings %}
+      <p class="briefings-message">No meeting records have been imported yet. Draft creation will be available when a saved meeting is in the collection.</p>
+      {% endif %}
+      <form class="briefings-form" method="post" action="/briefings">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="request_token" value="{{ draft_form.get('request_token', '') }}">
+        <fieldset {% if not viewer or not meetings %}disabled{% endif %}>
+          <legend class="briefings-visually-hidden">New briefing details</legend>
+          <div class="briefings-field">
+            <label for="briefing-meeting">Meeting</label>
+            <div class="briefings-select-wrap">
+              <select id="briefing-meeting" name="meeting_id" required aria-describedby="meeting-help">
+                <option value="" {% if not draft_form.get('meeting_id') %}selected{% endif %}>Choose an imported meeting</option>
+                {% for meeting in meetings %}
+                {% set metadata = meeting.metadata|default({}) %}
+                <option value="{{ meeting.source_id }}" {% if draft_form.get('meeting_id') == meeting.source_id %}selected{% endif %}>{{ metadata.get('date_display') or metadata.get('meeting_date_display') or metadata.get('meeting_date') or meeting.title }} · {{ metadata.get('time') or metadata.get('meeting_time') or 'Time not listed' }} · {{ metadata.get('location') or 'Location not listed' }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <p id="meeting-help" class="briefings-help">Use the saved meeting details below to check the date, location and source version.</p>
+          </div>
+          <div class="briefings-field">
+            <label for="briefing-method">Draft method</label>
+            <div class="briefings-select-wrap">
+              <select id="briefing-method" name="mode" aria-describedby="method-help">
+                <option value="source" {% if draft_form.get('mode', 'source') != 'ai' or not ai_enabled %}selected{% endif %}>Source-based draft · no AI call</option>
+                {% if ai_enabled %}<option value="ai" {% if draft_form.get('mode') == 'ai' %}selected{% endif %}>AI-assisted draft · OpenAI</option>{% endif %}
+              </select>
+            </div>
+            <p id="method-help" class="briefings-help">A source-based draft is copied evidence, not an AI summary. It retains saved passages and their citation IDs.{% if ai_enabled %} Choosing AI assistance sends selected public passages to OpenAI to generate a draft.{% else %} AI drafting is not connected; source-based drafting is available.{% endif %}</p>
+          </div>
+          <div class="briefings-field">
+            <label for="briefing-reviewer">Reviewer username (optional)</label>
+            <input id="briefing-reviewer" name="reviewer_username" value="{{ draft_form.get('reviewer_username', '') }}" minlength="3" maxlength="32" pattern="[a-z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="reviewer-help">
+            <p id="reviewer-help" class="briefings-help">Use an existing Civic account’s exact lowercase username to share read-only access. Leave blank to keep the draft to yourself.</p>
+          </div>
+        </fieldset>
+        <div class="briefings-form-actions">
+          <button class="button" type="submit" {% if not viewer or not meetings %}disabled{% endif %}>Create briefing</button>
+          <span class="briefings-help">Saved as a draft, not approved or published.</span>
+        </div>
+      </form>
+    </section>
+
+    <aside class="briefings-context" aria-labelledby="workflow-title">
+      <p class="eyebrow">A working desk, with evidence</p>
+      <h2 id="workflow-title">Keep the source close.</h2>
+      <ol class="briefings-steps">
+        <li><strong>Choose a saved record</strong><span>Begin with one imported meeting and its selected linked agenda records.</span></li>
+        <li><strong>Shape a draft</strong><span>Start from source passages or explicitly choose AI assistance. Check the wording against the saved evidence.</span></li>
+        <li><strong>Share for a read</strong><span>The owner edits. An assigned Civic reviewer can read the draft and its source snapshots.</span></li>
+      </ol>
+      <p class="briefings-context-note">Briefings stay in Draft. Review decisions and public publication are not part of this first workspace.</p>
+    </aside>
+  </div>
+
+  {% if viewer %}
+  <section class="briefings-section" aria-labelledby="drafts-title">
+    <div class="briefings-section-heading"><h2 id="drafts-title">Your briefing drafts</h2><p class="briefings-meta">Owned by you or shared with you</p></div>
+    {% if drafts %}
+    <ul class="briefings-draft-list">
+      {% for draft in drafts %}
+      <li class="briefings-draft-row">
+        <div><p class="briefings-meta">{{ 'Shared with you · read only' if draft.shared else 'Your draft' }} · {{ 'AI-assisted' if draft.method == 'ai' else 'Source-based' }}</p><h3><a href="/briefings/{{ draft.id }}">{{ draft.title }}</a></h3><p class="briefings-meta">Owner: {{ draft.owner_username }}{% if draft.reviewer_username %} · Reviewer: {{ draft.reviewer_username }}{% endif %}</p></div>
+        <div class="briefings-draft-state"><span class="badge">{{ draft.status }}</span><p class="briefings-meta">Revision {{ draft.revision }}<br>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time></p></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="briefings-empty">Your drafts and briefings shared with your Civic account will appear here.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="briefings-section" aria-labelledby="meetings-title">
+    <div class="briefings-section-heading"><h2 id="meetings-title">Meetings in the collection</h2><p class="briefings-meta">{{ meetings|length }} saved meeting {{ 'record' if meetings|length == 1 else 'records' }}</p></div>
+    {% if meetings %}
+    <div class="briefings-card-grid">
+      {% for meeting in meetings %}
+      {% set metadata = meeting.metadata|default({}) %}
+      <article class="briefings-meeting-card">
+        <p class="eyebrow">Imported council record</p>
+        <h3>{{ meeting.title }}</h3>
+        <dl class="briefings-facts">
+          <dt>Scheduled date</dt><dd>{{ metadata.get('date_display') or metadata.get('meeting_date_display') or metadata.get('meeting_date') or 'Not listed' }}</dd>
+          <dt>Scheduled time</dt><dd>{{ metadata.get('time') or metadata.get('meeting_time') or 'Not listed' }}{% if metadata.get('timezone') %} · {{ metadata.timezone }}{% endif %}</dd>
+          <dt>Location</dt><dd>{{ metadata.get('location') or 'Not listed' }}</dd>
+          <dt>Saved agenda records</dt><dd>{{ meeting.agenda_count }}</dd>
+        </dl>
+        <details class="briefings-record-details">
+          <summary>Saved meeting details</summary>
+          <dl class="briefings-facts">
+            <dt>Agenda publication status</dt><dd>{{ metadata.get('agenda_status') or 'Not listed' }}</dd>
+            <dt>Source ID</dt><dd><code>{{ meeting.source_id }}</code></dd>
+            <dt>Source version</dt><dd>{{ meeting.version }}</dd>
+            <dt>Source fetched</dt><dd><time datetime="{{ meeting.fetched_at }}">{{ meeting.fetched_at|civic_time }}</time></dd>
+          </dl>
+          {% if meeting.url %}<a class="briefings-record-link" href="{{ meeting.url }}" target="_blank" rel="noopener noreferrer">Open official record <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+        </details>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="briefings-empty">The meeting collection is empty. No meeting history or upcoming schedule is inferred from an empty collection.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

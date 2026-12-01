@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -15,7 +16,8 @@ import uuid
 import pytest
 from playwright.sync_api import expect
 
-from app import civic_store
+from app import civic_store, security
+from app.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 LEVEL = int(os.getenv("APP_TEST_LESSON", "0"))
@@ -196,6 +198,121 @@ def test_civic_source_search_in_real_browser(page, server):
     )
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_briefing_create_edit_and_private_reviewer_journey(page, browser, server):
+    """Exercise a saved draft and its actual owner/reviewer boundary in Chromium."""
+    civic_path = Path(server.environment["CIVIC_DATABASE"])
+    civic_store.upsert_documents(
+        civic_path,
+        [
+            {
+                "source_id": "newark-meeting-900001",
+                "title": "Synthetic meeting — November 24, 2026",
+                "url": "https://webapi.legistar.com/v1/newark/events/900001",
+                "heading": "Synthetic scheduled meeting",
+                "text": "Synthetic meeting scheduled November 24, 2026 at 6:30 PM, "
+                "Council Chamber. This isolated fixture does not establish occurrence.",
+                "fetched_at": "2026-11-30T12:00:00+00:00",
+                "metadata": {
+                    "kind": "meeting",
+                    "event_id": 900001,
+                    "meeting_date": "2026-11-24",
+                    "meeting_date_display": "November 24, 2026",
+                    "meeting_time": "6:30 PM",
+                    "location": "Council Chamber",
+                    "agenda_status": "Final",
+                },
+            },
+            {
+                "source_id": "newark-agenda-900002",
+                "title": "Synthetic housing agenda item",
+                "url": "https://webapi.legistar.com/v1/newark/eventitems/900002",
+                "heading": "Synthetic agenda item",
+                "text": "Synthetic housing proposal is listed on this meeting's "
+                "agenda. The listing does not establish passage.",
+                "fetched_at": "2026-11-30T12:00:00+00:00",
+                "metadata": {
+                    "kind": "agenda_item",
+                    "event_id": 900001,
+                    "meeting_date": "2026-11-24",
+                },
+            },
+        ],
+    )
+    settings = Settings(
+        mode="development",
+        origin=server.url,
+        database=Path(server.environment["APP_DATABASE"]),
+        secret=server.environment["APP_SECRET"],
+    )
+    suffix = uuid.uuid4().hex[:8]
+    owner, reviewer, outsider = [
+        f"{role}_{suffix}" for role in ("owner", "peer", "other")
+    ]
+    password = "disposable local briefing test passphrase"
+    for username in (owner, reviewer, outsider):
+        security.signup(settings, username, password)
+
+    def sign_in(target, username):
+        target.goto(server.url + "/login")
+        target.get_by_label("Username", exact=True).fill(username)
+        target.get_by_label("Password", exact=True).fill(password)
+        target.get_by_role("button", name="Log in", exact=True).click()
+        expect(target.get_by_role("heading", name="Your member space")).to_be_visible()
+
+    sign_in(page, owner)
+    page.get_by_role("navigation", name="Main navigation").get_by_role(
+        "link", name="Briefing desk", exact=True
+    ).click()
+    page.get_by_label("Meeting", exact=True).select_option("newark-meeting-900001")
+    page.get_by_label("Reviewer username (optional)", exact=True).fill(reviewer)
+    page.get_by_role("button", name="Create briefing", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/briefings/[a-f0-9-]+(?:\?.*)?$"))
+    draft_url = page.url.split("?")[0]
+    body = page.get_by_label("Briefing text", exact=True).input_value()
+    assert "6:30 PM" in body and "Synthetic housing" in body
+    title = "Synthetic team briefing"
+    body += "\n\nAuthor check: keep this synthetic output as a draft."
+    page.get_by_label("Briefing title", exact=True).fill(title)
+    page.get_by_label("Briefing text", exact=True).fill(body)
+    page.get_by_role("button", name="Save draft", exact=True).click()
+    expect(page.get_by_label("Briefing text", exact=True)).to_have_value(body)
+    page.reload()
+    expect(page.get_by_label("Briefing title", exact=True)).to_have_value(title)
+    expect(page.get_by_label("Briefing text", exact=True)).to_have_value(body)
+    expect(page.locator("main")).to_contain_text("newark-meeting-900001-v1-001")
+    expect(page.locator("main")).to_contain_text("newark-agenda-900002-v1-001")
+    for width in (1440, 390):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
+
+    for username in (reviewer, outsider):
+        context = browser.new_context()
+        try:
+            teammate = context.new_page()
+            sign_in(teammate, username)
+            response = teammate.goto(draft_url)
+            if username == reviewer:
+                assert response.status == 200
+                expect(teammate.locator("main")).to_contain_text(title)
+                expect(teammate.get_by_role("button", name="Save draft")).to_have_count(
+                    0
+                )
+                expect(teammate.locator("main")).to_contain_text(
+                    "Author check: keep this synthetic output as a draft."
+                )
+                teammate.set_viewport_size({"width": 390, "height": 844})
+                assert teammate.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
+            else:
+                assert response.status == 404
+                assert title not in response.text()
+        finally:
+            context.close()
 
 
 def _check_role_boundary(page, server, username):

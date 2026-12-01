@@ -6,15 +6,74 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Portfolio peer feedback and shared group Plan access.
+- **Current feature:** Newark Briefing Desk meeting selection and saved cited drafts.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
-- **Next step:** Ask Juan to retest the shorter portfolio descriptions and confirm the group's detailed task agreement and his own submission. Keep source failures and embedding coverage visible. Both Plan entries were updated November 17; their original on-time November 16 submissions are preserved.
+- **Next step:** Derrick and Juan try the hosted briefing flow and record their actual work and cross-review for Group Build. Approval/publication remain later scope. Preserve the previously published individual evidence and Plan receipts.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
 
 This repository owns application code. The original three lessons did not include
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Newark Briefing Desk · November 30, 2026 Eastern
+
+**Agreed slice:** Derrick requested meeting selection and a Create briefing page
+on the existing Civic site for himself and Juan. This adds an editable saved
+draft to selected imported meeting and linked agenda records. Source-based
+drafting is the default; explicitly selected AI assistance uses the existing
+bounded provider and shared request ceiling. This request does not establish
+Juan's implementation or review contribution.
+
+**Access and evidence:** use existing Civic accounts and CSRF/session helpers.
+Only the author edits; an explicitly assigned existing Civic account may read
+the draft. GitHub identity does not automatically establish a Civic identity.
+Keep private drafts in a separate persistent database, outside the public RAG
+corpus. Preserve the source passages, versions and hashes used for each draft;
+show when current source content differs. Saved output remains a draft.
+Approval, review decisions and public briefing publication are later scope.
+
+**Work record:** [issue #11](https://github.com/Y-Just-Y/my-app-studio/issues/11),
+branch `codex/newark-briefing-desk`. AI assists implementation and checks at
+Derrick's request. Technical checks, deployment, teammate review and a Group
+Build submission must be recorded separately after they actually occur.
+
+**Implementation and local checks:** `app/civic_briefings.py` stores immutable
+source snapshots in private `briefings.sqlite3`; `app/features/briefings.py`
+serves the meeting selector, creation, owner editing and reviewer reading.
+Two templates and `briefings.css` provide the workspace. The normal full check
+passed November 30 with `PYTHONTZPATH=`: Black, Pylint, 290 unit/integration tests,
+18 cumulative APP-003 contracts and four real Chromium journeys (312 total).
+Twenty focused briefing tests cover access, CSRF, replay, source changes,
+revision conflicts, escaping and mocked AI boundaries; they make no model calls.
+An additional AI browser inspection used disposable local accounts and copies
+of public records: creation, editing, reload, process-restart persistence,
+reviewer reading and simulated changed-source warnings worked. Desktop and
+390px layouts had no horizontal overflow. These observations are AI checks,
+not Juan's review or an evaluation of briefing quality.
+
+**Hosted verification:** [draft PR #12](https://github.com/Y-Just-Y/my-app-studio/pull/12)
+publishes source revision `574fc35`; its
+[Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46569865034)
+passed before activation on November 30 at 10:43 p.m. Eastern. The existing
+Civic app now serves `/briefings`; the proxy and nightly timer were preserved.
+A disposable-account HTTPS journey created/edited a source draft and created
+one actual `gpt-5-mini` draft with the three permitted current citations. Both
+survived an ordinary app restart, along with the owner session and reviewer
+boundary. The actual answer retained the November 24 schedule, towing/impound
+and salary agenda context without claiming votes or occurrence. This is one
+AI-inspected example, not a quality comparison or Juan's review.
+
+The temporary test accounts and drafts were removed. Four private SQLite backups
+were restored from the saved archive into separate temporary files; integrity
+and every table fingerprint matched. Prior account user rows, public corpus,
+source versions and vector bytes were preserved. Semantic coverage remains
+11/17 current passages; no embeddings were refreshed. The existing portfolio
+also returned HTTPS 200. See [the feature guide](docs/newark-briefing-desk.md),
+[local checks](docs/checks/newark-briefing-local-2026-11-30.json) and
+[hosted receipt](docs/checks/newark-briefing-hosted-2026-11-30.json).
+The PR remains unmerged; Group Build submission and teammate contributions are
+not established by these technical checks.
 
 ## Professional portfolio · Local draft, November 10, 2026
 

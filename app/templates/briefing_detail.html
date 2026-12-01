@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ draft.title }} · Briefing desk · {{ brand.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block content %}
+{% set edit_form = form if form is defined and form else {} %}
+{% set has_conflict = conflict|default(false) %}
+<div class="briefings-page">
+  <header class="briefings-heading briefings-detail-heading">
+    <div>
+      <a class="briefings-back" href="/briefings">← Briefing desk</a>
+      <p class="eyebrow">Saved briefing</p>
+      <h1>{{ draft.title }}</h1>
+    </div>
+    <div class="briefings-disclosure"><span class="badge">{{ draft.status }}</span><p>This is a working draft for its owner and assigned reviewer. It has not been approved or published.</p></div>
+  </header>
+
+  <dl class="briefings-draft-facts">
+    <div><dt>Owner</dt><dd>{{ draft.owner_username }}</dd></div>
+    <div><dt>Reviewer</dt><dd>{{ draft.reviewer_username or 'Not assigned' }}</dd></div>
+    <div><dt>Draft method</dt><dd>{{ 'AI-assisted' if draft.method == 'ai' else 'Source-based · copied evidence, no AI call' }}{% if draft.method == 'ai' and draft.model %}<span class="briefings-meta">{{ draft.model }}</span>{% endif %}</dd></div>
+    <div><dt>Revision {{ draft.revision }}</dt><dd>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time><span class="briefings-meta">Created <time datetime="{{ draft.created_at }}">{{ draft.created_at|civic_time }}</time></span></dd></div>
+  </dl>
+
+  {% if error %}<p class="briefings-message briefings-error" role="alert">{{ error }}</p>{% endif %}
+  {% if saved %}<p class="briefings-message" role="status">Draft saved. Its original source snapshots are retained below.</p>{% endif %}
+  {% if has_conflict %}
+  <section class="briefings-message" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">A newer revision was saved</h2>
+    <p>Your unsaved fields are preserved below. Open the latest saved version in a new tab to compare and copy your changes there. Saving this older revision is disabled.</p>
+    <a class="briefings-record-link" href="/briefings/{{ draft.id }}" target="_blank" rel="noopener noreferrer">Open latest saved version <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>
+  </section>
+  {% endif %}
+  {% if source_changes %}
+  <section class="briefings-message briefings-source-change" aria-labelledby="changed-sources-title">
+    <h2 id="changed-sources-title">Source records have changed</h2>
+    <p>This draft retains the passages captured when it was created. Check them against the current official records before reusing its claims.</p>
+    <p class="briefings-help">Affected source IDs: {% for source_id in source_changes %}<code>{{ source_id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  </section>
+  {% endif %}
+
+  <div class="briefing-detail-layout">
+    <section class="briefings-panel briefings-editor" aria-labelledby="draft-text-title">
+      <div class="briefings-section-heading"><h2 id="draft-text-title">{{ 'Edit your draft' if can_edit else 'Read the draft' }}</h2><span class="briefings-meta">{{ 'Owner access' if can_edit else 'Shared · read only' }}</span></div>
+      {% if can_edit %}
+      <form class="briefings-form" method="post" action="/briefings/{{ draft.id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="revision" value="{{ edit_form.get('revision', draft.revision) }}">
+        <div class="briefings-field">
+          <label for="briefing-title">Briefing title</label>
+          <input id="briefing-title" name="title" value="{{ edit_form.get('title', draft.title) }}" required minlength="1" maxlength="200">
+        </div>
+        <div class="briefings-field">
+          <label for="briefing-body">Briefing text</label>
+          <textarea id="briefing-body" name="body" rows="18" required minlength="1" maxlength="12000" aria-describedby="briefing-body-help">{{ edit_form.get('body', draft.body)|e }}</textarea>
+          <p id="briefing-body-help" class="briefings-help">Keep claims tied to the saved passages and their citation IDs. Editing saves your text; it does not generate a new AI answer.</p>
+        </div>
+        <div class="briefings-field">
+          <label for="briefing-reviewer">Reviewer username (optional)</label>
+          <input id="briefing-reviewer" name="reviewer_username" value="{{ edit_form.get('reviewer_username', draft.reviewer_username or '') }}" minlength="3" maxlength="32" pattern="[a-z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="reviewer-help">
+          <p id="reviewer-help" class="briefings-help">Use an existing Civic account’s exact lowercase username for read-only access. Leave blank to remove reviewer access.</p>
+        </div>
+        <div class="briefings-form-actions"><button class="button" type="submit" {% if has_conflict %}disabled{% endif %}>Save draft</button><span class="briefings-help">Remains a draft after saving.</span></div>
+      </form>
+      {% else %}
+      <p class="briefings-help">Only the owner can edit this draft. You can inspect its saved evidence alongside the text.</p>
+      <div class="briefings-body">{{ draft.body|e }}</div>
+      {% endif %}
+    </section>
+
+    <aside class="briefings-evidence" aria-labelledby="sources-title">
+      <p class="eyebrow">The evidence behind the draft</p>
+      <h2 id="sources-title">Saved source passages</h2>
+      <p>These snapshots preserve the text and source versions used to create this draft. They are retained when the draft is edited.</p>
+      <p class="briefings-help">The selected packet contains one meeting passage and up to four linked agenda passages, not the full agenda or voting history.{% if draft.method == 'source' %} This source-based draft contains copied evidence, not an AI summary.{% endif %}</p>
+      {% if draft.citation_ids %}<p class="briefings-help">Saved citation IDs: {% for citation_id in draft.citation_ids %}<code>{{ citation_id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% for source in draft.sources %}
+      <details class="briefings-source" {% if loop.first %}open{% endif %}>
+        <summary><span class="briefings-source-title">{{ source.title }}</span><code class="briefings-source-id">{{ source.chunk_id }}</code></summary>
+        <div class="briefings-source-content">
+          <a class="briefings-record-link" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open official record <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>
+          <p class="briefings-passage">{{ source.text|e }}</p>
+          <dl class="briefings-facts briefings-source-facts">
+            <dt>Source version</dt><dd>{{ source.version }}</dd>
+            <dt>Source fetched</dt><dd><time datetime="{{ source.fetched_at }}">{{ source.fetched_at|civic_time }}</time></dd>
+            <dt>Source hash</dt><dd><code>{{ source.source_hash }}</code></dd>
+            <dt>Passage hash</dt><dd><code>{{ source.content_hash }}</code></dd>
+          </dl>
+        </div>
+      </details>
+      {% else %}<p class="briefings-empty">No saved source passages are attached to this draft.</p>{% endfor %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

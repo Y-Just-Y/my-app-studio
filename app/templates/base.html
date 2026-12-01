@@ -11,6 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/static/site.css">
+  {% block extra_head %}{% endblock %}
   {% if request.app.state.live_reload %}<script src="/static/live.js" defer></script>{% endif %}
 </head>
 <body>
@@ -20,6 +21,7 @@
     <nav aria-label="Main navigation">
       <a href="/#idea">Explore</a>
       <a href="/ask">Ask Newark</a>
+      <a href="/briefings">Briefing desk</a>
       <a href="/research">Research</a>
       <a href="/#sources">Our approach</a>
       {% if features.accounts %}
