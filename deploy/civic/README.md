@@ -18,7 +18,8 @@ this a production-capacity result. No local language model runs on this host.
 
 - FastAPI, one application process, internal port 8000.
 - Caddy HTTPS reverse proxy; only host TCP ports 80 and 443 are published.
-- A persistent Docker volume for the separate account and civic SQLite files.
+- A persistent Docker volume for the separate account, civic, request-limit and
+  private briefing SQLite files.
 - Manual, bounded Python ETL from the public Newark feed.
 
 Rust and NATS are deferred for this first small checked import. No broker is
@@ -115,6 +116,15 @@ The `runtime` and Caddy certificate volumes persist across ordinary container
 recreation. Back them up privately before an upgrade. `docker compose down` keeps
 them; `down --volumes` deletes them and must not be used as routine cleanup.
 Check actual import/retrieval persistence after an ordinary restart.
+
+The briefing feature adds `briefings.sqlite3` beside `studio.sqlite3`,
+`civic.sqlite3` and `civic-limits.sqlite3` inside `/app/runtime`. It needs no
+additional volume, port, server or proxy change. Include all four databases in
+private SQLite backup and restore checks; never replace live files with local
+preview databases. Draft author/reviewer IDs depend on the corresponding account
+database. Preserve those databases together when recovering the application.
+See [the briefing guide](../../docs/newark-briefing-desk.md) for the access and
+source-snapshot boundaries.
 
 ## Personal portfolio address
 

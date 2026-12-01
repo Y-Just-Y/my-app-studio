@@ -1,8 +1,10 @@
 """Prepared FastAPI shell; branding and student feature routers grow by lesson."""
 
+from datetime import datetime
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,12 +14,27 @@ from fastapi.templating import Jinja2Templates
 from dotenv import load_dotenv
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import branding, civic_store, database, security
-from app.features import accounts, civic, portfolio, roles
+from app import branding, civic_briefings, civic_store, database, security
+from app.features import accounts, briefings, civic, portfolio, roles
 from app.settings import Settings
 from studio_tools.live import revision as current_revision
 
 APP_ROOT = Path(__file__).resolve().parent
+
+
+def _civic_time(value):
+    """Show readable Newark local dates while retaining exact HTML time values."""
+    try:
+        moment = datetime.fromisoformat(value)
+        if moment.tzinfo is None:
+            return value
+        moment = moment.astimezone(ZoneInfo("America/New_York"))
+    except (TypeError, ValueError):
+        return value or "Not recorded"
+    return (
+        f"{moment:%b} {moment.day}, {moment.year} · "
+        f"{moment.hour % 12 or 12}:{moment.minute:02d} {moment:%p %Z}"
+    )
 
 
 def create_app(settings=None):
@@ -47,15 +64,18 @@ def create_app(settings=None):
         not explicit_settings and os.getenv("CIVIC_AI_ENABLED", "0") == "1"
     )
     civic_store.initialize(application.state.civic_database)
+    civic_briefings.initialize(settings.database.parent / "briefings.sqlite3")
     application.state.current_user = security.authenticate
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
+    application.state.templates.env.filters["civic_time"] = _civic_time
     application.state.live_reload = (
         settings.mode == "development" and os.getenv("STUDIO_LIVE_RELOAD", "1") == "1"
     )
     application.include_router(accounts.router)
     application.include_router(roles.router)
     application.include_router(civic.router)
+    application.include_router(briefings.router)
     application.include_router(portfolio.router)
     application.state.feature_flags = lambda: {
         "accounts": any(route.path == "/api/me" for route in accounts.router.routes),
