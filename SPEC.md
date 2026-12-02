@@ -6,15 +6,44 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Review 3: revision-bound briefing review/publication, portfolio RAG/group cases, and traceable checked-release records.
+- **Current feature:** Account dashboard layouts, compact saved-record answers, source readers and meeting profiles with automatic official recording discovery.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
-- **Next step:** Finish and verify the authorized review/publication path and portfolio cases, publish the checked records, and retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build history and private reflection boundaries.
+- **Next step:** Complete full checks, inspect the actual interface, then deploy this authorized extension on the existing Civic host with a fresh four-database backup. Retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build/Review 3 history and private reflection boundaries.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
 
 This repository owns application code. The original three lessons did not include
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Personal dashboard and source readers · December 2, 2026 Eastern
+
+Derrick requested a compact chatbot, signed-in layout customization, readable
+source pages, direct answers without paid model calls, one primary citation with
+optional additional sources, and a profile for each meeting. He supplied the
+official November 24 Granicus recording and then requested automatic discovery
+of future recordings. [Issue #19](https://github.com/Y-Just-Y/my-app-studio/issues/19),
+branch `codex/civic-widgets-and-sources`, tracks the AI-assisted implementation.
+See [the feature and operations guide](docs/civic-widgets-and-sources.md).
+
+Keep the current FastAPI/SQLite/vanilla JavaScript design. Seven known dashboard
+sections can move up/down, use standard/wide responsive widths and be hidden or
+restored from settings. Store only the signed-in account's validated layout in
+one additive account-database table; retain all existing users, roles, sessions,
+usage, drafts, publications, corpus and vectors. Do not use browser storage for
+conversation/account data. Free answers use bounded saved fields or explicitly
+labeled quoted excerpts; optional paid AI retains all existing guards.
+
+Source pages preserve the saved version, original link, dates and coverage limits.
+An unavailable old citation stays a visible gap. Meeting pages show selected
+linked agenda items, file numbers/statuses, scheduling fields, documents and a
+click-to-load official player. Video links are presentation metadata, separate
+from indexed evidence. Match the official public recording feed by exact council
+body, date and time; uncertain matches stay unlinked. Use the existing nightly
+03:15 America/New_York job and revisit recent saved meetings for delayed videos.
+No automatic transcription, media rehosting, model call or embedding purchase is
+authorized by recording discovery. Local checks, hosted verification and actual
+teammate/class evidence remain separate.
 
 ## Checked release completion · December 1, 2026 Eastern
 

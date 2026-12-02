@@ -170,6 +170,21 @@ def _chunks(text):
         yield current
 
 
+def _metadata_for_unchanged(metadata, previous):
+    """Keep only derived recording fields when the core evidence is unchanged."""
+    prior = json.loads(previous)
+    prior = prior.get("presentation") if isinstance(prior, dict) else None
+    incoming = metadata.get("presentation")
+    if isinstance(prior, dict) and isinstance(incoming, dict):
+        derived = {
+            key: prior[key]
+            for key in ("archive_recording", "archive_check")
+            if key in prior and key not in incoming
+        }
+        metadata = {**metadata, "presentation": {**derived, **incoming}}
+    return json.dumps(metadata, sort_keys=True)
+
+
 def upsert_documents(path, documents):
     """Atomically replace changed sources while leaving every other source intact."""
     if not isinstance(documents, list) or len(documents) > MAX_BATCH_DOCUMENTS:
@@ -198,6 +213,7 @@ def upsert_documents(path, documents):
                                 "original_page_url",
                                 "original_http_status",
                                 "link_resolution",
+                                "presentation",
                             }
                         },
                         "chunking": CHUNKING_METHOD,
@@ -206,10 +222,14 @@ def upsert_documents(path, documents):
                 )
             )
             existing = connection.execute(
-                "SELECT version, content_hash FROM civic_sources WHERE source_id = ?",
+                "SELECT version, content_hash, metadata FROM civic_sources "
+                "WHERE source_id = ?",
                 (document["source_id"],),
             ).fetchone()
             if existing and existing["content_hash"] == content_hash:
+                metadata = _metadata_for_unchanged(
+                    document["metadata"], existing["metadata"]
+                )
                 connection.execute(
                     "UPDATE civic_sources SET fetched_at = ?, source_updated_at = ?, "
                     "metadata = ? "
@@ -308,19 +328,25 @@ def list_chunks(path):
         ]
 
 
-def get_source(path, source_id):
-    """Read one current public source without depending on catalog pagination."""
-    if not isinstance(source_id, str) or not Path(path).exists():
-        return None
-    with _connection(path) as connection:
-        row = connection.execute(
-            "SELECT * FROM civic_sources WHERE source_id = ?", (source_id,)
-        ).fetchone()
+def source_row(row):
+    """Decode one public row without opening or changing its caller's snapshot."""
     if row is None:
         return None
     source = dict(row)
     source["metadata"] = json.loads(source["metadata"])
     return source
+
+
+def get_source(path, source_id):
+    """Read one current public source without depending on catalog pagination."""
+    if not isinstance(source_id, str) or not Path(path).exists():
+        return None
+    with _connection(path) as connection:
+        return source_row(
+            connection.execute(
+                "SELECT * FROM civic_sources WHERE source_id = ?", (source_id,)
+            ).fetchone()
+        )
 
 
 def get_chunks(path, identifiers):

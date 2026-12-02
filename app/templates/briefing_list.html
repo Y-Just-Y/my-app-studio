@@ -111,7 +111,8 @@
       {% set metadata = meeting.metadata|default({}) %}
       <article class="briefings-meeting-card">
         <p class="eyebrow">Imported council record</p>
-        <h3>{{ meeting.title }}</h3>
+        <h3><a href="{{ source_page_url(meeting) }}">{{ meeting.title }}</a></h3>
+        <p class="briefings-help">Open the meeting profile for files, item statuses and the available recording.</p>
         <dl class="briefings-facts">
           <dt>Scheduled date</dt><dd>{{ metadata.get('date_display') or metadata.get('meeting_date_display') or metadata.get('meeting_date') or 'Not listed' }}</dd>
           <dt>Scheduled time</dt><dd>{{ metadata.get('time') or metadata.get('meeting_time') or 'Not listed' }}{% if metadata.get('timezone') %} · {{ metadata.timezone }}{% endif %}</dd>

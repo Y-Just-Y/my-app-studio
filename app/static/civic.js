@@ -77,27 +77,27 @@
     refresh.disabled = inFlight || refreshing;
     submit.disabled = inFlight || refreshing || (mode.value === "ai" && access.state !== "available");
     submit.textContent = inFlight
-      ? (mode.value === "ai" ? "Preparing AI answer…" : "Finding passages…")
+      ? (mode.value === "ai" ? "Preparing AI answer…" : "Checking records…")
       : mode.value === "ai"
         ? (isRetry() ? "Retry this AI request" : "Generate AI answer")
         : "Ask the records";
     form.setAttribute("aria-busy", String(inFlight));
+    root.querySelector("[data-chat-badge]").textContent = mode.value === "search"
+      ? "Saved records · free" : access.state === "available" ? "AI available" : "AI unavailable";
   }
 
   function renderAccess() {
     const messages = {
       available: "AI answers are available for your account.",
-      login_required: "Source search is free. Sign in to use AI answers.",
-      limited: "Your AI allowance is used up. Source search is still available.",
-      busy: "AI answers are busy. Source search is still available.",
-      unavailable: "AI answers are temporarily unavailable. Source search is still available.",
+      login_required: "Saved-record answers are free. Sign in to use AI answers.",
+      limited: "Your AI allowance is used up. Saved-record answers are still available.",
+      busy: "AI answers are busy. Saved-record answers are still available.",
+      unavailable: "AI answers are temporarily unavailable. Saved-record answers are still available.",
     };
     root.dataset.aiState = access.state;
     accessPanel.dataset.state = access.state;
     accessMessage.textContent = messages[access.state];
     login.hidden = access.state !== "login_required";
-    root.querySelector("[data-chat-badge]").textContent = access.state === "available"
-      ? "AI available" : "Source search ready";
     const parts = [];
     if (access.state !== "login_required") {
       if (access.remaining_requests !== null) {
@@ -145,8 +145,87 @@
     line.setAttribute(marker, "");
   }
 
+  function sourceItem(source) {
+    const item = document.createElement("li");
+    const title = text(source.title, "Public source");
+    let official = null;
+    try {
+      const address = new URL(source.url);
+      if (address.protocol !== "https:" || address.username || address.password) throw new Error();
+      official = address.href;
+    } catch { /* Invalid source addresses stay inert. */ }
+    let internal = null;
+    try {
+      const candidate = typeof window.civicSourcePage === "function" ? window.civicSourcePage(source) : null;
+      if (candidate) {
+        const address = new URL(candidate, window.location.origin);
+        if (address.origin === window.location.origin && address.pathname.startsWith("/sources/")) {
+          internal = address.pathname + address.search;
+        }
+      }
+    } catch { /* Fall back to the validated official address. */ }
+    if (internal || official) {
+      const link = document.createElement("a");
+      link.href = internal || official;
+      link.textContent = title;
+      if (!internal) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.referrerPolicy = "no-referrer";
+      }
+      item.append(link);
+      if (internal && official) {
+        const line = document.createElement("p");
+        line.className = "source-official";
+        const original = document.createElement("a");
+        original.href = official;
+        original.textContent = "Official source ↗";
+        original.target = "_blank";
+        original.rel = "noopener noreferrer";
+        original.referrerPolicy = "no-referrer";
+        line.append(original);
+        item.append(line);
+      }
+    } else {
+      paragraph(item, title + " · Source link unavailable", "source-title");
+    }
+    const metadata = source.metadata && typeof source.metadata === "object" ? source.metadata : {};
+    const year = metadata.year || metadata.fiscal_year;
+    const yearLabel = source.kind === "budget" || metadata.kind === "budget"
+      ? "Fiscal year " : "Source year ";
+    const period = text(source.period_label)
+      || (metadata.meeting_date ? "Meeting date " + metadata.meeting_date : "")
+      || (year ? yearLabel + year : "");
+    const periodLine = paragraph(item, "Source period: " + (period || "Not provided"), "source-period");
+    periodLine.setAttribute("data-source-period", "");
+    const documentStatus = text(source.document_status) || text(metadata.status);
+    if (documentStatus) paragraph(item, "Document status: " + documentStatus, "source-status");
+    if (source.as_of) sourceDate(item, "Data as of", source.as_of, "data-source-as-of");
+    if (source.source_updated_at) {
+      sourceDate(item, "Source updated", source.source_updated_at, "data-source-updated");
+    }
+    sourceDate(item, "Fetched", source.fetched_at, "data-source-fetched");
+    const freshness = text(source.freshness);
+    if (freshness) {
+      const freshnessLabels = {
+        ok: "Latest cached source check succeeded.",
+        stale: "Saved data · this source is stale. Check the dates before using it.",
+        error: "Saved data · the latest source check failed.",
+        unavailable: "The source is currently unavailable.",
+      };
+      const state = paragraph(item, freshnessLabels[freshness] || "Freshness: " + freshness, "source-freshness");
+      state.setAttribute("data-source-status", freshness);
+    }
+    if (text(source.text)) paragraph(item, source.text, "source-excerpt");
+    const identifier = text(source.chunk_id) || text(source.id);
+    if (identifier) paragraph(item, "Source reference: " + identifier, "source-line");
+    return item;
+  }
+
   function evidence(parent, sources) {
-    if (!Array.isArray(sources) || !sources.length) return;
+    if (!Array.isArray(sources)) return;
+    const valid = sources.filter((source) => source && typeof source === "object" && !Array.isArray(source));
+    if (!valid.length) return;
     const section = document.createElement("section");
     section.className = "answer-evidence";
     section.setAttribute("data-answer-evidence", "");
@@ -155,60 +234,30 @@
     section.append(heading);
     const list = document.createElement("ol");
     list.className = "citation-list";
-    for (const source of sources) {
-      if (!source || typeof source !== "object") continue;
-      const item = document.createElement("li");
-      const title = text(source.title, "Public source");
-      try {
-        const address = new URL(source.url);
-        if (address.protocol !== "https:" || address.username || address.password) throw new Error();
-        const link = document.createElement("a");
-        link.href = address.href;
-        link.textContent = title;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.referrerPolicy = "no-referrer";
-        item.append(link);
-      } catch {
-        paragraph(item, title + " · Source link unavailable", "source-title");
-      }
-      const metadata = source.metadata && typeof source.metadata === "object" ? source.metadata : {};
-      const year = metadata.year || metadata.fiscal_year;
-      const yearLabel = source.kind === "budget" || metadata.kind === "budget"
-        ? "Fiscal year " : "Source year ";
-      const period = text(source.period_label)
-        || (metadata.meeting_date ? "Meeting date " + metadata.meeting_date : "")
-        || (year ? yearLabel + year : "");
-      const periodLine = paragraph(item, "Source period: " + (period || "Not provided"), "source-period");
-      periodLine.setAttribute("data-source-period", "");
-      const documentStatus = text(source.document_status) || text(metadata.status);
-      if (documentStatus) paragraph(item, "Document status: " + documentStatus, "source-status");
-      if (source.as_of) sourceDate(item, "Data as of", source.as_of, "data-source-as-of");
-      if (source.source_updated_at) {
-        sourceDate(item, "Source updated", source.source_updated_at, "data-source-updated");
-      }
-      sourceDate(item, "Fetched", source.fetched_at, "data-source-fetched");
-      const freshness = text(source.freshness);
-      if (freshness) {
-        const freshnessLabels = {
-          ok: "Latest cached source check succeeded.",
-          stale: "Saved data · this source is stale. Check the dates before using it.",
-          error: "Saved data · the latest source check failed.",
-          unavailable: "The source is currently unavailable.",
-        };
-        const state = paragraph(item, freshnessLabels[freshness] || "Freshness: " + freshness, "source-freshness");
-        state.setAttribute("data-source-status", freshness);
-      }
-      if (text(source.text)) paragraph(item, source.text, "source-excerpt");
-      const identifier = text(source.chunk_id) || text(source.id);
-      if (identifier) paragraph(item, "Source reference: " + identifier, "source-line");
-      list.append(item);
-    }
+    list.append(sourceItem(valid[0]));
     section.append(list);
+    if (valid.length > 1) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const additional = valid.length - 1;
+      summary.textContent = "Show " + additional + " more source" + (additional === 1 ? "" : "s");
+      details.append(summary);
+      const remaining = document.createElement("ol");
+      remaining.className = "citation-list";
+      remaining.start = 2;
+      valid.slice(1).forEach((source) => remaining.append(sourceItem(source)));
+      details.append(remaining);
+      section.append(details);
+    }
     parent.append(section);
   }
 
   question.addEventListener("input", () => { draftRevision += 1; updateControls(); });
+  question.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !submit.disabled) form.requestSubmit();
+  });
   mode.addEventListener("change", () => { draftRevision += 1; updateControls(); });
   examples.forEach((button) => {
     button.addEventListener("click", () => {
@@ -235,7 +284,7 @@
       if (!response.ok || !applyUsage(result)) throw new Error();
       status.textContent = "AI availability checked. No AI request was made.";
     } catch {
-      status.textContent = "Could not check AI availability. Source search is still available.";
+      status.textContent = "Could not check AI availability. Saved-record answers are still available.";
     } finally {
       window.clearTimeout(timeout);
       refreshing = false;
@@ -258,7 +307,7 @@
       try {
         requestToken = repeat ? retryAttempt.request_token : crypto.randomUUID();
       } catch {
-        status.textContent = "AI requests need a browser with secure request support. Source search is still available.";
+        status.textContent = "AI requests need a browser with secure request support. Saved-record answers are still available.";
         return;
       }
     }
@@ -312,7 +361,7 @@
         ? "Insufficient evidence · no supported answer"
         : attempt.mode === "ai"
           ? "AI-generated" + (text(result.model) ? " · " + result.model : "")
-          : "Source search · no AI-generated answer";
+        : "From saved records · no AI call";
       paragraph(item, modeLabel, "message-mode");
       evidence(item, result.sources);
       if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
@@ -332,7 +381,7 @@
       item.classList.add("chat-error");
       status.textContent = uncertain
         ? "Retrying this unchanged question reuses the same request. No automatic retry was made."
-        : "Your question and answer mode have been kept. Source search is available.";
+        : "Your question and answer mode have been kept. Saved-record answers are available.";
     } finally {
       window.clearTimeout(timeout);
       inFlight = false;

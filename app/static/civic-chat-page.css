@@ -1,0 +1,3 @@
+/* Full-view page chrome; the floating component does not restyle other pages. */
+.site-header nav,
+.site-footer { font-size: .875rem; }

@@ -1,0 +1,53 @@
+{
+  "record_date": "2026-12-02",
+  "timezone": "America/New_York",
+  "scope": "AI-assisted compact chat, free answers, personal layouts, saved-source readers, meeting profiles and automatic official recordings",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/19",
+  "branch": "codex/civic-widgets-and-sources",
+  "base_commit": "d3a6bc52916d724458ee50c855437d90402c403a",
+  "full_command": "PYTHONTZPATH= .venv/bin/python studio.py check",
+  "black": "passed",
+  "pylint_app_and_tooling": "passed",
+  "unit_integration_passed": 824,
+  "cumulative_contracts_passed": 18,
+  "actual_chromium_journeys_passed": 27,
+  "total_passed": 869,
+  "implementation_marker": 3,
+  "source_changes_during_final_check": false,
+  "actual_local_interface": {
+    "disposable_account_only": true,
+    "weather_first_wide_economy_hidden_saved_and_reloaded": true,
+    "hidden_section_restored_in_settings": true,
+    "viewport_390px_no_horizontal_overflow": true,
+    "chat_input_font_px": 16,
+    "wrapped_citation_opened_matching_reader": true,
+    "meeting_link_preselected_briefing_without_creation": true,
+    "enter_submitted_generic_budget_question": true,
+    "budget_answer_retained_introduced_status_and_four_reviewed_values": true,
+    "next_meeting_answer_retained_date_time_and_location": true,
+    "granicus_clip_813_played_then_paused": true,
+    "observed_playback_seconds": 106.934549
+  },
+  "official_archive_verification": {
+    "url": "https://newark.granicus.com/ViewPublisherRSS.php?view_id=2&mode=video",
+    "http_status": 200,
+    "normal_https_certificate_validation": true,
+    "redirects_disabled": true,
+    "bytes": 105772,
+    "sha256": "9e64f0f67b8427ad992f47680b0d4424f036c19bd635cdda60f6c7cd40aa41f8",
+    "usable_rows": 92,
+    "explicit_match": "Municipal Council on 2026-11-24 6:30 PM - REGULAR MEETING - Nov 24, 2026",
+    "clip_url": "https://newark.granicus.com/MediaPlayer.php?view_id=2&clip_id=813",
+    "scope_limit": "One current feed observation; future or changed feed formats may fail safely."
+  },
+  "provider_model_calls_in_feature_work": 0,
+  "embedding_calls_in_feature_work": 0,
+  "ci": "pending",
+  "deployment": "pending",
+  "limits": [
+    "Offline fixture checks do not establish general answer quality or every upstream recording.",
+    "Free answers use finite rules and saved evidence, not a local language model.",
+    "These checks are AI-operated; Derrick and Juan did not supply these browser observations.",
+    "No new learner quote, teammate contribution, grade, merge or Canvas submission is claimed."
+  ]
+}

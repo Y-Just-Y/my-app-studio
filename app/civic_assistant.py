@@ -395,6 +395,15 @@ def _weather_context(source):
     ]
 
 
+def cached_source_cards(source, *, kind, compare_city="none"):
+    """Build citations from the caller's one saved snapshot, without a model/read."""
+    if kind == "census" and compare_city in COMPARISONS:
+        return _statistics(source, compare_city)
+    if kind == "weather":
+        return _weather_context(source)
+    raise ValueError("Choose a supported saved Newark context.")
+
+
 def _bounded_passages(rows):
     selected = []
     for row in rows:

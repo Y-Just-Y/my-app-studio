@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% set reader = source_reader %}
+{% block title %}{{ reader.title }} · Source reader{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ asset_url('civic-sources.css') }}">
+{% if reader.meeting %}<link rel="stylesheet" href="{{ asset_url('civic-meeting-media.css') }}"><script src="{{ asset_url('civic-meeting-media.js') }}" defer></script>{% endif %}
+{% endblock %}
+{% block content %}
+<article class="source-page" data-source-reader>
+  <nav class="source-breadcrumb" aria-label="Source navigation"><a href="/">Dashboard</a><span aria-hidden="true">/</span><span>Source reader</span><a href="/ask">Ask Newark</a></nav>
+  <header class="source-hero">
+    <div class="source-kicker"><span class="eyebrow">{{ reader.category }}</span><span class="badge">Free saved-data reader</span></div>
+    <h1>{{ reader.title }}</h1>
+    <p class="source-intro">Read the evidence. Keep the context.</p>
+    <a class="button source-original" href="{{ reader.official_url }}" target="_blank" rel="noopener noreferrer">{{ reader.official_label }} <span aria-hidden="true">↗</span></a>
+    <p class="source-origin-note">The publisher’s original remains the primary source. This page presents a selected saved copy.</p>
+  </header>
+
+  {% if reader.citation_requested %}
+  {% if not reader.citation_exact %}
+  <aside class="source-citation-notice source-citation-missing" aria-labelledby="citation-notice-title" data-citation-unavailable>
+    <p class="eyebrow">Citation check</p><h2 id="citation-notice-title">Exact cited snapshot unavailable</h2>
+    <p>{% if reader.requested_version %}The citation requests source version {{ reader.requested_version }}. {% endif %}The requested version or passage is not available in the current saved collection. The evidence below is the <strong>current saved reading</strong> and must not be treated as the original citation.</p>
+    {% if reader.requested_reference %}<p class="source-reference">Requested passage: <code>{{ reader.requested_reference }}</code></p>{% endif %}
+    <p>Return to the answer and request current evidence, or check the publisher’s original.</p>
+  </aside>
+  {% else %}
+  <aside class="source-citation-notice source-citation-match" aria-labelledby="citation-notice-title" data-citation-matched>
+    <p class="eyebrow">Citation check</p><h2 id="citation-notice-title">Citation matches this saved evidence</h2>
+    <p>The requested version or passage is present in the current saved reading. A matching citation identifies evidence; it does not by itself prove an answer’s interpretation.</p>
+  </aside>
+  {% endif %}
+  {% endif %}
+
+  <div class="source-reading-layout">
+    <div class="source-reading-main">
+      <section class="source-overview" aria-labelledby="source-overview-title">
+        <p class="eyebrow">At a glance</p><h2 id="source-overview-title">Saved-record overview</h2>
+        <p>{{ reader.overview }}</p>
+        <p class="source-editorial-note">Structured from saved fields. No new AI summary or source verification is performed when you open this page.</p>
+        {% if reader.message %}<p class="source-status-note">{{ reader.message }}{% if reader.available %} The previous saved reading remains visible.{% endif %}</p>{% endif %}
+        {% if not reader.available %}<p class="source-empty">No validated reading is saved for this source yet. Opening this page does not start a source refresh.</p>{% endif %}
+        {% if reader.facts %}<dl class="source-facts">{% for fact in reader.facts %}<div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>{% endfor %}</dl>{% endif %}
+      </section>
+
+      {% if reader.meeting %}
+      <section class="source-meeting-profile" aria-labelledby="meeting-profile-title" data-meeting-profile>
+        <p class="eyebrow">The meeting, in context</p><h2 id="meeting-profile-title">Current meeting profile</h2>
+        <dl class="source-facts"><div><dt>Reported agenda publication status</dt><dd>{{ reader.meeting.agenda_status }}</dd></div><div><dt>Reported minutes status</dt><dd>{{ reader.meeting.minutes_status }}</dd></div></dl>
+        <p class="source-evidence-intro">These are statuses reported by the saved source. A published agenda or minutes label does not by itself establish occurrence, a vote or final passage.</p>
+        <h3>Selected linked agenda records</h3>
+        <p class="source-editorial-note">{{ reader.meeting['items']|length }} selected records shown, up to 25 retained links. This is <strong>partial coverage</strong>, not the complete agenda or minutes. Item status is the source’s current saved status.</p>
+        {% if reader.meeting['items'] %}
+        <ol class="source-meeting-items">
+          {% for item in reader.meeting['items'] %}<li><div class="source-meeting-item-meta"><span class="badge">{{ item.record_type }}</span><span>File {{ item.file_number }}</span></div><h4><a href="{{ item.url }}">{{ item.title }}</a></h4><p>Reported status: <strong>{{ item.status }}</strong> · Source version {{ item.version }}</p></li>{% endfor %}
+        </ol>
+        {% else %}<p class="source-empty">No selected linked agenda items are saved here. That does not establish that the complete agenda is empty.</p>{% endif %}
+        <a class="source-provenance-link" href="{{ reader.meeting.briefing_url }}">Open the briefing and summary desk →</a>
+        <p class="source-editorial-note">Source-based drafting uses saved passages. AI previews require sign-in and an explicit request using your allowance; opening this profile starts neither.</p>
+      </section>
+      <section class="source-meeting-watch" aria-labelledby="meeting-watch-title" data-meeting-watch>
+        <p class="eyebrow">Watch &amp; verify</p><h2 id="meeting-watch-title">Meeting recording</h2>
+        {% if reader.meeting.media %}{% with media=reader.meeting.media %}{% include "meeting_media.html" %}{% endwith %}{% else %}<p>No verified video player is saved for this record yet. A recording may be available on the <a href="{{ reader.official_url }}" target="_blank" rel="noopener noreferrer">original official meeting record</a>. Missing saved video does not establish that no recording exists.</p>{% endif %}
+      </section>
+      {% endif %}
+
+      {% for table in reader.tables %}
+      <section class="source-data-section" aria-labelledby="source-table-title-{{ loop.index }}">
+        <h2 id="source-table-title-{{ loop.index }}">{{ table.caption }}</h2>
+        <div class="source-table-scroll" role="region" aria-labelledby="source-table-title-{{ loop.index }}" tabindex="0">
+          <table class="source-data-table"><thead><tr>{% for column in table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead><tbody>{% for row in table.rows %}<tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody></table>
+        </div>
+      </section>
+      {% endfor %}
+
+      {% if reader.passages %}
+      <section class="source-evidence-section" aria-labelledby="source-evidence-title">
+        <p class="eyebrow">Inspect the text</p><h2 id="source-evidence-title">Exact saved evidence</h2>
+        <p class="source-evidence-intro">{% if reader.citation_requested and not reader.citation_exact %}These are current passages, not a recovered copy of the older citation.{% else %}The text below reproduces the saved passage, rather than a generated interpretation.{% endif %}</p>
+        {% for passage in reader.passages %}
+        <article class="source-passage{% if passage.selected %} source-passage-selected{% endif %}" id="{{ passage.chunk_id }}" data-source-passage>
+          <div class="source-passage-label"><span>Passage {{ loop.index }}</span>{% if passage.selected %}<span class="badge">Cited passage</span>{% endif %}</div>
+          <h3>{{ passage.heading }}</h3><p class="source-passage-text">{{ passage.text }}</p>
+          <p class="source-reference"><code>{{ passage.chunk_id }}</code></p>
+        </article>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if reader.related %}
+      <section class="source-related" aria-labelledby="source-related-title"><h2 id="source-related-title">Explore the selected records</h2><ul>{% for record in reader.related %}<li><a href="{{ record.url }}">{{ record.title }}</a></li>{% endfor %}</ul></section>
+      {% endif %}
+    </div>
+
+    <aside class="source-provenance" aria-labelledby="source-provenance-title">
+      <p class="eyebrow">Keep the dates attached</p><h2 id="source-provenance-title">Evidence &amp; provenance</h2>
+      <span class="badge source-state">{{ reader.status_label }}</span>
+      <dl>
+        {% if reader.current_version %}<dt>Current saved version</dt><dd>{{ reader.current_version }}</dd>{% endif %}
+        {% if reader.as_of %}<dt>Reference period / model time</dt><dd>{{ reader.as_of|civic_time }}</dd>{% endif %}
+        <dt>Last successful fetch</dt><dd>{% if reader.fetched_at %}<time datetime="{{ reader.fetched_at }}">{{ reader.fetched_at|civic_time }}</time>{% else %}No successful fetch recorded{% endif %}</dd>
+        {% if reader.last_attempt_at %}<dt>Last check attempt</dt><dd><time datetime="{{ reader.last_attempt_at }}">{{ reader.last_attempt_at|civic_time }}</time></dd>{% endif %}
+        {% if reader.source_updated_at %}<dt>Publisher update</dt><dd>{{ reader.source_updated_at|civic_time }}</dd>{% endif %}
+        <dt>Saved source ID</dt><dd><code>{{ reader.source_id }}</code></dd>
+      </dl>
+      <a class="source-provenance-link" href="{{ reader.official_url }}" target="_blank" rel="noopener noreferrer">Check the publisher’s original ↗</a>
+      <div class="source-limits"><h3>What this source can establish</h3><ul>{% for limit in reader.limits %}<li>{{ limit }}</li>{% endfor %}</ul></div>
+    </aside>
+  </div>
+  <footer class="source-reader-footer"><p>Evidence first. Interpretation second.</p><a href="/ask">Ask a question from the saved sources <span aria-hidden="true">→</span></a></footer>
+</article>
+{% endblock %}

@@ -1,7 +1,5 @@
 .ask-heading .eyebrow,
 .ask-heading .ask-disclosure,
-.site-header nav,
-.site-footer,
 [data-civic-chat] .eyebrow,
 [data-civic-chat] .badge,
 [data-civic-chat] .chat-panel > .muted,
@@ -141,6 +139,25 @@
 .answer-evidence .citation-list {
   margin-bottom: 0;
 }
+
+.answer-evidence .citation-list > li > a {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.answer-evidence details { margin-top: 12px; }
+.answer-evidence summary {
+  min-height: 44px;
+  padding-block: 10px;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.answer-evidence summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.answer-evidence .source-official { font-size: .875rem; }
 
 .answer-evidence .source-period,
 .answer-evidence .source-status,

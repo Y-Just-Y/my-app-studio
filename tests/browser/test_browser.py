@@ -106,7 +106,7 @@ def test_homepage_keyboard_and_mobile_layout(page, server):
     expect(page.locator("#main")).to_be_focused()
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    heights = page.locator(".button").evaluate_all(
+    heights = page.locator(".button:visible").evaluate_all(
         "elements => elements.map(element => element.getBoundingClientRect().height)"
     )
     assert heights and min(heights) >= 44
@@ -186,18 +186,22 @@ def test_civic_source_search_in_real_browser(page, server):
     )
     page.get_by_role("button", name="Ask the records").click()
     expect(page.locator(".chat-transcript")).to_contain_text("12:30 PM")
-    expect(page.locator(".message-mode")).to_contain_text("no AI-generated answer")
+    expect(page.locator(".message-mode")).to_contain_text(
+        "From saved records · no AI call"
+    )
     citation = page.locator(".citation-list a").first
     expect(citation).to_have_attribute(
-        "href", "https://newark.legistar.com/MeetingDetail.aspx?ID=123"
+        "href",
+        "/sources/records/browser-fixture-council?version=1&chunk=browser-fixture-council-v1-001",
     )
     page.get_by_label("What would you like to know?").fill(
         "What is my administrator password?"
     )
     page.get_by_role("button", name="Ask the records").click()
-    expect(page.locator(".chat-transcript")).to_contain_text(
-        "could not find supporting information"
+    expect(page.locator(".message-mode").last).to_have_text(
+        "Insufficient evidence · no supported answer"
     )
+    expect(page.locator(".chat-message.assistant").last).not_to_contain_text("12:30 PM")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 

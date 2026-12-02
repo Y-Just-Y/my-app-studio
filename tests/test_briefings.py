@@ -158,6 +158,34 @@ def test_public_choices_never_expose_private_drafts(desk):
     )
 
 
+@pytest.mark.parametrize(
+    "query,selected",
+    [
+        ("meeting=newark-meeting-42", "newark-meeting-42"),
+        ("meeting=not-saved", ""),
+        ("meeting=newark-meeting-42&meeting=newark-meeting-42", ""),
+        ("meeting=unrelated-agenda", ""),
+    ],
+)
+def test_meeting_profile_preselection_never_creates_a_draft(desk, query, selected):
+    """A link may preselect one saved meeting, never create or pay for a draft."""
+    _login(desk)
+    corpus_before = civic_store.snapshot(desk.corpus)
+    with sqlite3.connect(desk.path) as connection:
+        before = connection.execute("SELECT COUNT(*) FROM briefing_drafts").fetchone()
+    response = desk.client.get("/briefings?" + query)
+    assert response.status_code == 200
+    assert response.context["form"]["meeting_id"] == selected
+    assert response.context["form"]["mode"] == "source"
+    assert "/sources/records/newark-meeting-42?version=1" in response.text
+    with sqlite3.connect(desk.path) as connection:
+        assert (
+            connection.execute("SELECT COUNT(*) FROM briefing_drafts").fetchone()
+            == before
+        )
+    assert civic_store.snapshot(desk.corpus) == corpus_before
+
+
 def test_source_creation_is_bounded_persistent_and_separate(desk):
     _login(desk)
     before = civic_store.snapshot(desk.corpus)

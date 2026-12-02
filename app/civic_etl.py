@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from app import civic_store
+from app import civic_meeting_media, civic_store
 from app.civic_refresh import RefreshBusy, writer_lock
 
 API_ROOT = "https://webapi.legistar.com/v1/newark"
@@ -229,6 +229,7 @@ def _meeting_document(event, fetched_at, api_url, response_hash):
         "location": location,
         "agenda_status": agenda_status,
         "source_access": "Public official API metadata; attribution retained.",
+        "presentation": civic_meeting_media.presentation_metadata(event),
         **_time_metadata(day, meeting_time),
     }
     return {

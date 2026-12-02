@@ -1,0 +1,23 @@
+{% if media %}
+<div class="meeting-media" data-meeting-media>
+  {% if media.archive_check %}<p class="meeting-archive-check" data-archive-check="{{ media.archive_check.status }}">{{ media.archive_check.message }} Checked {{ media.archive_check.checked_at }}.</p>{% else %}<p class="meeting-archive-check">Recording discovery has not checked this saved schedule yet.</p>{% endif %}
+  <p class="meeting-media-note">Automatic discovery checks saved council meetings from the past 90 days when the nightly source refresh runs. Matching links appear after a successful check, not immediately.</p>
+  <h3>Files from the saved official record</h3>
+  {% if media.documents %}<ul class="meeting-media-documents">{% for document in media.documents %}<li><a href="{{ document.url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ document.label }} ↗</a></li>{% endfor %}</ul>{% else %}<p>No agenda or minutes file link was supplied in the saved official record.</p>{% endif %}
+  {% if media.minutes_status or media.comment or media.video_visibility %}<dl class="meeting-media-facts">{% if media.minutes_status %}<dt>Minutes status in the source</dt><dd>{{ media.minutes_status }}</dd>{% endif %}{% if media.comment %}<dt>Source comment</dt><dd>{{ media.comment }}</dd>{% endif %}{% if media.video_visibility %}<dt>Video visibility flag</dt><dd>{{ media.video_visibility }}. This flag alone does not supply a recording link.</dd>{% endif %}</dl>{% endif %}
+  {% if media.video %}
+  {% if media.link_origin == 'reviewed_archive' %}<p class="meeting-media-provenance">Matched official archive link, verified {{ media.link_checked_at }}. The saved meeting ID, date and scheduled time must match this reviewed link; it was not supplied by the Legistar video field.</p>{% elif media.link_origin == 'automatic_archive' %}<p class="meeting-media-provenance">Matched automatically to the official Videos Feed by council name, meeting date and scheduled time. Link verified {{ media.link_checked_at }}; playback availability is controlled by the provider.</p>{% else %}<p class="meeting-media-provenance">Recording link supplied by the saved official API record. The player’s availability has not been checked by this view.</p>{% endif %}
+  <p>The player is not loaded automatically. Loading it connects your browser to {{ media.video.provider }}; that provider controls playback and may use cookies.</p>
+  <div class="meeting-player-actions"><button class="button" type="button" data-load-meeting-player data-player-url="{{ media.video.embed_url }}" data-player-provider="{{ media.video.provider }}" hidden>Load official player</button><button type="button" data-unload-meeting-player hidden>Unload player</button></div>
+  <div class="meeting-player-host" data-meeting-player-host></div>
+  <p class="meeting-player-status" role="status" data-meeting-player-status></p>
+  <p><a href="{{ media.video.url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open recording on {{ media.video.provider }} ↗</a></p>
+  <noscript><p>JavaScript is needed for the on-site player. Use the recording or archive link instead.</p></noscript>
+  {% else %}
+  <p class="meeting-recording-missing">{{ media.message }}</p>
+  <p>No verified video player is saved for this record yet. Missing saved video does not establish that no recording exists.</p>
+  {% endif %}
+  <p><a href="{{ media.archive_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Search the official recording archive ↗</a> for additional recordings and current availability.</p>
+  <p class="meeting-media-note">Links and flags were fetched {{ media.fetched_at or 'at an unavailable time' }}. File contents and footage are not imported or verified by this view. A file or recording link does not establish an agenda item’s outcome.</p>
+</div>
+{% endif %}
