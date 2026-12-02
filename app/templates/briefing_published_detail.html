@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ publication.title }} · Published briefing · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('briefings.css') }}">{% endblock %}
 {% block content %}
 <article class="briefings-page briefings-public-page">
   <header class="briefings-heading">

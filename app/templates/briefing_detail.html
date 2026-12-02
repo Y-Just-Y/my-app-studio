@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ draft.title }} · Briefing desk · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('briefings.css') }}">{% endblock %}
 {% block content %}
 {% set edit_form = form if form is defined and form else {} %}
 {% set has_conflict = conflict|default(false) %}

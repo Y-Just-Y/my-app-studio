@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Ask Newark · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/civic-chat.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-chat.css') }}">{% endblock %}
 {% block content %}
 {% set access = ai_access|default({'state': 'unavailable', 'remaining_requests': none, 'remaining_tokens': none, 'reset_at': none, 'retry_after_seconds': none}) %}
 {% set access_state = access.state if current_user else 'login_required' %}
@@ -69,5 +69,5 @@
   </aside>
 </div>
 <section class="source-catalog"><div class="section-heading"><h2>Inside this snapshot</h2><span class="section-note">Selected records, with original links</span></div><div class="record-grid">{% for record in civic.documents %}<article class="record-card"><span class="badge">{{ 'Meeting record' if record.metadata.kind == 'meeting' else 'Budget extract' if record.metadata.kind == 'budget' else 'Agenda item' }}</span><h3>{{ record.title }}</h3><p>{{ record.text[:280] }}{% if record.text|length > 280 %}…{% endif %}</p><a href="{{ record.url }}" target="_blank" rel="noopener noreferrer">Open original record ↗</a><p class="source-line">Retrieved {{ record.fetched_at }}</p></article>{% else %}<p>No records have been imported yet.</p>{% endfor %}</div></section>
-<script src="/static/civic.js" defer></script>
+<script src="{{ asset_url('civic.js') }}" defer></script>
 {% endblock %}

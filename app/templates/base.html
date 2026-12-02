@@ -8,16 +8,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ brand.summary }}">
   <title>{% block title %}{{ brand.name }}{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="{{ asset_url('logo.svg') }}">
   <link rel="stylesheet" href="/brand.css">
-  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="{{ asset_url('site.css') }}">
   {% block extra_head %}{% endblock %}
-  {% if request.app.state.live_reload %}<script src="/static/live.js" defer></script>{% endif %}
+  {% if request.app.state.live_reload %}<script src="{{ asset_url('live.js') }}" defer></script>{% endif %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="/" aria-label="{{ brand.name }} home"><img src="/static/logo.svg" alt="" width="36" height="36">{{ brand.name }}</a>
+    <a class="wordmark" href="/" aria-label="{{ brand.name }} home"><img src="{{ asset_url('logo.svg') }}" alt="" width="36" height="36">{{ brand.name }}</a>
     <nav aria-label="Main navigation">
       <a href="/#idea">Explore</a>
       <a href="/ask">Ask Newark</a>

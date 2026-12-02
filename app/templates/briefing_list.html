@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Briefing desk · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/briefings.css"><link rel="stylesheet" href="/static/civic-summary.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('briefings.css') }}"><link rel="stylesheet" href="{{ asset_url('civic-summary.css') }}">{% endblock %}
 {% block content %}
 {% set viewer = user|default(current_user) %}
 {% set draft_form = form|default({}) %}
@@ -144,5 +144,5 @@
     {% else %}<p class="briefings-empty">The meeting collection is empty. No meeting history or upcoming schedule is inferred from an empty collection.</p>{% endif %}
   </section>
 </div>
-{% if viewer %}<script src="/static/civic-summary.js" defer></script>{% endif %}
+{% if viewer %}<script src="{{ asset_url('civic-summary.js') }}" defer></script>{% endif %}
 {% endblock %}

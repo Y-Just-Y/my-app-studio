@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{% block description %}Derrick Parker's IT portfolio: cloud systems, RAG, Docker, CI/CD and server configuration, with project evidence.{% endblock %}">
   <title>{% block title %}Derrick Parker · IT portfolio{% endblock %}</title>
-  <link rel="stylesheet" href="/static/portfolio.css">
-  {% if request.app.state.live_reload %}<script src="/static/live.js" defer></script>{% endif %}
+  <link rel="stylesheet" href="{{ asset_url('portfolio.css') }}">
+  {% if request.app.state.live_reload %}<script src="{{ asset_url('live.js') }}" defer></script>{% endif %}
 </head>
 <body class="portfolio">
   <a class="skip-link" href="#main">Skip to content</a>

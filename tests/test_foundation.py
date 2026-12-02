@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app import branding
+from app import assets, branding
 
 
 def test_home_and_health_are_real_routes(client):
@@ -12,8 +12,8 @@ def test_home_and_health_are_real_routes(client):
     page = client.get("/")
     assert page.status_code == 200
     assert '<html lang="en">' in page.text
-    assert 'href="/static/site.css"' in page.text
-    assert client.get("/static/site.css").status_code == 200
+    assert f'href="{assets.asset_url("site.css")}"' in page.text
+    assert client.get(assets.asset_url("site.css")).status_code == 200
     assert client.get("/static/logo.svg").status_code == 200
     assert client.get("/docs").status_code == 200
     assert "cdn.jsdelivr" not in client.get("/docs").text
