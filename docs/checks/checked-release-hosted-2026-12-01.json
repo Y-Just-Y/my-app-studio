@@ -1,14 +1,782 @@
 {
-  "status": "pending",
-  "scope": "Current checked-release candidate is not yet deployed. Prior dated receipts remain separate.",
+  "checked_at": "2026-12-02T04:39:26.351429+00:00",
+  "source_revision": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+  "image": "sha256:07e3283476e7b0639420d8a908f1d10bd6be292d35c4c506ec1928c48ddcb21c",
+  "draft_pr": "https://github.com/Y-Just-Y/my-app-studio/pull/18",
   "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/17",
-  "expected_checks": [
-    "HTTPS routes and public contact links",
-    "isolated authenticated workflow and public privacy",
-    "supported and unsupported RAG evidence",
-    "repeat real-source import",
-    "data/usage persistence and isolated archive restore"
+  "ci": {
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46609903647",
+    "linux_passed": 670,
+    "windows_passed": 668,
+    "windows_os_symlink_skips": 2
+  },
+  "assistance": "AI-assisted engineering and technical inspection requested by Derrick. Disposable account decisions are automated technical fixtures, not Juan review or proof of independent human checking.",
+  "activation": {
+    "activated_at": "2026-12-01T09:01:17.635226+00:00",
+    "source_commit": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+    "archive_sha256": "639d6601e4e3444635228af7645a5f961f4a523cb9392fc047b487bcb4cc8737",
+    "tracked_source_files": 186,
+    "image": "sha256:07e3283476e7b0639420d8a908f1d10bd6be292d35c4c506ec1928c48ddcb21c",
+    "healthy": true,
+    "previous_four_database_tables_preserved": true,
+    "approved_admin_role_preserved": true,
+    "added_workflow_tables": [
+      "briefing_publications",
+      "briefing_workflow"
+    ],
+    "initial_workflow_rows": 0,
+    "initial_publication_rows": 0,
+    "original_draft_columns": 14,
+    "existing_usage_charges_and_control_preserved": true,
+    "legacy_request_limits_preserved": true,
+    "caddy_image_start_and_configuration_preserved": true,
+    "both_private_environments_preserved": true,
+    "both_refresh_timers_enabled_active_unchanged": true,
+    "runtime_public_cache": "Not hashed; scheduled refreshes remain enabled.",
+    "model_requests_by_activation_helper": 0,
+    "imports_or_embeddings_by_activation_helper": 0
+  },
+  "live_trial": {
+    "observed_at": "2026-12-02T04:28:37.654723+00:00",
+    "completed_at": "2026-12-02T04:29:28.818328+00:00",
+    "scope": "Disposable technical workflow, not evidence of human/Juan review.",
+    "supported_question": "According to the saved November 5, 2026 Newark Municipal Council record, what were its scheduled time and location? Cite that saved record; do not claim that the meeting actually occurred.",
+    "supported_answer": {
+      "answer": "According to the saved November 5, 2026 Newark Municipal Council record, the meeting was scheduled for 12:30 PM (America/New_York) at the Council Chamber. The record notes that a scheduled meeting or final agenda does not establish that the meeting actually occurred.",
+      "citation_ids": [
+        "newark-meeting-302232-v1-001"
+      ],
+      "mode": "ai",
+      "model": "gpt-5-mini",
+      "insufficient_evidence": false,
+      "checked_at": "2026-12-01T23:29:08.568923-05:00",
+      "status_guard": null,
+      "sources": [
+        {
+          "source_id": "newark-meeting-302232",
+          "chunk_id": "newark-meeting-302232-v1-001",
+          "title": "Newark Municipal Council meeting \u2014 November 5, 2026",
+          "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302232&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+          "kind": "meeting",
+          "period_label": "2026-11-05",
+          "document_status": null,
+          "as_of": null,
+          "freshness": "saved_record",
+          "fetched_at": "2026-12-02T03:50:23.624926+00:00",
+          "source_updated_at": "2026-10-30T18:47:56.233"
+        }
+      ],
+      "expected_scheduled_time": "12:30 PM",
+      "expected_location": "Council Chamber",
+      "actual_source_versions": [
+        {
+          "source_id": "newark-meeting-302232",
+          "chunk_id": "newark-meeting-302232-v1-001",
+          "version": 1,
+          "content_hash": "27b51d7b7f8648004072954539c01fcea14f358341e91a3c1825b7c11ebe538b"
+        }
+      ],
+      "expected_scheduled_time_fragment_present": true,
+      "expected_location_fragment_present": true
+    },
+    "unsupported_question": "What was Newark's total approved budget for 2026?",
+    "unsupported_answer": {
+      "answer": "The indexed sources do not provide enough verified adoption evidence for this budget claim and fiscal year. I cannot establish an approved or adopted budget amount from this evidence.",
+      "citation_ids": [],
+      "mode": "insufficient_evidence",
+      "model": null,
+      "insufficient_evidence": true,
+      "checked_at": "2026-12-01T23:28:49.296799-05:00",
+      "status_guard": "budget_adoption",
+      "sources": []
+    },
+    "unsupported_provider_calls": 0,
+    "expected_source": {
+      "source_id": "newark-meeting-302232",
+      "title": "Newark Municipal Council meeting \u2014 November 5, 2026",
+      "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302232&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+      "text": "Newark Municipal Council meeting \u2014 November 5, 2026\nMeeting date: 2026-11-05 (November 5, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes.",
+      "metadata": {
+        "agenda_status": "Final",
+        "api_url": "https://webapi.legistar.com/v1/newark/events?%24filter=EventDate+lt+datetime%272026-12-02T00%3A00%3A00%27+and+EventBodyName+eq+%27Municipal+Council%27&%24orderby=EventDate+desc%2CEventId+desc&%24top=5",
+        "body": "Municipal Council",
+        "city_clerk_url": "https://www.newarknj.gov/166/Office-of-the-City-Clerk",
+        "event_id": 302232,
+        "kind": "meeting",
+        "link_checked_at": "2026-12-02T03:50:23.624926+00:00",
+        "link_resolution": "verified_original_page",
+        "location": "Council Chamber",
+        "meeting_date": "2026-11-05",
+        "meeting_date_display": "November 5, 2026",
+        "meeting_starts_at": "2026-11-05T12:30:00-05:00",
+        "meeting_time": "12:30 PM",
+        "original_http_status": 200,
+        "original_page_url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302232&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+        "publisher": "City of Newark / Legistar",
+        "response_sha256": "f4ef67b06b1edd9eb1b0b7769425146aac18d10d84f5b70d551961a750d9f81f",
+        "source_access": "Public official API metadata; attribution retained.",
+        "timezone": "America/New_York"
+      },
+      "version": 1,
+      "fetched_at": "2026-12-02T03:50:23.624926+00:00",
+      "content_hash": "7c5ffe2e51e0b60ba233cabc4298d675383632b24abbca50a571d47cc695489d",
+      "chunks": [
+        {
+          "chunk_id": "newark-meeting-302232-v1-001",
+          "content_hash": "27b51d7b7f8648004072954539c01fcea14f358341e91a3c1825b7c11ebe538b",
+          "version": 1,
+          "text": "Newark Municipal Council meeting \u2014 November 5, 2026\nMeeting date: 2026-11-05 (November 5, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes."
+        }
+      ]
+    },
+    "expected_briefing_meeting": {
+      "source_id": "newark-meeting-302237",
+      "title": "Newark Municipal Council meeting \u2014 December 2, 2026",
+      "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+      "text": "Newark Municipal Council meeting \u2014 December 2, 2026\nMeeting date: 2026-12-02 (December 2, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes.",
+      "metadata": {
+        "agenda_status": "Final",
+        "api_url": "https://webapi.legistar.com/v1/newark/events?%24filter=EventDate+ge+datetime%272026-12-01T00%3A00%3A00%27+and+EventDate+lt+datetime%272027-03-02T00%3A00%3A00%27+and+EventBodyName+eq+%27Municipal+Council%27&%24orderby=EventDate+asc%2CEventId+asc&%24top=3",
+        "body": "Municipal Council",
+        "city_clerk_url": "https://www.newarknj.gov/166/Office-of-the-City-Clerk",
+        "event_id": 302237,
+        "kind": "meeting",
+        "link_checked_at": "2026-12-02T03:50:27.640287+00:00",
+        "link_resolution": "verified_original_page",
+        "location": "Council Chamber",
+        "meeting_date": "2026-12-02",
+        "meeting_date_display": "December 2, 2026",
+        "meeting_starts_at": "2026-12-02T12:30:00-05:00",
+        "meeting_time": "12:30 PM",
+        "original_http_status": 200,
+        "original_page_url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701",
+        "publisher": "City of Newark / Legistar",
+        "response_sha256": "ea1f9f63730951d59ba78eb08a69cf4024b7a3588c55cc005b92a59ef4c5bd1b",
+        "source_access": "Public official API metadata; attribution retained.",
+        "timezone": "America/New_York"
+      },
+      "version": 1,
+      "fetched_at": "2026-12-02T03:50:27.640287+00:00",
+      "content_hash": "9f72e1ff13f5a2199fa78e5173d63d7fa88a15a2246e646c63e8250ca2b4148a",
+      "chunks": [
+        {
+          "chunk_id": "newark-meeting-302237-v1-001",
+          "content_hash": "97f59ad8e4f574e420b5442d9a3c1bffad7ef71bcbbbfe6188c8ccafcee2ab9e",
+          "version": 1,
+          "text": "Newark Municipal Council meeting \u2014 December 2, 2026\nMeeting date: 2026-12-02 (December 2, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes."
+        }
+      ]
+    },
+    "source_packet": [
+      {
+        "source_id": "newark-meeting-302237",
+        "chunk_id": "newark-meeting-302237-v1-001",
+        "version": 1,
+        "content_hash": "97f59ad8e4f574e420b5442d9a3c1bffad7ef71bcbbbfe6188c8ccafcee2ab9e",
+        "source_hash": "9f72e1ff13f5a2199fa78e5173d63d7fa88a15a2246e646c63e8250ca2b4148a",
+        "text": "Newark Municipal Council meeting \u2014 December 2, 2026\nMeeting date: 2026-12-02 (December 2, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes.",
+        "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701"
+      },
+      {
+        "source_id": "newark-agenda-518035",
+        "chunk_id": "newark-agenda-518035-v1-001",
+        "version": 1,
+        "content_hash": "bfb82cb2a38c76f3bfdbd2cfb689ecaa3e8d3d2a8a0d25a85b11a296ca5d58b7",
+        "source_hash": "d3f7ecf3941e112567cc60a19635dd6225d4779f65c06bd4c9d62a57b0d3e366",
+        "text": "Newark Municipal Council agenda item 26-1538.\nMeeting date: 2026-12-02.\nRecord type: Ordinance.\nTitle: AN ORDINANCE AMENDING CHAPTER, 29 ARTICLE 15, SECTION 29:15-4 OF THE GENERAL ORDINANCES OF THE CITY OF NEWARK, NEW JERSEY, BY ESTABLISHING CERTAIN PRIVATE ROADWAYS AND NEW ADDRESSES WITHIN NEW DEVELOPMENTS FOR ADDRESSING, 911 LOCATION IDENTIFICATION, AND UNITED STATES POSTAL SERVICES PURPOSES.\nMatter status reported by the source: First Reading.\n\nAn agenda listing is not evidence of final passage. This limited import does not include voting histories, full legislation, attachments or minutes.",
+        "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701"
+      },
+      {
+        "source_id": "newark-agenda-518036",
+        "chunk_id": "newark-agenda-518036-v1-001",
+        "version": 1,
+        "content_hash": "e54d411c0a0372fdd251f3e6ac2071aea502ff2b1f24335f15b62014a3fb2a94",
+        "source_hash": "ba8924b91d5bfa6c0df7eb058902b43827d56ba49ed227697d4d773b26771b71",
+        "text": "Newark Municipal Council agenda item 26-1613.\nMeeting date: 2026-12-02.\nRecord type: Ordinance.\nTitle: AN ORDINANCE ADOPTING THE REDEVELOPMENT PLAN FOR BLOCK 5090 LOTS 48, 50, 44.01, AND 193 (334-348 ROUTES 1 & 9, 174-312 ROUTES 1 & 9, 334-348 ROUTES 1 & 9, AND 314-332 ROUTES 1 & 9), PURSUANT TO THE LOCAL REDEVELOPMENT AND HOUSING LAW, N.J.S.A. 40A:12A-1 et seq.\nMatter status reported by the source: First Reading.\n\nAn agenda listing is not evidence of final passage. This limited import does not include voting histories, full legislation, attachments or minutes.",
+        "url": "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701"
+      }
+    ],
+    "copied_source_draft": "Draft briefing \u2014 saved source excerpts, not an AI summary.\n\n[newark-meeting-302237-v1-001]\nNewark Municipal Council meeting \u2014 December 2, 2026\nMeeting date: 2026-12-02 (December 2, 2026).\nScheduled time: 12:30 PM, America/New_York.\nLocation: Council Chamber.\nAgenda publication status: Final.\n\nThis is an imported public meeting record. A scheduled meeting or final agenda does not establish that a meeting occurred or an item passed. Consult the linked official record for current details and minutes.\n\n[newark-agenda-518035-v1-001]\nNewark Municipal Council agenda item 26-1538.\nMeeting date: 2026-12-02.\nRecord type: Ordinance.\nTitle: AN ORDINANCE AMENDING CHAPTER, 29 ARTICLE 15, SECTION 29:15-4 OF THE GENERAL ORDINANCES OF THE CITY OF NEWARK, NEW JERSEY, BY ESTABLISHING CERTAIN PRIVATE ROADWAYS AND NEW ADDRESSES WITHIN NEW DEVELOPMENTS FOR ADDRESSING, 911 LOCATION IDENTIFICATION, AND UNITED STATES POSTAL SERVICES PURPOSES.\nMatter status reported by the source: First Reading.\n\nAn agenda listing is not evidence of final passage. This limited import does not include voting histories, full legislation, attachments or minutes.\n\n[newark-agenda-518036-v1-001]\nNewark Municipal Council agenda item 26-1613.\nMeeting date: 2026-12-02.\nRecord type: Ordinance.\nTitle: AN ORDINANCE ADOPTING THE REDEVELOPMENT PLAN FOR BLOCK 5090 LOTS 48, 50, 44.01, AND 193 (334-348 ROUTES 1 & 9, 174-312 ROUTES 1 & 9, 334-348 ROUTES 1 & 9, AND 314-332 ROUTES 1 & 9), PURSUANT TO THE LOCAL REDEVELOPMENT AND HOUSING LAW, N.J.S.A. 40A:12A-1 et seq.\nMatter status reported by the source: First Reading.\n\nAn agenda listing is not evidence of final passage. This limited import does not include voting histories, full legislation, attachments or minutes.",
+    "ai_draft": {
+      "body": "Draft briefing \u2014 Newark Municipal Council meeting (selected items)\n\nScheduled meeting date/time/location (as listed):\n- Date: 2026-12-02 (December 2, 2026)\n- Time: 12:30 PM, America/New_York\n- Location: Council Chamber\n- Agenda publication status: Final\n(Note: a scheduled meeting or final agenda does not by itself establish that the meeting occurred or that any item passed.)\n\nSelected agenda summaries (partial selection):\n1) Agenda item 26-1538 \u2014 Ordinance (First Reading)\n- Title: An ordinance amending Chapter 29 Article 15, Section 29:15-4 of the General Ordinances of the City of Newark, New Jersey, by establishing certain private roadways and new addresses within new developments for addressing, 911 location identification, and United States Postal Services purposes.\n- Matter status (as listed): First Reading.\n- Note: the agenda listing alone is not evidence of final passage.\n\n2) Agenda item 26-1613 \u2014 Ordinance (First Reading)\n- Title: An ordinance adopting the redevelopment plan for Block 5090 Lots 48, 50, 44.01, and 193 (properties along Routes 1 & 9), pursuant to the Local Redevelopment and Housing Law, N.J.S.A. 40A:12A-1 et seq.\n- Matter status (as listed): First Reading.\n- Note: the agenda listing alone is not evidence of final passage.\n\nThis briefing summarizes only the supplied agenda passages and preserves the listed status and uncertainty.",
+      "model": "gpt-5-mini",
+      "citation_ids": [
+        "newark-meeting-302237-v1-001",
+        "newark-agenda-518035-v1-001",
+        "newark-agenda-518036-v1-001"
+      ]
+    },
+    "same_packet_verified": true,
+    "workflow_checks": {
+      "authorization_statuses": {
+        "unrelated_admin_read": 404,
+        "unrelated_admin_decision": 404,
+        "csrf": 403,
+        "invalid_action": 422,
+        "self_approve": 404
+      },
+      "stale_revision_status": 409,
+      "stale_note_preserved": true,
+      "first_public_snapshot_readable": true,
+      "publish_without_new_approval_status": 409,
+      "free_workflow_kept_usage_unchanged": true,
+      "both_public_copies_withdrawn": true
+    },
+    "actual_usage": {
+      "requests": [
+        {
+          "purpose": "assistant",
+          "state": "completed"
+        },
+        {
+          "purpose": "briefing",
+          "state": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "purpose": "assistant",
+          "kind": "response",
+          "reserved_tokens": 5638,
+          "accounted_tokens": 842,
+          "input_tokens": 708,
+          "output_tokens": 134,
+          "state": "settled"
+        },
+        {
+          "purpose": "assistant",
+          "kind": "embedding",
+          "reserved_tokens": 1179,
+          "accounted_tokens": 15,
+          "input_tokens": 15,
+          "output_tokens": 0,
+          "state": "settled"
+        },
+        {
+          "purpose": "assistant",
+          "kind": "response",
+          "reserved_tokens": 17008,
+          "accounted_tokens": 3600,
+          "input_tokens": 3206,
+          "output_tokens": 394,
+          "state": "settled"
+        },
+        {
+          "purpose": "briefing",
+          "kind": "response",
+          "reserved_tokens": 7688,
+          "accounted_tokens": 1794,
+          "input_tokens": 1282,
+          "output_tokens": 512,
+          "state": "settled"
+        }
+      ],
+      "request_count": 2,
+      "call_count": 4,
+      "response_calls": 3,
+      "embedding_calls": 1,
+      "accounted_tokens": 6251,
+      "input_tokens": 5211,
+      "output_tokens": 1040,
+      "all_calls_settled": true
+    },
+    "paid_operations": 2,
+    "automatic_provider_retries": 0,
+    "dollar_cost_measured": false,
+    "disposable_cleanup": {
+      "completed": true,
+      "usage_ledger_preserved": true
+    }
+  },
+  "paired_presentation": {
+    "same_packet_verified": true,
+    "sources": [
+      "newark-meeting-302237-v1-001",
+      "newark-agenda-518035-v1-001",
+      "newark-agenda-518036-v1-001"
+    ],
+    "copied_source_characters": 1733,
+    "ai_draft_characters": 1372,
+    "copied_source_words": 249,
+    "ai_draft_words": 208,
+    "ai_citations": [
+      "newark-meeting-302237-v1-001",
+      "newark-agenda-518035-v1-001",
+      "newark-agenda-518036-v1-001"
+    ],
+    "inspection": "AI inspected both outputs against the exact frozen three-passage packet. Schedule, two ordinance topics, First Reading labels and occurrence/passage limits were retained.",
+    "baseline": "Deterministic copied excerpts, not a human-authored manual baseline.",
+    "limits": "One paired presentation example; no general quality, speed, productivity or human-peer result."
+  },
+  "repeat_import": {
+    "all_four_database_integrity_checks_passed": true,
+    "as_of": "2026-12-01",
+    "checked_at": "2026-12-02T04:36:29.544796+00:00",
+    "database_restore_or_replacement_performed": false,
+    "embedding_requests": 0,
+    "existing_vector_mappings_preserved_except_replaced_source_chunks": true,
+    "final_corpus": {
+      "chunks": 20,
+      "sources": 19
+    },
+    "final_index_coverage": {
+      "available": true,
+      "compatible": true,
+      "complete": false,
+      "dimensions": 1536,
+      "indexed_chunks": 11,
+      "model": "text-embedding-3-small",
+      "total_chunks": 20
+    },
+    "first": {
+      "chunks": 20,
+      "extract": {
+        "agenda_items": 2,
+        "meetings": 1
+      },
+      "load": {
+        "inserted": 0,
+        "unchanged": 3,
+        "updated": 0
+      },
+      "sources": 19,
+      "transform": {
+        "chunking": "heading-paragraph-characters-v1",
+        "documents": 3
+      }
+    },
+    "forbidden_gateway_attempts": {
+      "embedding": 0,
+      "gateway": 0,
+      "model": 0
+    },
+    "frozen_payload_replay": false,
+    "image": "sha256:07e3283476e7b0639420d8a908f1d10bd6be292d35c4c506ec1928c48ddcb21c",
+    "limitations": [
+      "Bounded official snapshot through December 1; not a complete calendar.",
+      "Changed public source versions may leave incomplete vector coverage.",
+      "No AI answer, teammate review or human understanding was tested."
+    ],
+    "logical_idempotency_observed": true,
+    "meeting_limit": 1,
+    "model_requests": 0,
+    "one_meeting_two_linked_agenda_scope_observed": true,
+    "physical_vector_bytes_preserved": true,
+    "private_fingerprints_saved_server_only": true,
+    "private_users_drafts_publications_and_usage_preserved": true,
+    "raw_response_hash_sets_equal": true,
+    "second": {
+      "chunks": 20,
+      "extract": {
+        "agenda_items": 2,
+        "meetings": 1
+      },
+      "load": {
+        "inserted": 0,
+        "unchanged": 3,
+        "updated": 0
+      },
+      "sources": 19,
+      "transform": {
+        "chunking": "heading-paragraph-characters-v1",
+        "documents": 3
+      }
+    },
+    "source_commit": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+    "status": "passed",
+    "two_separate_actual_official_api_reads": true,
+    "unaffected_public_sources_and_chunks_preserved": true,
+    "upstream_logical_content_changed_between_reads": false
+  },
+  "import_instrumentation_finding": {
+    "initial_receipt": {
+      "status": "failed after first import; counters not saved before assertion",
+      "application_state": "Only permitted fetch metadata changed; source versions/content hashes, chunks, vector bytes/mappings and private tables stayed unchanged."
+    },
+    "cause": "The private proof helper hashed one untrimmed truncated title while the store correctly strips required fields.",
+    "correction": "The helper now applies the same canonical trimming contract, emits actual return counters before assertions and retains fixed failure diagnostics. Application code was unchanged.",
+    "validated_rerun": "Two additional real official reads passed with 0 inserted, 0 updated and 3 unchanged on each pass. No missing first-attempt counters were reconstructed."
+  },
+  "public_http": {
+    "checked_at": "2026-12-02T04:36:47.335392+00:00",
+    "routes": {
+      "https://derrickparker.lwdgyasteri.com/": {
+        "status": 200,
+        "csp": true,
+        "approved_contact_present": true,
+        "links": [
+          "#main",
+          "/portfolio",
+          "/portfolio#work",
+          "/portfolio#practice",
+          "/portfolio#about",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "#work",
+          "https://y-just-y.github.io/is373_ci_cd/",
+          "/portfolio/projects/rag",
+          "/ask",
+          "/research",
+          "https://github.com/Y-Just-Y/my-app-studio/pull/7",
+          "/portfolio/projects/asteri",
+          "https://github.com/Y-Just-Y/373_hosting_dfp",
+          "https://github.com/Y-Just-Y/my-app-studio/pull/6",
+          "/research#research-etl",
+          "https://github.com/Y-Just-Y/my-app-studio/actions/runs/42886666804",
+          "https://github.com/Y-Just-Y/373_hosting_dfp/blob/main/SPEC.md",
+          "https://github.com/Y-Just-Y/my-app-studio/pull/6",
+          "https://y-just-y.github.io/is373_ci_cd/#heading-2",
+          "/portfolio/projects/group",
+          "https://github.com/Y-Just-Y",
+          "mailto:dfp@njit.edu",
+          "https://y-just-y.github.io/is373_ci_cd/#checked-release-portfolio",
+          "https://github.com/Y-Just-Y",
+          "https://y-just-y.github.io/is373_ci_cd/"
+        ]
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/asteri": {
+        "status": 200,
+        "csp": true,
+        "approved_contact_present": false,
+        "links": [
+          "#main",
+          "/portfolio",
+          "/portfolio#work",
+          "/portfolio#practice",
+          "/portfolio#about",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "/portfolio#work",
+          "#recorded-result",
+          "#project-problem",
+          "#system-design",
+          "#engineering-decisions",
+          "#release-challenge",
+          "#recorded-result",
+          "#contribution",
+          "/research",
+          "/portfolio#work",
+          "https://github.com/Y-Just-Y",
+          "https://y-just-y.github.io/is373_ci_cd/"
+        ]
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/rag": {
+        "status": 200,
+        "csp": true,
+        "approved_contact_present": false,
+        "links": [
+          "#main",
+          "/portfolio",
+          "/portfolio#work",
+          "/portfolio#practice",
+          "/portfolio#about",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "/portfolio#work",
+          "https://civic.lwdgyasteri.com/ask",
+          "https://civic.lwdgyasteri.com/research",
+          "#rag-pipeline",
+          "#rag-trace",
+          "#rag-limits",
+          "#rag-contribution",
+          "https://webapi.legistar.com/v1/newark/events/302235",
+          "https://y-just-y.github.io/is373_ci_cd/checks/build-2026-11-30.json",
+          "https://civic.lwdgyasteri.com/research",
+          "https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-checked-release/docs/civic-assistant.md",
+          "https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-checked-release/docs/checked-release.md",
+          "https://y-just-y.github.io/is373_ci_cd/#checked-release-rag",
+          "/portfolio/projects/group",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "https://y-just-y.github.io/is373_ci_cd/"
+        ]
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/group": {
+        "status": 200,
+        "csp": true,
+        "approved_contact_present": false,
+        "links": [
+          "#main",
+          "/portfolio",
+          "/portfolio#work",
+          "/portfolio#practice",
+          "/portfolio#about",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "/portfolio#work",
+          "https://civic.lwdgyasteri.com/briefings",
+          "https://civic.lwdgyasteri.com/briefings/published",
+          "#group-purpose",
+          "#group-workflow",
+          "#group-evidence",
+          "#group-contribution",
+          "https://civic.lwdgyasteri.com/group-plan#checked-release",
+          "https://github.com/Y-Just-Y/my-app-studio/issues/17",
+          "https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-checked-release/docs/checked-release.md",
+          "https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-checked-release/docs/checks/checked-release-local-2026-12-01.json",
+          "https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-checked-release/docs/checks/checked-release-hosted-2026-12-01.json",
+          "/portfolio/projects/rag",
+          "/portfolio#contact",
+          "https://github.com/Y-Just-Y",
+          "https://y-just-y.github.io/is373_ci_cd/"
+        ]
+      },
+      "https://civic.lwdgyasteri.com/health": {
+        "status": 200,
+        "csp": true
+      },
+      "https://civic.lwdgyasteri.com/ask": {
+        "status": 200,
+        "csp": true
+      },
+      "https://civic.lwdgyasteri.com/briefings": {
+        "status": 200,
+        "csp": true
+      },
+      "https://civic.lwdgyasteri.com/briefings/published": {
+        "status": 200,
+        "csp": true
+      },
+      "https://civic.lwdgyasteri.com/static/portfolio.css": {
+        "status": 200,
+        "csp": true
+      },
+      "https://civic.lwdgyasteri.com/static/briefings.css": {
+        "status": 200,
+        "csp": true
+      },
+      "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302232&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701": {
+        "status": 200,
+        "cited_source": true
+      },
+      "https://newark.legistar.com/MeetingDetail.aspx?LEGID=302237&GID=7&G=76B7E664-B393-4911-9914-3B4B31917701": {
+        "status": 200,
+        "cited_source": true
+      }
+    },
+    "feeds": {
+      "treasury": {
+        "status": "ok",
+        "available": true,
+        "as_of": "2026-11-30",
+        "fetched_at": "2026-12-02T03:50:17.799426+00:00",
+        "last_attempt_at": "2026-12-02T03:50:17.799426+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "world_debt": {
+        "status": "ok",
+        "available": true,
+        "as_of": "2025",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "census": {
+        "status": "ok",
+        "available": true,
+        "as_of": "2025",
+        "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+        "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "weather": {
+        "status": "ok",
+        "available": true,
+        "as_of": "2026-12-02T04:15:00+00:00",
+        "fetched_at": "2026-12-02T04:25:17.520092+00:00",
+        "last_attempt_at": "2026-12-02T04:25:17.520092+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      },
+      "council": {
+        "status": "ok",
+        "available": true,
+        "as_of": "2026-12-01",
+        "fetched_at": "2026-12-02T03:50:17.799426+00:00",
+        "last_attempt_at": "2026-12-02T03:50:17.799426+00:00",
+        "message": "The latest available reading was saved at the last successful check."
+      }
+    },
+    "provider_model_calls": 0
+  },
+  "postrestart_https": {
+    "/health": 200,
+    "/ask": 200,
+    "/briefings": 200,
+    "/briefings/published": 200
+  },
+  "durability": {
+    "verified_at": "2026-12-02T04:37:35.023865+00:00",
+    "source_commit": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+    "image": "sha256:07e3283476e7b0639420d8a908f1d10bd6be292d35c4c506ec1928c48ddcb21c",
+    "healthy_after_app_only_restart": true,
+    "all_four_database_table_fingerprints_preserved": true,
+    "archive_to_live_critical_tables_preserved": true,
+    "usage_charges_and_circuit_persisted": true,
+    "fresh_final_backup_users_admin_corpus_vectors_and_drafts_preserved": true,
+    "historical_data_comparison": "Not asserted; activation receipt covers migration and intervening activity is allowed.",
+    "archive_to_live_housekeeping_exclusions": {
+      "studio.sqlite3": [
+        "login_attempts",
+        "sessions"
+      ],
+      "civic-limits.sqlite3": [
+        "request_limits"
+      ]
+    },
+    "separate_restore": {
+      "archive_sha256": "0c9ebf7712b864a4abd04c3239240b0e40a6b7b20e966247379807fd5f6faaea",
+      "databases": 4,
+      "network": "none",
+      "matched": true
+    },
+    "caddy_environments_compose_and_both_timers_preserved": true,
+    "live_database_restore": false,
+    "model_or_embedding_calls": 0,
+    "runtime_public_cache": "Scheduled updates allowed; no fixed feed hash asserted."
+  },
+  "portfolio": {
+    "public_contact": "dfp@njit.edu",
+    "contact_approval": "Explicit user reply December 1",
+    "new_cases": [
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/rag",
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/group"
+    ],
+    "intro_and_asteri_case": "Preserved byte-for-byte",
+    "controlled_chromium": "Keyboard case/contact navigation and 1280/390 layout passed",
+    "actual_cua": "Local group case inspected at390px;16px prose and no horizontal overflow. Hosted proof is recorded separately in the public record.",
+    "hosted_cache_fix": "Same returning production browser: versioned stylesheet loaded; group/RAG paragraphs 16px at desktop/390px; no page overflow. Contact keyboard focus reached approved mailto; it was not activated."
+  },
+  "human_and_submission_status": {
+    "juan_contribution": "Pending, confirmed by Derrick December1",
+    "juan_cross_review": "Pending",
+    "real_team_publication": "Pending; technical test copies withdrawn/removed",
+    "canvas_individual_review3": "Prepared after verified public record; not submitted by this receipt",
+    "canvas_group_review3": "Not submitted by this receipt",
+    "demo": "Future class participation; not replaced by automated tests"
+  },
+  "limitations": [
+    "Selected metadata/extracts are not full minutes, votes or an adopted budget.",
+    "11/20 compatible vectors; new passages remain available lexically.",
+    "One paired presentation is not a human manual baseline or a quality/productivity benchmark.",
+    "Citations and restricted tools do not prove entailment or eliminate prompt injection.",
+    "Application token accounting is separate from provider dollar billing."
   ],
-  "human_contributions": "Juan pending; automated fixtures are not human peer review.",
-  "canvas_submitted": false
+  "asset_only_followup": {
+    "source_commit": "b20a8b7cbfac92db13e4e2f43d276ca14b7011a5",
+    "source_archive_sha256": "8dfe13eabb12b5551026c736cbaa16507f7d156adabf7becf9e45e72a27f12d1",
+    "tracked_regular_files_verified": 188,
+    "image": "sha256:0472e6ce271edd031715db237754b7596f9d13f066d3fc2962bdf7d40d8fb027",
+    "status": "passed",
+    "scope": "Content-versioned local static URLs only; existing business/gateway/workflow/role modules and approved portfolio introduction/ASTERI prose are byte-identical to the functional source.",
+    "ci": {
+      "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46812611709",
+      "linux_passed": 672,
+      "windows_passed": 670,
+      "windows_os_symlink_skips": 2
+    },
+    "activation": {
+      "activated_at": "2026-12-02T04:55:15.287864+00:00",
+      "source_commit": "b20a8b7cbfac92db13e4e2f43d276ca14b7011a5",
+      "archive_sha256": "8dfe13eabb12b5551026c736cbaa16507f7d156adabf7becf9e45e72a27f12d1",
+      "tracked_source_files": 188,
+      "image": "sha256:0472e6ce271edd031715db237754b7596f9d13f066d3fc2962bdf7d40d8fb027",
+      "healthy": true,
+      "previous_four_database_tables_preserved": true,
+      "approved_admin_role_preserved": true,
+      "all_four_database_table_sets_and_fingerprints_preserved": true,
+      "database_migrations": 0,
+      "original_draft_columns": 14,
+      "existing_usage_charges_and_control_preserved": true,
+      "legacy_request_limits_preserved": true,
+      "caddy_image_start_and_configuration_preserved": true,
+      "both_private_environments_preserved": true,
+      "both_refresh_timers_enabled_active_unchanged": true,
+      "runtime_public_cache": "Not hashed; scheduled refreshes remain enabled.",
+      "model_requests_by_activation_helper": 0,
+      "imports_or_embeddings_by_activation_helper": 0
+    },
+    "before_update_backup": {
+      "source_commit": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+      "image": "sha256:07e3283476e7b0639420d8a908f1d10bd6be292d35c4c506ec1928c48ddcb21c",
+      "integrity": "ok",
+      "consistent_sqlite_backups": 4,
+      "source_archive_sha256": "121f0dc3d2f14e6f31325ba016b71536a3339f3cb17f6cf5506616c7f7afdd71",
+      "data_archive_sha256": "40a3a7dcf11c9f891b1cd8735866b95479b010b5fa8fa564e6a7df750817dec8",
+      "caddy_started_at": "2026-11-12T01:56:41.707437291Z",
+      "refresh_timer": "active"
+    },
+    "isolated_image": {
+      "status": "passed",
+      "image_pages": 7,
+      "content_versioned_assets": [
+        "/static/briefings.css",
+        "/static/civic-chat.css",
+        "/static/civic-live.css",
+        "/static/civic-live.js",
+        "/static/civic-summary.css",
+        "/static/civic.js",
+        "/static/live.js",
+        "/static/logo.svg",
+        "/static/portfolio.css",
+        "/static/site.css"
+      ],
+      "network": "none",
+      "live_runtime_mounted": false,
+      "model_requests": 0,
+      "image": "sha256:0472e6ce271edd031715db237754b7596f9d13f066d3fc2962bdf7d40d8fb027",
+      "source_commit": "b20a8b7cbfac92db13e4e2f43d276ca14b7011a5"
+    },
+    "returning_browser": {
+      "same_browser_session": true,
+      "browser_cache_cleared": false,
+      "before": {
+        "stylesheet": "/static/portfolio.css",
+        "case_paragraph_font_sizes": [
+          "14.24px",
+          "14.24px",
+          "14.24px",
+          "14.24px",
+          "12.8px",
+          "14.24px"
+        ]
+      },
+      "after": {
+        "stylesheet": "/static/portfolio.css?v=3caa5cf8a3fcd2938643528b9170aed3bd3797083bea80be28da2c7d70d01a1f",
+        "group_paragraph_font_sizes": [
+          "16px",
+          "16px",
+          "16px",
+          "16px",
+          "16px",
+          "16px"
+        ],
+        "rag_paragraph_font_sizes": [
+          "16px",
+          "16px",
+          "16px",
+          "16px",
+          "16px",
+          "16px",
+          "16px"
+        ],
+        "desktop_width": 949,
+        "phone_width": 390,
+        "group_rag_asteri_no_page_overflow": true,
+        "keyboard_nav_contact_then_email_focus": "mailto:dfp@njit.edu",
+        "mailto_activated": false
+      }
+    },
+    "additional_paid_operations": 0
+  },
+  "public_group_record_publication": {
+    "status": "published",
+    "published_at": "2026-12-02T04:56:46.519131+00:00",
+    "source_commit": "b20a8b7cbfac92db13e4e2f43d276ca14b7011a5",
+    "previous_sha256": "51ebbf4398e37c85687cc7e25cee4f4771991cdb5b217bcb5b3f30d24dea7b20",
+    "body_sha256": "513044b331f678e3d763c6e67b13b68427cf1eca8cf57afdfd78e6e4925f4fad",
+    "historical_article_footer_preserved": true,
+    "app_or_proxy_restarted": false,
+    "database_or_roles_written": false,
+    "model_requests": 0
+  }
 }

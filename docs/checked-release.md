@@ -131,20 +131,103 @@ review found that stale evidence hid the request-changes form; that was fixed
 and the direct/rendered regression passed. The new case was manually inspected
 at 390px with 16px paragraphs and no horizontal overflow.
 
-See [local checks](checks/checked-release-local-2026-12-01.json). Current CI and
-[hosted evidence](checks/checked-release-hosted-2026-12-01.json) are pending until
-verified. Historical [assistant checks](checks/civic-assistant-hosted-2026-12-01.json)
-remain evidence for their recorded revision, rather than an automatic pass for
-this change. The current public contact is the explicitly approved NJIT email
-dfp@njit.edu alongside the existing GitHub profile.
+The functional source `2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1` passed
+[Linux and Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46609903647):
+670 on Linux, 668 plus two OS-dependent symlink skips on Windows.
+[Local checks](checks/checked-release-local-2026-12-01.json) and the
+[curated hosted receipt](checks/checked-release-hosted-2026-12-01.json) distinguish
+fixture checks from actual provider, official-API and persistence operations.
 
-The shared record needs each teammate's actual contribution and cross-check.
-The planned human-written-versus-AI experiment is not completed by source-excerpt
-copying or an AI-authored baseline. A bounded comparison of the two implemented
-presentations can be recorded separately with the same source packet, explicit
-criteria, actual outputs and limits. It does not measure human productivity.
+### Actual hosted trial · December 1, 11:28–11:29 p.m. Eastern
+
+A supported November 5 meeting question used a real query embedding and cited
+`newark-meeting-302232-v1-001`: scheduled 12:30 p.m., America/New_York, Council
+Chamber, with the schedule/occurrence distinction retained. Expected source
+version/hash were frozen before the trial and matched. The approved-2026-budget
+question returned insufficient evidence without citations or provider usage.
+The introduced document does not prove an adopted budget total.
+
+Source-excerpt and actual AI drafts shared the same frozen December 2 meeting
+302237 v1 and agenda items 518035/518036 v1. Their actual bodies and three
+passages are in the receipt. The excerpt presentation was 1,733 Unicode
+characters/249 whitespace-delimited words, and AI output 1,372/208. AI inspection
+found the date, 12:30 p.m./Council Chamber schedule, two ordinance topics,
+first-reading statuses and partial-record limits consistent with the packet;
+all three allowed citations were retained. This is a bounded alternative
+presentation example, not a human-authored baseline, human review, general model
+quality claim or productivity measurement. The originally proposed manual/AI
+experiment remains unfinished.
+
+The actual HTTPS trial exercised request changes, edit/resubmit, stale-note
+conflict (409), approval, explicit publication and anonymous sanitized read.
+An edit withdrew the old copy (404), publication without renewed approval was
+blocked (409), a new review produced a new public ID, and explicit withdrawal
+made both copies unavailable. Unrelated-admin read/review and self-review were
+404, invalid CSRF 403 and an unknown action 422. Workflow transitions added no
+paid usage. Disposable accounts, sessions, drafts and publications were removed;
+actual charges were retained. These automated identities are not Juan.
+
+The supported answer plus AI briefing used two paid operations, three Responses
+calls and one query embedding: 5,211 input + 1,040 output = 6,251 accounted tokens,
+all settled, no automatic retries. Exact dollar cost was not measured.
+
+### Actual official repeat import and recovery
+
+Two separately fetched imports of meeting 302235 and agenda items 517769/517770
+at the dated December 1 scope each returned **0 inserted / 0 updated /
+3 unchanged**. Unaffected sources/chunks, actual vector bytes/mappings and all
+private tables stayed unchanged. Both logical and raw response hashes matched.
+Coverage was 19 sources, 20 passages and 11 compatible 1,536-dimensional vectors.
+No model/embedding call was made by the import proof. Upstream changes can make
+a later import differ; these are two actual observed passes.
+
+The initial instrumentation attempt completed an import but its validator
+failed before saving counters: one truncated title ended in a space and the
+helper compared untrimmed text against the store's correctly stripped title.
+Only allowed fetch metadata changed. The helper was corrected, then the two
+measured official imports were rerun. The earlier missing counters were not
+reconstructed; this was a proof-helper defect, not evidence of corrupted data.
+
+An ordinary app-only restart preserved every table fingerprint across all four
+databases, including users/admin, drafts, source versions, vector bytes, charged
+usage and circuit state. A separate network-disabled restore matched every
+archived table. Caddy, Compose, both private environments and both timers stayed
+unchanged. The original activation was additive (two new empty workflow tables);
+later live tests and recovery used their actual current contents. Twelve public
+app/source URLs returned HTTPS 200. All five cached dashboard feed statuses were
+`ok` at that observation; the earlier weather TLS timeout remains a historical
+stale episode, not a permanent current failure.
+
+### Returning-browser cache finding
+
+A later actual production browser reused the old unversioned portfolio stylesheet:
+paragraphs were 14.24px (one 12.8px), while a fresh HTTP read matched the new
+16px CSS. This exposed a real returning-visitor issue. The follow-up uses
+content-SHA256 URLs for trusted local CSS/scripts/images, recalculated per render
+so same-path/same-mtime content changes also receive a new URL. Its two regressions
+check changed bytes and actual rendered asset responses. Full local checks passed
+640 unit/integration + 18 contracts + 14 real Chromium journeys (672), Black and
+Pylint. Source `b20a8b7cbfac92db13e4e2f43d276ca14b7011a5` passed
+[Linux/Windows CI](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46812611709):
+672 and 670 plus two OS-specific skips respectively. The same returning production browser,
+without a cache purge, then loaded the content-hashed stylesheet: all six group
+and seven RAG body paragraphs were 16px, with no page overflow at 949px/390px.
+The preserved ASTERI case also fit both widths; keyboard navigation reached the
+approved email link without activating it. The asset-only activation preserved
+every table set and row fingerprint across all four databases with zero SQL
+migrations, proxy/env/timer changes or paid model calls. The exact source, image,
+archive, activation and browser measurements are in the hosted receipt. The
+functional provider/import/restart/restore results remain pinned to `2c7399a`;
+this asset-only follow-up is pinned to `b20a8b7`.
+
+The current public contact is the explicitly approved NJIT email dfp@njit.edu
+alongside the existing GitHub profile. The approved introduction and ASTERI case
+text remain intact. The shared record still needs each teammate's actual
+implementation/contribution and human cross-check, a real reviewed team
+publication and the in-class demo. Real peer improvement/retesting remains
+separate from technical fixture results.
 
 Prepare Canvas entries only from the verified public records. Do not include
 the private career reflection, credentials, raw sessions or test identities in
 public release evidence. This engineering record does not establish a grade,
-human peer approval or a submitted Canvas attempt.
+human peer approval, merge or a submitted Canvas attempt.

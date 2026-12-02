@@ -38,7 +38,7 @@ journeys (670 total). New checks cover 34 review/publication regressions, six
 portfolio route cases and three browser journeys. Root review corrected a stale
 source case so the reviewer can request changes while approval stays blocked.
 Derrick explicitly approved public contact dfp@njit.edu and confirmed Juan's
-work remains pending. CI and hosted activation/trials are pending until verified.
+work remains pending. Functional source `2c7399a` passed Linux/Windows CI and actual hosted answer/refusal, paired-presentation, permissions/workflow, repeated official import and restart/restore checks. The curated receipt distinguishes actual provider/API operations from fixtures. A returning browser then exposed cached unversioned CSS; content-versioned asset URLs and two regressions address it, with final patch deployment/browser proof recorded separately.
 Juan's actual work, cross-review, human research feedback and contribution lines
 are not supplied by automated tests. No new learner quote, grade, merge or Canvas
 submission is claimed.

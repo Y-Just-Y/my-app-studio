@@ -34,13 +34,53 @@
   "model_requests": 0,
   "embedding_requests": 0,
   "pending": [
-    "exact source revision and CI",
-    "candidate packaging and isolated restore",
-    "hosted workflow/positive-negative RAG/repeat-import checks",
-    "hosted restart and final restore",
-    "published portfolio/record links",
     "Juan actual contribution and cross-review",
-    "Canvas submission approval/receipt"
+    "real team briefing review/publication",
+    "Canvas submission approval/receipt",
+    "future in-class demo and Improve peer change/retest"
   ],
-  "approved_intro_and_asteri_case_preserved": true
+  "approved_intro_and_asteri_case_preserved": true,
+  "source_revision": "2c7399a424319be371cc4dc9b2dfe1bc8c6a3fc1",
+  "ci": {
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46609903647",
+    "linux_passed": 670,
+    "windows_passed": 668,
+    "windows_os_symlink_skips": 2
+  },
+  "hosted_receipt": "checked-release-hosted-2026-12-01.json",
+  "asset_fix": {
+    "source_revision": "b20a8b7cbfac92db13e4e2f43d276ca14b7011a5",
+    "full_check": {
+      "black": "passed",
+      "pylint": "passed",
+      "unit_integration": 640,
+      "contracts": 18,
+      "real_chromium_journeys": 14,
+      "total": 672,
+      "result": "passed"
+    },
+    "regressions": [
+      "same file path, size and mtime with changed content yields a new URL",
+      "rendered versioned URLs return exact current file bytes"
+    ],
+    "business_gateway_workflow_role_modules_unchanged_from_functional_source": true,
+    "ci_url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46812611709",
+    "ci_status": "passed",
+    "ci": {
+      "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46812611709",
+      "linux": {
+        "unit_integration": 640,
+        "contracts": 18,
+        "real_chromium": 14,
+        "total_passed": 672
+      },
+      "windows": {
+        "unit_integration": 638,
+        "contracts": 18,
+        "real_chromium": 14,
+        "total_passed": 670,
+        "os_symlink_skips": 2
+      }
+    }
+  }
 }
