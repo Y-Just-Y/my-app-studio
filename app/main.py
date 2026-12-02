@@ -17,15 +17,26 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app import (
     assets,
     branding,
+    civic_access,
     civic_briefings,
     civic_live,
     civic_live_format,
+    civic_preferences,
+    civic_sources,
     civic_store,
     civic_usage,
     database,
     security,
 )
-from app.features import accounts, briefings, civic, portfolio, roles
+from app.features import (
+    accounts,
+    briefings,
+    civic,
+    portfolio,
+    preferences,
+    roles,
+    sources,
+)
 from app.settings import Settings
 from studio_tools.live import revision as current_revision
 
@@ -54,6 +65,7 @@ def create_app(settings=None):
         load_dotenv(APP_ROOT.parent / ".env", override=False)
     settings = settings or Settings.load()
     database.initialize(settings)
+    civic_preferences.initialize(settings)
     application = FastAPI(title="IS373 App Studio", docs_url=None, redoc_url=None)
     application.add_middleware(
         TrustedHostMiddleware,
@@ -80,6 +92,12 @@ def create_app(settings=None):
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
     application.state.templates.env.globals["asset_url"] = assets.asset_url
+    application.state.templates.env.globals["source_page_url"] = (
+        civic_sources.source_page_url
+    )
+    application.state.templates.env.globals["civic_widget_allowance"] = (
+        civic_access.allowance
+    )
     application.state.templates.env.filters["civic_time"] = _civic_time
     application.state.templates.env.filters.update(
         live_money=civic_live_format.money,
@@ -95,6 +113,8 @@ def create_app(settings=None):
     application.include_router(civic.router)
     application.include_router(briefings.router)
     application.include_router(portfolio.router)
+    application.include_router(preferences.router)
+    application.include_router(sources.router)
     application.state.feature_flags = lambda: {
         "accounts": any(route.path == "/api/me" for route in accounts.router.routes),
         "roles": any(route.path == "/api/admin" for route in roles.router.routes),
@@ -121,6 +141,7 @@ def create_app(settings=None):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
             "img-src 'self'; connect-src 'self'; base-uri 'none'; "
+            "frame-src https://newark.granicus.com https://www.youtube-nocookie.com; "
             "frame-ancestors 'none'; form-action 'self'"
         )
         if not request.url.path.startswith("/static/"):
@@ -137,6 +158,7 @@ def create_app(settings=None):
             context={
                 "civic": civic.status(request),
                 "live": civic_live.snapshot(application.state.civic_database),
+                **civic_preferences.page_context(request),
             },
         )
 
@@ -154,6 +176,7 @@ def create_app(settings=None):
             context={
                 "civic": civic.status(request),
                 "live": civic_live.snapshot(application.state.civic_database),
+                **civic_preferences.page_context(request),
             },
         )
 

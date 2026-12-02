@@ -1,0 +1,303 @@
+{
+  "recorded_at": "2026-12-02T07:05:01.306623+00:00",
+  "site": "https://civic.lwdgyasteri.com",
+  "functional_source_commit": "7883003a7fc7ce74daf5f345c2019046c92dc1d9",
+  "source_archive_sha256": "a5ae9e4177e4d6da55a86f9d74f224ad95bee7288371628d698c9becbaf5493a",
+  "image": "sha256:351470f0d2b19e79a9b50ead02e875ed1d9078e4e28352f1ef0172ea0bc2cd9f",
+  "pr": "https://github.com/Y-Just-Y/my-app-studio/pull/20",
+  "activation": {
+    "activated_at": "2026-12-02T06:48:56.113585+00:00",
+    "healthy": true,
+    "tracked_source_files": 222,
+    "previous_four_database_tables_preserved": true,
+    "every_preexisting_table_row_and_schema_object_preserved": true,
+    "new_dashboard_table_added": true,
+    "new_dashboard_table_empty_when_added": true,
+    "original_draft_columns": 14,
+    "approved_admin_role_preserved": true,
+    "existing_usage_charges_and_control_preserved": true,
+    "legacy_request_limits_preserved": true,
+    "caddy_image_start_and_configuration_preserved": true,
+    "both_private_environments_preserved": true,
+    "both_refresh_timers_enabled_active_unchanged": true
+  },
+  "public_https": {
+    "pages_checked": 11,
+    "content_versioned_assets_checked": 17,
+    "all_status_200": true,
+    "research_guide_linked": true,
+    "unchanged_group_record_sha256": "513044b331f678e3d763c6e67b13b68427cf1eca8cf57afdfd78e6e4925f4fad",
+    "verified_at": "2026-12-02T07:04:13.888605+00:00"
+  },
+  "installed_recording_timer": [
+    "TimersCalendar={ OnCalendar=*-*-* 03:15:00 America/New_York ; next_elapse=Wed 2026-12-02 08:15:00 UTC }",
+    "NextElapseUSecRealtime=Wed 2026-12-02 08:16:06 UTC",
+    "ActiveState=active",
+    "UnitFileState=enabled"
+  ],
+  "actual_nightly_service_execution": {
+    "systemd_exit_code": 1,
+    "refresh": {
+      "schema_version": 1,
+      "status": "partial",
+      "message": "Some sources could not be checked. Their saved records were kept.",
+      "started_at": "2026-12-02T06:49:49.854882+00:00",
+      "completed_at": "2026-12-02T06:49:54.537540+00:00",
+      "last_success_at": null,
+      "sources": {
+        "council": {
+          "url": "https://webapi.legistar.com/v1/newark",
+          "status": "ok",
+          "last_success_at": "2026-12-02T06:49:54.533214+00:00",
+          "documents": 7
+        },
+        "recordings": {
+          "url": "https://newark.granicus.com/ViewPublisherRSS.php?view_id=2&mode=video",
+          "status": "ok",
+          "last_success_at": "2026-12-02T06:49:54.533214+00:00",
+          "documents": 5,
+          "checked_meetings": 9,
+          "matched": 5,
+          "unmatched": 4,
+          "ambiguous": 0,
+          "last_attempt_at": "2026-12-02T06:49:53.997861+00:00",
+          "error_code": null
+        },
+        "budget_2026_introduced": {
+          "url": "https://www.newarknj.gov/DocumentCenter/View/3062/2026-City-of-Newark-Introduced--Legal-Line-Budget-",
+          "status": "error",
+          "last_success_at": null,
+          "documents": 0
+        }
+      },
+      "load": {
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 7
+      },
+      "corpus": {
+        "sources": 19,
+        "chunks": 20
+      },
+      "semantic_index": {
+        "indexed_chunks": 11,
+        "total_chunks": 20,
+        "complete": false,
+        "mode": "manual",
+        "requests": 0
+      },
+      "schedule": {
+        "configured": true,
+        "time": "03:15",
+        "timezone": "America/New_York"
+      }
+    },
+    "model_requests": 0,
+    "embedding_requests": 0
+  },
+  "actual_recording_repeat": {
+    "status": "passed",
+    "recordings": {
+      "status": "ok",
+      "documents": 5,
+      "checked_meetings": 9,
+      "matched": 5,
+      "unmatched": 4,
+      "ambiguous": 0,
+      "checked_at": "2026-12-02T06:51:09.827275+00:00",
+      "error_code": null
+    },
+    "all_core_source_fields_versions_hashes_and_fetch_times_preserved": true,
+    "all_other_civic_tables_rows_and_schema_preserved": true,
+    "chunks_fts_embeddings_vectors_preserved": true,
+    "model_requests": 0,
+    "embedding_requests": 0
+  },
+  "account_and_free_answers": {
+    "verified_at": "2026-12-02T06:54:27.609623+00:00",
+    "https": true,
+    "account_role": "member",
+    "account_layout_survived_restart": true,
+    "free_answers": [
+      {
+        "question": "What is the introduced Newark budget for 2026?",
+        "answer": "Newark\u2019s 2026 introduced budget lists total general appropriations including the reserve of $900,500,264.94 USD; general appropriations excluding the reserve of $880,149,264.94 USD; reserve for uncollected taxes of $20,351,000.00 USD; amount to be raised by municipal budget taxation of $288,267,071.55 USD. These are reviewed introduced-budget figures; adoption and an adopted total are not verified.",
+        "model": null,
+        "insufficient_evidence": false,
+        "sources": 2
+      },
+      {
+        "question": "What is Newark's total approved budget for 2026?",
+        "answer": "The indexed sources do not provide enough verified adoption evidence for this budget claim and fiscal year. I cannot establish an approved or adopted budget amount from this evidence.",
+        "model": null,
+        "insufficient_evidence": true,
+        "sources": 0
+      }
+    ],
+    "paid_ledger_and_control_unchanged": true,
+    "model_calls": 0,
+    "embedding_calls": 0,
+    "cleanup": {
+      "disposable_member_removed": true,
+      "owned_preferences_sessions_removed": true,
+      "actual_charges_and_other_users_retained": true
+    }
+  },
+  "ordinary_restart": {
+    "restarted_at": "2026-12-02T06:53:13.976785+00:00",
+    "source_commit": "7883003a7fc7ce74daf5f345c2019046c92dc1d9",
+    "image": "sha256:351470f0d2b19e79a9b50ead02e875ed1d9078e4e28352f1ef0172ea0bc2cd9f",
+    "ordinary_app_only_restart": true,
+    "all_four_database_rows_and_schema_preserved": true,
+    "saved_dashboard_rows": 1,
+    "original_admin_preserved": true,
+    "charged_usage_and_control_preserved": true,
+    "caddy_env_compose_timers_preserved": true,
+    "model_requests": 0,
+    "embedding_requests": 0
+  },
+  "separate_restore_before": {
+    "phase": "before",
+    "databases": 4,
+    "integrity": "ok",
+    "all_archived_table_rows_and_schema_objects_match": true,
+    "dashboard_preferences_restored": false,
+    "dashboard_layout_rows_restored": 0,
+    "dfp_admin": true,
+    "network": "none",
+    "live_data_replaced": false,
+    "model_or_embedding_calls": 0,
+    "archive_sha256": "3b89e364917dca6bb08e3bf3115bd1a8f30b0380eb7c40b7ad3cf2de59ef9611"
+  },
+  "separate_restore_after": {
+    "phase": "after",
+    "databases": 4,
+    "integrity": "ok",
+    "all_archived_table_rows_and_schema_objects_match": true,
+    "dashboard_preferences_restored": true,
+    "dashboard_layout_rows_restored": 1,
+    "dfp_admin": true,
+    "network": "none",
+    "live_data_replaced": false,
+    "model_or_embedding_calls": 0,
+    "archive_sha256": "b41be841989226461c7b769bcdd92a1b78598a29d101d53ca54e461fcc3dacb3"
+  },
+  "actual_browser": {
+    "verified_at": "2026-12-02T06:58:49.034Z",
+    "site": "https://civic.lwdgyasteri.com",
+    "meeting_profile": "newark-meeting-302235",
+    "video": [
+      {
+        "currentTime": 33.614041,
+        "duration": 12303.593892,
+        "paused": true,
+        "readyState": 4
+      }
+    ],
+    "player_unloaded": true,
+    "enter_submitted_free_next_meeting_question": true,
+    "answer_retained_date_time_location": true,
+    "show_more_revealed_three_sources": true,
+    "source_link_opened_exact_current_citation": true,
+    "mobile": {
+      "width": 390,
+      "page_width": 390,
+      "input_font_px": 16
+    },
+    "live_saved_layout_seen_in_second_browser_session": true,
+    "weather_first_wide_economy_hidden": true,
+    "settings_lists_hidden_economy": true,
+    "preview_cancelled_without_saving": true,
+    "disposable_browser_session_logged_out": true,
+    "anonymous_default_order": [
+      "snapshot",
+      "council",
+      "meeting",
+      "budget",
+      "census",
+      "economy",
+      "weather"
+    ],
+    "screenshots": [
+      "civic-widgets-live-overview.jpg",
+      "civic-widgets-live-video.jpg",
+      "civic-widgets-live-chat.jpg",
+      "civic-widgets-live-layout.jpg",
+      "civic-widgets-live-phone.jpg"
+    ]
+  },
+  "feed_status_at_final_read": {
+    "treasury": {
+      "status": "ok",
+      "available": true,
+      "as_of": "2026-11-30",
+      "fetched_at": "2026-12-02T07:00:18.294987+00:00",
+      "last_attempt_at": "2026-12-02T07:00:18.294987+00:00",
+      "message": "The latest available reading was saved at the last successful check.",
+      "check_interval": "Every hour"
+    },
+    "world_debt": {
+      "status": "ok",
+      "available": true,
+      "as_of": "2025",
+      "fetched_at": "2026-12-01T04:48:03.391221+00:00",
+      "last_attempt_at": "2026-12-01T04:48:03.391221+00:00",
+      "message": "The latest available reading was saved at the last successful check.",
+      "check_interval": "Every week"
+    },
+    "census": {
+      "status": "ok",
+      "available": true,
+      "as_of": "2025",
+      "fetched_at": "2026-12-02T04:50:40.455343+00:00",
+      "last_attempt_at": "2026-12-02T04:50:40.455343+00:00",
+      "message": "The latest available reading was saved at the last successful check.",
+      "check_interval": "Every day"
+    },
+    "weather": {
+      "status": "stale",
+      "available": true,
+      "as_of": "2026-12-02T06:15:00+00:00",
+      "fetched_at": "2026-12-02T06:15:17.750426+00:00",
+      "last_attempt_at": "2026-12-02T06:50:17.833422+00:00",
+      "message": "The source could not be checked. Saved data was kept.",
+      "check_interval": "Every 15 minutes"
+    },
+    "council": {
+      "status": "ok",
+      "available": true,
+      "as_of": "2026-12-02",
+      "fetched_at": "2026-12-02T07:00:18.294987+00:00",
+      "last_attempt_at": "2026-12-02T07:00:18.294987+00:00",
+      "message": "The latest available reading was saved at the last successful check.",
+      "check_interval": "Every hour"
+    }
+  },
+  "semantic_coverage_at_check": {
+    "indexed_chunks": 11,
+    "total_chunks": 20,
+    "complete": false
+  },
+  "ci_at_record_time": {
+    "functional_source_linux": "passed",
+    "local_full_checks": 869,
+    "latest_documentation_linux": "passed",
+    "first_run": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46824472709",
+    "first_windows": "cancelled after stalling; complete log was unavailable",
+    "retry_run": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46827198169",
+    "retry_windows": "cancelled after 20 minutes; complete log unavailable; no successful result claimed",
+    "pr_remains_draft": true,
+    "windows_investigation": "Both Windows jobs were cancelled after 1200 seconds, with log downloads returning 404 BlobNotFound and no assertion output. No concrete Windows-only cause was identified; Linux and the live deployment checks passed."
+  },
+  "model_calls_for_this_extension": 0,
+  "embedding_calls_for_this_extension": 0,
+  "limits": [
+    "Selected council records only, not complete agendas/minutes or verified votes.",
+    "Video discovery does not transcribe or embed recordings.",
+    "Budget fetch failed; prior reviewed introduced-budget figures remain, without adoption evidence.",
+    "Weather source check failed; its dated model reading is visibly stale.",
+    "Eleven of twenty current chunks have compatible embeddings; new source versions require a separate explicit indexing operation.",
+    "Windows CI has no completed successful result for this extension.",
+    "AI-operated technical checks do not supply learner explanations, Juan's contribution/cross-review, grading, merge approval or a new Canvas submission."
+  ]
+}

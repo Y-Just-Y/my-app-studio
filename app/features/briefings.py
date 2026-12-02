@@ -77,6 +77,7 @@ def _ai_enabled(request):
 
 
 def _list(request, user, *, form=None, error=None, status=200):
+    meeting_choices = civic_briefings.meetings(request.app.state.civic_database)
     values = {
         "meeting_id": "",
         "mode": "source",
@@ -90,12 +91,19 @@ def _list(request, user, *, form=None, error=None, status=200):
             if key in {"meeting_id", "mode", "reviewer_username"}
         }
     )
+    selected = request.query_params.getlist("meeting")
+    if (
+        form is None
+        and len(selected) == 1
+        and any(row["source_id"] == selected[0] for row in meeting_choices)
+    ):
+        values["meeting_id"] = selected[0]
     return render(
         request,
         "briefing_list.html",
         {
             "user": user,
-            "meetings": civic_briefings.meetings(request.app.state.civic_database),
+            "meetings": meeting_choices,
             "drafts": (
                 civic_briefings.drafts(_path(request), user["id"]) if user else []
             ),

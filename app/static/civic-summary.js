@@ -96,25 +96,35 @@
     const model = typeof result.model === "string" ? result.model.slice(0, 100) : "Not supplied";
     text(region, "p", `AI-generated preview · ${model} · Checked ${when(result.checked_at)}. Not saved, shared or published.`, "meeting-summary-provenance");
     if (sources.length) {
-      const detail = document.createElement("details");
+      const detail = document.createElement("section");
       detail.className = "meeting-summary-sources";
-      text(detail, "summary", `Cited saved passages (${sources.length})`);
+      text(detail, "h5", "Primary supporting source");
       const list = document.createElement("ol");
-      sources.forEach((source) => {
+      const more = document.createElement("details");
+      const moreList = document.createElement("ol");
+      moreList.start = 2;
+      text(more, "summary", `Show ${sources.length - 1} more sources`);
+      sources.forEach((source, index) => {
         const item = document.createElement("li");
         const address = safeLink(source.url);
+        const reader = address && typeof window.civicSourcePage === "function"
+          ? window.civicSourcePage(source) : null;
         const title = typeof source.title === "string" ? source.title.slice(0, 500) : "Saved public record";
         const heading = text(item, address ? "a" : "strong", title);
         if (address) {
-          heading.href = address;
+          heading.href = reader || address;
           heading.target = "_blank";
           heading.rel = "noopener noreferrer";
         }
         if (typeof source.text === "string") text(item, "p", source.text.slice(0, 8000), "meeting-summary-excerpt");
         text(item, "p", `Passage ${String(source.chunk_id).slice(0, 160)} · Source version ${Number.isSafeInteger(source.version) ? source.version : "not supplied"} · Fetched ${when(source.fetched_at)} · Publisher update ${when(source.source_updated_at)}.`, "meeting-summary-source-meta");
-        list.append(item);
+        (index === 0 ? list : moreList).append(item);
       });
       detail.append(list);
+      if (sources.length > 1) {
+        more.append(moreList);
+        detail.append(more);
+      }
       region.append(detail);
     }
     const proceed = text(region, "a", "Use this meeting in Create briefing", "meeting-summary-proceed");

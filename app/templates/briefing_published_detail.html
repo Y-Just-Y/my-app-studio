@@ -33,6 +33,7 @@
       <details class="briefings-source" {% if loop.first %}open{% endif %}>
         <summary><span class="briefings-source-title">{{ source.title }}</span><code class="briefings-source-id">{{ source.chunk_id }}</code></summary>
         <div class="briefings-source-content">
+          {% set reader_url = source_page_url(source) %}{% if reader_url %}<a class="briefings-record-link" href="{{ reader_url }}">Read the source brief</a> · {% endif %}
           {% if source.url and source.url.startswith('https://') %}<a class="briefings-record-link" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open official record<span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
           <p class="briefings-passage">{{ source.text|e }}</p>
           <dl class="briefings-facts briefings-source-facts">

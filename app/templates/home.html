@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}"><link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}">{% endblock %}
 {% block content %}
 <div class="civic-home">
   <div class="edition"><span>NEWARK, NEW JERSEY</span><span>Independent student project</span><strong>PUBLIC SOURCES · DATED READINGS</strong></div>
@@ -11,7 +11,7 @@
   <section id="sources" class="source-section" aria-labelledby="sources-title">
     <div><p class="eyebrow">Our editorial promise</p><h2 id="sources-title">Trust should<br>be traceable.</h2><p>{{ brand.promise }}</p><span class="independent">Not an official city service.</span></div>
     <div class="principles">
-      <div><span>01</span><p><strong>Show the source.</strong> Council records, financial figures, city estimates and weather link to their publishers.</p></div>
+      <div><span>01</span><p><strong>Show the source.</strong> Council records, financial figures, city estimates and weather have readable source pages with their original publisher links.</p></div>
       <div><span>02</span><p><strong>Show the date.</strong> A reference period describes the data. A check date describes when we fetched it. Each source publishes on its own schedule.</p></div>
       <div><span>03</span><p><strong>Show the limits.</strong> A listing does not establish a vote. An introduced budget does not establish adoption. Annual estimates and forecasts keep their labels; failed checks keep a visible warning.</p></div>
     </div>
@@ -22,4 +22,5 @@
   </section>
 </div>
 <script src="{{ asset_url('civic-live.js') }}" defer></script>
+<script src="{{ asset_url('dashboard-layout.js') }}" defer></script>
 {% endblock %}

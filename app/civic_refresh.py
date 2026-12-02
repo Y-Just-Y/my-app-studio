@@ -11,11 +11,12 @@ import sqlite3
 import tempfile
 from zoneinfo import ZoneInfo
 
-from app import civic_store, civic_vectors
+from app import civic_meeting_archive, civic_store, civic_vectors
 from app.private_files import private_directory, private_file
 
 SOURCE_URLS = {
     "council": "https://webapi.legistar.com/v1/newark",
+    "recordings": civic_meeting_archive.FEED_URL,
     "budget_2026_introduced": (
         "https://www.newarknj.gov/DocumentCenter/View/3062/"
         "2026-City-of-Newark-Introduced--Legal-Line-Budget-"
@@ -89,7 +90,7 @@ def _now():
 
 
 def _blank(status):
-    return {
+    result = {
         "schema_version": 1,
         "status": status,
         "message": MESSAGES[status],
@@ -120,6 +121,15 @@ def _blank(status):
             "timezone": "America/New_York",
         },
     }
+    result["sources"]["recordings"].update(
+        checked_meetings=0,
+        matched=0,
+        unmatched=0,
+        ambiguous=0,
+        last_attempt_at=None,
+        error_code=None,
+    )
+    return result
 
 
 def _number(value):
@@ -164,6 +174,17 @@ def _public_report(raw):
             source.get("last_success_at")
         )
         result["sources"][key]["documents"] = _number(source.get("documents"))
+        if key == "recordings":
+            for field in ("checked_meetings", "matched", "unmatched", "ambiguous"):
+                result["sources"][key][field] = _number(source.get(field))
+            result["sources"][key]["last_attempt_at"] = _timestamp(
+                source.get("last_attempt_at")
+            )
+            result["sources"][key]["error_code"] = (
+                source.get("error_code")
+                if source.get("error_code") in {"unavailable", "invalid_response"}
+                else None
+            )
     for group in ("load", "corpus"):
         values = raw.get(group, {})
         if isinstance(values, dict):
@@ -240,6 +261,25 @@ def _fetch_sources(as_of, limit, meeting_client, budget_client, report):
     return collected
 
 
+def _refresh_recording_status(database, as_of, report):
+    """Keep optional recording checks separate from the indexed-source load count."""
+    archive = civic_meeting_archive.refresh_recordings(database, as_of)
+    recording_status = report["sources"]["recordings"]
+    for field in (
+        "status",
+        "checked_meetings",
+        "matched",
+        "unmatched",
+        "ambiguous",
+        "error_code",
+    ):
+        recording_status[field] = archive[field]
+    if archive["status"] == "ok":
+        recording_status["documents"] = archive["documents"]
+    if archive["status"] != "not_run":
+        recording_status["last_attempt_at"] = archive["checked_at"]
+
+
 def _run_locked(database, as_of, limit, meeting_client, budget_client):
     previous = refresh_status(database)
     report = _blank("ok")
@@ -252,6 +292,7 @@ def _run_locked(database, as_of, limit, meeting_client, budget_client):
     try:
         if documents:
             report["load"] = civic_store.upsert_documents(database, documents)
+        _refresh_recording_status(database, as_of, report)
         completed = _now()
         for source in report["sources"].values():
             if source["status"] == "ok":
@@ -291,7 +332,12 @@ def _run_locked(database, as_of, limit, meeting_client, budget_client):
 
 
 def run_refresh(
-    database, as_of=None, *, limit=5, meeting_client=None, budget_client=None
+    database,
+    as_of=None,
+    *,
+    limit=5,
+    meeting_client=None,
+    budget_client=None,
 ):
     """Refresh fixed sources once; changed scans and embeddings need separate review."""
     as_of = as_of or datetime.now(ZoneInfo("America/New_York")).date()

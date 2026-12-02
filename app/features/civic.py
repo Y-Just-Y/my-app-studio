@@ -27,6 +27,7 @@ from app import (
     civic_budget_policy,
     civic_documents,
     civic_etl,
+    civic_free_answers,
     civic_limits,
     civic_live,
     civic_refresh,
@@ -202,21 +203,7 @@ def _answer(request, question, user=None):
     """Explicit paid requests are authenticated, nonce-bound and quota-scoped."""
     database = request.app.state.civic_database
     if question.mode == "search":
-        chunks = civic_store.search(database, question.question, limit=5)
-        return {
-            "mode": "source_search",
-            "retrieval": "keyword",
-            "answer": (
-                "These are matching passages from the saved official records. "
-                "This is source search, not an AI-generated answer."
-                if chunks
-                else "I could not find supporting information in the imported records. "
-                "This small snapshot does not contain all Newark information."
-            ),
-            "sources": chunks,
-            "insufficient_evidence": not bool(chunks),
-            "model": None,
-        }
+        return civic_free_answers.answer(database, question.question)
     user = user or security.require_user(request)
     if question.request_token is None:
         raise HTTPException(422, "Refresh the form before requesting AI assistance.")

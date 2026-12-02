@@ -51,7 +51,13 @@ def test_budget_card_appears_only_after_a_reviewed_source_is_loaded(settings):
         assert "$880,149,264.94" in response.text
         assert "$20,351,000.00" in response.text
         assert "$288,267,071.55" in response.text
-        assert civic_documents.PDF_URL + "#page=1" in response.text
+        reader_path = (
+            "/sources/records/" + civic_documents.SUMMARY_SOURCE_ID + "?version=1"
+        )
+        assert reader_path in response.text
+        reader = browser.get(reader_path)
+        assert reader.status_code == 200
+        assert civic_documents.PDF_URL + "#page=1" in reader.text
         assert "Adoption not verified" in response.text
         assert 'data-source="census"' in response.text
         assert "Newark · Jersey City · Paterson" in response.text

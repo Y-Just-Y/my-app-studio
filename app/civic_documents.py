@@ -253,6 +253,8 @@ def budget_snapshot(database):
         return {"available": False}
     return {
         "available": True,
+        "source_id": source["source_id"],
+        "version": source["version"],
         "year": 2026,
         "status": "introduced",
         "adoption_verified": False,

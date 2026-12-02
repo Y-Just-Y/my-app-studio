@@ -11,6 +11,10 @@
   <link rel="icon" type="image/svg+xml" href="{{ asset_url('logo.svg') }}">
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="{{ asset_url('site.css') }}">
+  {% if request.url.path != '/ask' %}
+  <link rel="stylesheet" href="{{ asset_url('civic-chat.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('civic-widget.css') }}">
+  {% endif %}
   {% block extra_head %}{% endblock %}
   {% if request.app.state.live_reload %}<script src="{{ asset_url('live.js') }}" defer></script>{% endif %}
 </head>
@@ -26,6 +30,7 @@
       <a href="/#sources">Our approach</a>
       {% if features.accounts %}
         <a href="/dashboard">Member space</a>
+        {% if current_user %}<a href="/settings/dashboard">Dashboard settings</a>{% endif %}
         {% if not current_user %}<a href="/login">Log in</a>{% endif %}
       {% else %}<a href="/#next">Member space · soon</a>{% endif %}
       {% if features.roles and current_user and current_user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
@@ -33,5 +38,11 @@
   </header>
   <main id="main" class="wrap" tabindex="-1">{% block content %}{% endblock %}</main>
   <footer class="site-footer wrap"><span>{{ brand.name }}</span><span>Independent student project · Newark, NJ</span></footer>
+  {% if request.url.path != '/ask' %}
+  {% include 'civic_widget.html' %}
+  <script src="{{ asset_url('civic-sources.js') }}" defer></script>
+  <script src="{{ asset_url('civic.js') }}" defer></script>
+  <script src="{{ asset_url('civic-widget.js') }}" defer></script>
+  {% endif %}
 </body>
 </html>

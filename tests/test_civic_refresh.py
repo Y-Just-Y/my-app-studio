@@ -170,7 +170,11 @@ def test_invalid_batch_does_not_publish_partial_data_or_success_dates(
     assert result["status"] == "error"
     assert result["last_success_at"] == previous["last_success_at"]
     assert _rows(path) == saved
-    assert all(source["status"] == "error" for source in result["sources"].values())
+    assert all(
+        result["sources"][key]["status"] == "error"
+        for key in ("council", "budget_2026_introduced")
+    )
+    assert result["sources"]["recordings"]["status"] == "not_run"
 
 
 def test_admin_and_scheduled_import_share_the_same_lock(tmp_path, sources):

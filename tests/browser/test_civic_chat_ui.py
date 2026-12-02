@@ -10,7 +10,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 import pytest
 from playwright.sync_api import expect
 
-from app import assets, branding
+from app import assets, branding, civic_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "https://civic-ui.test"
@@ -58,13 +58,15 @@ def _answer(mode="source_search", usage=None):
     }
 
 
-def _html(signed_in, allowance):
+def _html(signed_in, allowance, path="/ask"):
     """Render the real template with explicitly synthetic public context."""
     environment = Environment(
         loader=FileSystemLoader(ROOT / "app" / "templates"),
         autoescape=select_autoescape(["html"]),
     )
     environment.globals["asset_url"] = assets.asset_url
+    environment.globals["source_page_url"] = civic_sources.source_page_url
+    environment.globals["civic_widget_allowance"] = lambda _request, _user: allowance
     state = SimpleNamespace(
         brand=branding.load_brand,
         feature_flags=lambda: {"accounts": True, "roles": True},
@@ -109,15 +111,26 @@ def _html(signed_in, allowance):
             )
         },
     }
-    return environment.get_template("civic_chat.html").render(
-        request=SimpleNamespace(app=SimpleNamespace(state=state)),
+    template = (
+        environment.get_template("civic_chat.html")
+        if path == "/ask"
+        else environment.from_string(
+            '{% extends "base.html" %}{% block content %}'
+            '<h1>Controlled Civic fixture</h1><a href="#fixture-end">Page link</a>'
+            '<p id="fixture-end">Synthetic page content.</p>{% endblock %}'
+        )
+    )
+    return template.render(
+        request=SimpleNamespace(
+            app=SimpleNamespace(state=state), url=SimpleNamespace(path=path)
+        ),
         civic=civic,
         live=live,
         ai_access=allowance,
     )
 
 
-def _mount(page, *, signed_in=True, allowance=None):
+def _mount(page, *, signed_in=True, allowance=None, path="/ask"):
     """Only the actual DOM/assets run; every HTTP response is an isolated fixture."""
     allowance = allowance or _allowance()
     network = SimpleNamespace(
@@ -130,15 +143,24 @@ def _mount(page, *, signed_in=True, allowance=None):
         errors=[],
         csp=[],
     )
-    markup = _html(signed_in, allowance)
-    static_files = {"site.css", "civic-chat.css", "civic.js", "logo.svg"}
+    markup = _html(signed_in, allowance, path)
+    static_files = {
+        "site.css",
+        "civic-chat.css",
+        "civic-chat-page.css",
+        "civic-widget.css",
+        "civic-widget.js",
+        "civic-sources.js",
+        "civic.js",
+        "logo.svg",
+    }
 
     def route_request(route):
         parsed = urlsplit(route.request.url)
         if not route.request.url.startswith(ORIGIN + "/"):
             network.external.append(route.request.url)
             route.abort()
-        elif parsed.path == "/ask":
+        elif parsed.path == path:
             route.fulfill(
                 content_type="text/html",
                 body=markup,
@@ -183,8 +205,9 @@ def _mount(page, *, signed_in=True, allowance=None):
         ),
     )
     page.route("**/*", route_request)
-    page.goto(ORIGIN + "/ask")
-    expect(page.get_by_role("heading", name="Ask Newark.", exact=True)).to_be_visible()
+    page.goto(ORIGIN + path)
+    heading = "Ask Newark." if path == "/ask" else "Controlled Civic fixture"
+    expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
     return network
 
 
@@ -205,6 +228,8 @@ def test_anonymous_source_search_has_dated_inert_evidence(page):
         signed_in=False,
         allowance=_allowance("login_required", requests=None, tokens=None),
     )
+    expect(page.locator("[data-civic-widget]")).to_have_count(0)
+    expect(page.locator("[data-civic-chat]")).to_have_count(1)
     expect(page.locator("#answer-mode")).to_have_value("search")
     expect(page.locator('#answer-mode option[value="ai"]')).to_be_disabled()
     expect(page.get_by_role("link", name="Log in for AI answers")).to_be_visible()
@@ -237,7 +262,9 @@ def test_anonymous_source_search_has_dated_inert_evidence(page):
     )
     network.handler = lambda route, _payload: _finish(route, result)
     page.get_by_role("button", name="Ask the records", exact=True).click()
-    expect(page.locator(".message-mode")).to_contain_text("no AI-generated answer")
+    expect(page.locator(".message-mode")).to_have_text(
+        "From saved records · no AI call"
+    )
     assert len(network.posts) == 1
     assert network.posts[0]["mode"] == "search"
     assert "request_token" not in network.posts[0]
@@ -259,6 +286,10 @@ def test_anonymous_source_search_has_dated_inert_evidence(page):
     expect(page.locator("[data-source-period]").nth(2)).to_have_text(
         "Source period: Source year 2025"
     )
+    expect(page.locator(".citation-list > li").first).to_be_visible()
+    expect(page.locator(".citation-list > li").nth(1)).to_be_hidden()
+    page.get_by_text("Show 2 more sources", exact=True).click()
+    expect(page.locator(".citation-list > li").nth(1)).to_be_visible()
     assert page.locator(".chat-transcript img, .chat-transcript script").count() == 0
     assert page.locator('.chat-transcript a[href^="javascript:"]').count() == 0
     assert page.evaluate("window.uiInjected === undefined")
@@ -375,7 +406,7 @@ def test_lost_ai_response_reuses_nonce_then_quota_keeps_free_search(page):
     mode.select_option("search")
     network.handler = lambda route, _payload: _finish(route, _answer(usage=exhausted))
     page.get_by_role("button", name="Ask the records", exact=True).click()
-    expect(page.locator(".message-mode")).to_contain_text("Source search")
+    expect(page.locator(".message-mode")).to_contain_text("From saved records")
     assert network.posts[3]["mode"] == "search"
     assert "request_token" not in network.posts[3]
     network.allowance = _allowance(requests=1, tokens=1000)

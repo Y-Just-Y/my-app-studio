@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Dashboard settings · {{ brand.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}">{% endblock %}
+{% block content %}
+<section class="dashboard-settings">
+  <a class="layout-link" href="/">Back to your dashboard</a>
+  <p class="eyebrow">Your Civic account</p><h1>Make room for what matters.</h1>
+  <p>Choose the order, visibility and width of your dashboard sections. These choices belong to your account and are available when you sign in on another device.</p>
+  <p class="layout-help">Use positions 1–7 once each. Standard sections share a row on larger screens; wide sections fill the row. On a phone, every visible section uses the full width. Hidden sections stay in this list so you can show them again.</p>
+  {% if error %}<p class="layout-notice layout-error" role="alert">{{ error }}</p>{% endif %}
+  {% if layout.get('notice') %}<p class="layout-notice" role="status">{{ layout.notice }}</p>{% endif %}
+  {% if saved %}<p class="layout-notice" role="status">Your dashboard layout was saved.</p>{% endif %}
+  {% if conflict %}<p class="layout-help">Your choices are preserved below. <a href="/settings/dashboard">Reload the saved layout</a> before making another change.</p>{% endif %}
+  <form method="post" action="/settings/dashboard" class="layout-settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ form_values.get('revision', layout.revision) }}">
+    <ol class="layout-settings-list">
+      {% for widget in widgets %}
+      {% set key = widget.key %}{% set width = form_values.get('width_' + key, widget.width) %}
+      <li class="layout-settings-row">
+        <h2>{{ widget.label }}</h2>
+        <div class="layout-setting-fields">
+          <label for="position-{{ key }}">Position<input id="position-{{ key }}" name="position_{{ key }}" type="number" min="1" max="7" step="1" required value="{{ form_values.get('position_' + key, loop.index) }}" aria-label="Position for {{ widget.label }}"></label>
+          <label for="width-{{ key }}">Width<select id="width-{{ key }}" name="width_{{ key }}" aria-label="Width for {{ widget.label }}">{% if width not in ['standard', 'wide'] %}<option value="{{ width }}" selected>Choose a valid width</option>{% endif %}<option value="standard" {% if width == 'standard' %}selected{% endif %}>Standard</option><option value="wide" {% if width == 'wide' %}selected{% endif %}>Wide</option></select></label>
+          <label class="layout-visible" for="visible-{{ key }}"><input id="visible-{{ key }}" name="visible_{{ key }}" type="checkbox" value="yes" {% if form_values.get('visible_' + key) == 'yes' %}checked{% endif %}><span>Show {{ widget.label }}</span></label>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="layout-settings-actions"><button class="button" type="submit" name="action" value="save" {% if conflict %}disabled{% endif %}>Save layout</button><button class="layout-reset" type="submit" name="action" value="reset" formnovalidate {% if conflict %}disabled{% endif %}>Reset to defaults</button></div>
+  </form>
+</section>
+{% endblock %}

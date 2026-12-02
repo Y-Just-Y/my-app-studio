@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the fixed official council/budget sources once, without model calls."""
+"""Refresh selected council/budget records and recording links without model calls."""
 
 import argparse
 from datetime import date

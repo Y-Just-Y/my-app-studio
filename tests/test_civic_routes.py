@@ -134,7 +134,7 @@ def test_civic_page_escapes_source_titles_and_explains_ai_status(civic_client):
     response = civic_client.get("/ask")
     assert response.status_code == 200
     assert "Sign in to use AI answers" in response.text
-    assert "Source search is free" in response.text
+    assert "Saved-record answers are free" in response.text
     assert "&lt;script&gt;" in response.text
     assert '<script>alert("untrusted civic text")</script>' not in response.text
     assert f'src="{assets.asset_url("civic.js")}"' in response.text
@@ -155,7 +155,7 @@ def test_keyword_http_returns_saved_source_evidence(civic_client):
 
 
 def test_search_chat_is_honest_about_missing_evidence(civic_client):
-    """A city name cannot supply an administrator password or a weather forecast."""
+    """Private credentials stay unavailable while saved meeting facts can be read."""
     response = _question(civic_client, "What is my Newark administrator password?")
     assert response.status_code == 200
     result = response.json()
@@ -167,7 +167,8 @@ def test_search_chat_is_honest_about_missing_evidence(civic_client):
     response = _question(civic_client, "Where was the council meeting?")
     assert response.status_code == 200
     assert response.json()["sources"]
-    assert "not an AI-generated answer" in response.json()["answer"]
+    assert response.json()["model"] is None
+    assert "Council Chamber" in response.json()["answer"]
 
 
 def test_chat_rejects_missing_or_wrong_csrf_before_spending(civic_client):

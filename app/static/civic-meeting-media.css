@@ -1,0 +1,16 @@
+.meeting-media { font-size: 1rem; overflow-wrap: anywhere; }
+.meeting-media h3 { margin-top: 24px; font-size: 1.15rem; line-height: 1.4; }
+.meeting-media-documents { padding-left: 22px; }
+.meeting-media-documents a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.meeting-media-facts { margin-block: 20px; }
+.meeting-media-facts dt { margin-top: 12px; font-size: .875rem; font-weight: 700; }
+.meeting-media-facts dd { margin: 4px 0; }
+.meeting-player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 20px; }
+.meeting-player-actions button { min-height: 44px; font: inherit; cursor: pointer; }
+.meeting-player-actions button:disabled { cursor: default; }
+.meeting-media [hidden] { display: none; }
+.meeting-player-host iframe { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border: 1px solid var(--line); background: var(--ink); }
+.meeting-media-note, .meeting-player-status { font-size: .875rem; color: var(--muted); }
+.meeting-recording-missing { font-weight: 700; }
+.meeting-media a:focus-visible, .meeting-media button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 600px) { .meeting-player-actions { align-items: stretch; flex-direction: column; } .meeting-player-actions button { width: 100%; } }

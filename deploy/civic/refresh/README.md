@@ -2,10 +2,23 @@
 
 This is an application background job on the existing Civic host. It is not a
 Codex chat automation. It checks only the fixed Newark council feed (five recent
-meetings and selected agenda items) and the selected 2026 introduced-budget URL.
+meetings and selected agenda items), selected 2026 introduced-budget URL, and the
+fixed official Granicus Videos feed for recording associations.
 It does not crawl arbitrary links, index accounts, run OCR, answer questions or
 make embedding/model requests. Source search is refreshed; semantic indexing
 may lag until an operator explicitly reviews API usage and indexes changed text.
+
+Recording discovery reads a bounded keyless
+[official feed](https://newark.granicus.com/ViewPublisherRSS.php?view_id=2&mode=video)
+and revisits recent saved Municipal Council meetings. Exact body/date/time
+matching is required; conflicting links stay unassociated. Delayed recordings
+can appear after the next successful nightly check. Missing matches are distinct
+from failed checks; transport/parser failures retain validated links with their
+original check date. Per-source sanitized receipts record attempts and matches.
+An ordinary API reimport preserves those derived fields only for unchanged
+indexed facts; a logical source change clears them for revalidation. Presentation
+links do not change RAG chunks or trigger embeddings. See the
+[complete guide](../../../docs/civic-widgets-and-sources.md) for limits and checks.
 
 The job uses the running app's immutable image ID, the existing public runtime
 location and no published ports. It receives no private `.env` or OpenAI key.

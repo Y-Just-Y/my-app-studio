@@ -7,6 +7,7 @@ source-cited OpenAI answers.
 
 ## Current project
 
+- [Personal dashboard, compact chatbot and meeting profiles](docs/civic-widgets-and-sources.md) · [hosted checks and current limits](docs/checks/civic-widgets-hosted-2026-12-02.json) · [live feature documentation](https://civic.lwdgyasteri.com/research#research-current-features)
 - [Checked-release workflow and setup](docs/checked-release.md) · [published briefings](https://civic.lwdgyasteri.com/briefings/published)
 - [Guarded AI assistant and meeting-summary guide](docs/civic-assistant.md) · [primary-sourced safety research](docs/research/civic-ai-safety.md)
 - [Civic dashboard and Newark clock](https://civic.lwdgyasteri.com/#civic-clock) · [public-data sources, timing and limits](docs/civic-live-data.md)
@@ -95,13 +96,14 @@ From this checkout, after the original `python3 studio.py setup`:
    vectors ineligible until this step is repeated.
 4. Run `python3 studio.py run` and open
    [Ask Newark](http://127.0.0.1:8000/ask). Choose **AI answer** for generation,
-   or use **Source search** to inspect exact matching passages without a model
+   or use **Answer from saved records · free** for saved facts and excerpts without a model
    call. Try: “What time and where was the November 5, 2026 council meeting
    scheduled?” Open its source citation and compare the fields yourself.
 
 Questions use keyword BM25 and existing vector cosine rankings, combined by
 reciprocal rank fusion (`1/(60+rank)`), before sending a bounded context to
-`gpt-5-mini`. Source search is a separate, clearly labeled lexical baseline.
+`gpt-5-mini`. Free saved-record answers use bounded fact templates and labeled
+keyword excerpts; the older lexical experiment below remains historical.
 The answer must cite retrieved chunk IDs or report insufficient evidence. A
 source change during an answer returns a conflict instead of citing stale text.
 

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "source_id": "newark-meeting-302235",
+      "meeting_date": "2026-11-24",
+      "meeting_time": "6:30PM",
+      "official_url": "https://newark.granicus.com/MediaPlayer.php?view_id=2&clip_id=813&meta_id=722902",
+      "checked_at": "2026-12-02",
+      "provenance": "Official archive URL supplied by Derrick with a matching playback screenshot. The release operator independently verified normal HTTPS 200 and the official HTML title's meeting date and scheduled time on 2026-12-02 UTC. On-site embedding was a separate check."
+    }
+  ]
+}

@@ -211,7 +211,7 @@ def test_summary_is_one_explicit_preview_with_inert_citations_and_manual_handoff
     expect(region).to_contain_text("Source version 1")
     expect(region).to_contain_text("America/New_York")
     expect(region.locator('a[href^="javascript:"]')).to_have_count(0)
-    expect(region.locator('a[href^="https:"]')).to_have_count(1)
+    expect(region.locator('a[href^="/sources/records/"]')).to_have_count(1)
     expect(button).to_have_text("Summary shown")
     assert button.is_disabled()
     assert page.locator("[data-meeting-summary]").nth(1).is_enabled()

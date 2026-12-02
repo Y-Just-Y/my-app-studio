@@ -121,10 +121,14 @@
       if (!incoming || incoming.querySelector("script, iframe, object, embed")) throw new Error("Reading update could not be checked");
       calibrate(incoming.dataset.serverNow);
       const focusInside = document.activeElement && dashboard.contains(document.activeElement);
-      if (incoming.dataset.revision !== dashboard.dataset.revision && !focusInside) {
+      const ownerChanged = incoming.dataset.layoutOwner !== dashboard.dataset.layoutOwner;
+      const editing = dashboard.dataset.layoutEditing === "true";
+      if (incoming.dataset.revision !== dashboard.dataset.revision
+          && (ownerChanged || (!focusInside && !editing))) {
         dashboard.replaceWith(incoming);
         dashboard = incoming;
         bindClock();
+        document.dispatchEvent(new CustomEvent("civic:dashboard-updated"));
       }
       refreshMessage("The page checks for refreshed readings every minute while open. Source publication schedules vary.", false);
     } catch (_error) {

@@ -19,12 +19,13 @@
       <a class="button" href="/ask">Try Ask Newark <span aria-hidden="true">↗</span></a>
     </div>
     <div class="snapshot-records">
-      <article><span class="badge">Live collection status</span><h3>Evidence with a date and a source.</h3><p>Last successful source fetch: {{ civic.last_fetched_at or 'No import recorded yet' }}.</p><p>{{ civic.vectors.indexed_chunks }} current vector embeddings{% if civic.vectors.dimensions %}, {{ civic.vectors.dimensions }} dimensions{% endif %}. {{ 'AI answers are configured.' if civic.provider.enabled else 'Source search is available; AI answers need configuration.' }}</p></article>
+      <article><span class="badge">Live collection status</span><h3>Evidence with a date and a source.</h3><p>Last successful source fetch: {{ civic.last_fetched_at or 'No import recorded yet' }}.</p><p>{{ civic.vectors.indexed_chunks }} current vector embeddings{% if civic.vectors.dimensions %}, {{ civic.vectors.dimensions }} dimensions{% endif %}. {{ 'AI answers are configured.' if civic.provider.enabled else 'Saved-record answers are available; AI answers need configuration.' }}</p></article>
       <article><h3>Keep the research and the app together.</h3><p><a href="https://y-just-y.github.io/is373_ci_cd/#heading-11" target="_blank" rel="noopener noreferrer">Open the combined individual record</a> for the portfolio, original Plan and source/comparison/decision index.</p></article>
     </div>
   </section>
 
   <nav class="research-nav" aria-label="Research sections">
+    <a href="#research-current-features">Latest features &amp; guide</a>
     <a href="#research-etl">ETL &amp; sources</a>
     <a href="#research-chunking">Chunking</a>
     <a href="#research-retrieval">Search &amp; storage</a>
@@ -32,6 +33,18 @@
     <a href="#research-results">Executed checks</a>
     <a href="#research-limits">Limits &amp; next work</a>
   </nav>
+
+  <section id="research-current-features" class="research-section" aria-labelledby="research-current-features-title">
+    <div class="section-heading"><h2 id="research-current-features-title">December 2 / A more useful Civic desk.</h2><span class="section-note">Current interface and operations guide</span></div>
+    <div class="record-grid">
+      <article class="record-card"><span class="badge">Ask &amp; inspect</span><h3>Answers, with the evidence close.</h3><p>The corner chatbot and full chat use the same controls. Enter sends; Shift+Enter starts a new line. Free answers use bounded saved facts or clearly labeled quoted excerpts, with no model request. Optional paid AI keeps its sign-in, replay and token protections.</p><p>One primary citation appears first; Show more reveals additional sources. Source titles open readable pages with their saved version, dates, exact passages and an original publisher link. Missing old versions remain visible citation gaps.</p></article>
+      <article class="record-card"><span class="badge">Your dashboard</span><h3>Choose what comes first.</h3><p>Signed-in accounts can move sections up or down, choose Standard or Wide, and hide sections. Dashboard settings can show them again or restore defaults. Each account's choices persist on the server; visitors see the default layout.</p><p>Conversations clear when leaving a page. Layouts and conversations are not stored in browser localStorage or sessionStorage.</p></article>
+      <article class="record-card"><span class="badge">Meeting profiles</span><h3>The schedule, files and recording together.</h3><p>Profiles retain meeting time/location, selected agenda file numbers, titles and reported statuses, available agenda/minutes links, and an optional click-to-load official player. A profile can preselect a meeting for a briefing without creating a draft or calling AI.</p><p>The existing nightly job checks Newark's <a href="https://newark.granicus.com/ViewPublisherRSS.php?view_id=2&amp;mode=video" target="_blank" rel="noopener noreferrer">official Videos feed</a> at 03:15 America/New_York, with up to five minutes of jitter. Exact council/date/time matches can attach delayed recordings to recent saved meetings. Ambiguous matches stay unlinked. Footage is streamed by its publisher, not transcribed or added to RAG.</p></article>
+    </div>
+    {% set recording_check = civic.refresh.sources.get('recordings', {}) %}
+    <p class="research-note"><strong>Saved recording-check status:</strong> {{ recording_check.get('status', 'not_run') }}. Last attempt: {{ recording_check.get('last_attempt_at') or 'Not yet recorded' }}. A failed check retains an earlier validated link and its check date; this page does not run a new archive request.</p>
+    <p><a class="text-link" href="https://github.com/Y-Just-Y/my-app-studio/blob/codex/civic-widgets-and-sources/docs/civic-widgets-and-sources.md" target="_blank" rel="noopener noreferrer">Read the complete feature guide, storage boundaries and verification record ↗</a></p>
+  </section>
 
   <section id="research-etl" class="research-section" aria-labelledby="research-etl-title">
     <div class="section-heading"><h2 id="research-etl-title">01 / Get the source right.</h2><span class="section-note">Extract → transform → load</span></div>
@@ -43,7 +56,7 @@
     </div>
     <p class="research-note"><strong>Executed import:</strong> the November 10 research snapshot contains five recent meeting records and two selected agenda items: seven sources and eight chunks. After source-link repairs, a repeat import reported all seven unchanged. These are observed bounded-import results, not a complete Newark calendar.</p>
     <p class="research-note"><strong>Budget extension:</strong> the official 2026 introduced budget is a 105-page image scan. Selected table amounts were extracted with local OCR and visually checked against PDF pages 1 and 6; blank certification templates on pages 3 and 4 do not establish adoption. The reviewed extract is bound to the exact PDF SHA-256 and keeps the year, status, units, page and different total definitions in its passages. It is not a complete transcription of the budget. {% if civic.budget.available %}<a href="{{ civic.budget.source_url }}" target="_blank" rel="noopener noreferrer">Inspect the original table ↗</a>.{% endif %}</p>
-    <p class="research-note"><strong>Automatic ETL:</strong> a separate nightly server job checks only the selected council feed and the fixed budget URL. It updates versioned keyword-search records without model requests. Failed fetches preserve that source’s last good records; a changed scan requires a reviewed extract before replacement. A shared writer lock prevents overlapping imports. Semantic embedding refresh remains a separate bounded operation, so its coverage is reported independently. Current refresh: {{ civic.refresh.message }} Last attempt: {{ civic.refresh.completed_at or 'Not yet recorded' }}.</p>
+    <p class="research-note"><strong>Automatic ETL:</strong> a separate nightly server job checks the selected council feed, fixed budget URL and official recording feed. It updates versioned keyword-search records without model requests; recording associations are separate presentation metadata. Failed fetches preserve that source’s last good records; a changed scan requires a reviewed extract before replacement. A shared writer lock prevents overlapping imports. Semantic embedding refresh remains a separate bounded operation, so its coverage is reported independently. Current refresh: {{ civic.refresh.message }} Last attempt: {{ civic.refresh.completed_at or 'Not yet recorded' }}.</p>
   </section>
 
   <section id="research-chunking" class="research-section" aria-labelledby="research-chunking-title">
