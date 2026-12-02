@@ -8,7 +8,7 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 - **Current feature:** Account dashboard layouts, compact saved-record answers, source readers and meeting profiles with automatic official recording discovery.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
-- **Next step:** Complete full checks, inspect the actual interface, then deploy this authorized extension on the existing Civic host with a fresh four-database backup. Retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build/Review 3 history and private reflection boundaries.
+- **Next step:** Retain the deployed extension and published verification; investigate the unfinished Windows CI check while keeping PR #20 a draft. Retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build/Review 3 history and private reflection boundaries.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
 
 This repository owns application code. The original three lessons did not include
@@ -44,6 +44,21 @@ body, date and time; uncertain matches stay unlinked. Use the existing nightly
 No automatic transcription, media rehosting, model call or embedding purchase is
 authorized by recording discovery. Local checks, hosted verification and actual
 teammate/class evidence remain separate.
+
+**Verified release:** source `7883003` activated December 2 at 01:48:56 a.m.
+Eastern. Normal local APP-003 checks passed Black/Pylint, 824 unit/integration
+cases, 18 contracts and 27 Chromium journeys (869 total); Linux CI passed on the
+functional source and the documentation retry. [PR #20](https://github.com/Y-Just-Y/my-app-studio/pull/20)
+remains a draft. Both Windows CI attempts stalled and were cancelled after
+20 minutes, with logs
+unavailable; neither is counted as passed and the cause remains unresolved.
+Actual hosted checks found five recording matches across nine saved schedules,
+verified the live player/Enter/source links/mobile controls, and preserved four
+databases across activation, restart and a separate restore that included a saved
+preference. Original usage/admin/proxy/environments/timers and the shared group
+record were retained; only the disposable test identity was removed. No paid model
+or embedding calls were made. Budget/weather check failures and 11/20 semantic
+coverage remain explicit in the [hosted receipt](docs/checks/civic-widgets-hosted-2026-12-02.json).
 
 ## Checked release completion · December 1, 2026 Eastern
 

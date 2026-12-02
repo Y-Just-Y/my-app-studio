@@ -163,8 +163,8 @@ generic budget question and returned the reviewed four-field overview with no
 model call. These are AI-operated checks,
 not observations supplied by Derrick or Juan.
 
-CI and hosted receipts will be linked here after the corresponding
-checks finish. Fixture tests establish checked behavior under controlled inputs;
+The [hosted receipt](checks/civic-widgets-hosted-2026-12-02.json) records the
+actual deployment and verification. Fixture tests establish checked behavior under controlled inputs;
 they do not establish general AI answer accuracy, every upstream video, user
 understanding, Juan's work, instructor acceptance or a new Canvas submission.
 
@@ -178,7 +178,62 @@ A directory-permission packaging failure was caught before activation and fixed
 by normalizing the public source modes and rebuilding without cached COPY layers.
 The working live image remained unchanged during these checks.
 
-The first Linux CI job passed all 869 checks. Its Windows counterpart stalled
-beyond its configured limit, and no complete log was downloadable at this point;
-it is not counted as passed. A new documentation commit starts a fresh attempt
-while preserving the exact functional source and the earlier check record.
+Functional source `7883003a7fc7ce74daf5f345c2019046c92dc1d9` activated on the
+existing Civic host at **01:48:56 a.m. Eastern on December 2**, image
+`sha256:351470f0d2b19e79a9b50ead02e875ed1d9078e4e28352f1ef0172ea0bc2cd9f`.
+Eleven public HTTPS routes and 17 content-versioned assets passed. The live
+research page links this guide. Later documentation-only commits do not change
+those deployed application bytes.
+
+The real installed nightly service imported seven unchanged council/agenda
+records and checked nine stored schedules. **Five recordings matched, four did
+not, and none were ambiguous.** A second real archive check preserved all core
+source fields, versions, hashes, fetch times, chunks, FTS rows and vector tables.
+The installed timer remains enabled/active for 03:15 America/New_York, with its
+existing jitter; this recording check is part of that job. The November 24 player
+loaded on the live domain, advanced to 33.6 seconds, and was unloaded afterward.
+
+A disposable member's weather-first, Wide layout and hidden economy section
+survived an ordinary app-only restart and appeared in a separate browser session.
+The settings page retained the hidden section's Show control. All four databases'
+existing rows and schema objects survived activation/restart; the only additive
+schema was the verified preferences table, empty at activation. A separate,
+network-disabled restore reproduced all archived rows/schema, including the new
+saved preference. The test identity and its preferences/sessions were removed;
+real accounts, admin role, drafts, publications and charged usage were retained.
+The shared group-plan body remained byte-identical. Proxy, private environments,
+Compose, public ports, domains and both timers retained their existing configuration.
+
+Actual free HTTPS requests returned the reviewed introduced-budget overview and
+refused an approved-budget claim. The live widget's Enter key returned December 2
+at 12:30 p.m., America/New_York, Council Chamber; Show more exposed two additional
+sources, and its citation opened the exact saved passage. The live 390px page had
+no horizontal overflow and 16px input text. Anonymous visits restored the default
+layout after logout. **No paid model or embedding calls were made for this
+extension**, and the paid ledger/control fingerprints remained unchanged.
+
+The full refresh was **partial** because the budget PDF fetch failed; its reviewed
+introduced figures were retained, without adopted-budget evidence. Weather also
+retained a visibly stale model reading after a failed check. The current corpus
+had 19 source records and 20 chunks, with compatible embeddings for 11 of them.
+New indexed text still needs a separate explicit embedding step. Recording
+discovery and free answers do not buy that operation automatically.
+
+Both [first](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46824472709) and
+[documentation-retry](https://github.com/Y-Just-Y/my-app-studio/actions/runs/46827198169)
+Linux CI jobs passed. The first Windows job stalled and was cancelled by the
+new run; its complete log was not available. The retry's Windows check also
+stalled and was cancelled after 20 minutes;
+its log remained unavailable. **Neither Windows attempt is counted as passed**,
+and no concrete failing assertion or cause was identified.
+Deployment used the passing local/Linux checks and the verified isolated Linux
+image; the PR remains a draft and unmerged. This is not a claim of completed
+Windows compatibility or a completed group course submission.
+
+Live source reader and compact chatbot:
+
+![Live Civic meeting reader and chat widget](checks/images/civic-widgets-overview-2026-12-02.jpg)
+
+The official recording playing inside Civic, with the archive association visible:
+
+![Official November 24 recording embedded in Civic](checks/images/civic-widgets-video-2026-12-02.jpg)
