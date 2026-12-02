@@ -1,0 +1,70 @@
+{
+  "source_commit": "7883003a7fc7ce74daf5f345c2019046c92dc1d9",
+  "archive_sha256": "a5ae9e4177e4d6da55a86f9d74f224ad95bee7288371628d698c9becbaf5493a",
+  "image": "sha256:351470f0d2b19e79a9b50ead02e875ed1d9078e4e28352f1ef0172ea0bc2cd9f",
+  "candidate_tag": "newark-civic-pulse:candidate-7883003a7fc7",
+  "tracked_archive_files": 222,
+  "isolated_image_probe": {
+    "status": "passed",
+    "readable_pages": 10,
+    "image_source_files_match": 100,
+    "content_versioned_assets": [
+      "/static/briefings.css",
+      "/static/civic-chat-page.css",
+      "/static/civic-chat.css",
+      "/static/civic-live.css",
+      "/static/civic-live.js",
+      "/static/civic-meeting-media.css",
+      "/static/civic-meeting-media.js",
+      "/static/civic-sources.css",
+      "/static/civic-sources.js",
+      "/static/civic-summary.css",
+      "/static/civic-widget.css",
+      "/static/civic-widget.js",
+      "/static/civic.js",
+      "/static/dashboard-layout.css",
+      "/static/dashboard-layout.js",
+      "/static/live.js",
+      "/static/logo.svg",
+      "/static/portfolio.css",
+      "/static/site.css"
+    ],
+    "preferences_save_and_recreate_persisted": true,
+    "meeting_preselected_without_creation": true,
+    "lazy_official_player": true,
+    "incoming_frames_blocked": true,
+    "network": "none",
+    "live_runtime_mounted": false,
+    "model_requests": 0,
+    "image": "sha256:351470f0d2b19e79a9b50ead02e875ed1d9078e4e28352f1ef0172ea0bc2cd9f",
+    "source_commit": "7883003a7fc7ce74daf5f345c2019046c92dc1d9"
+  },
+  "actual_isolated_preview_recording_check": {
+    "status": "ok",
+    "documents": 2,
+    "checked_meetings": 3,
+    "matched": 2,
+    "unmatched": 1,
+    "ambiguous": 0,
+    "checked_at": "2026-12-02T06:31:50.393059+00:00",
+    "error_code": null
+  },
+  "packaging_issue": {
+    "caught_before_activation": true,
+    "cause": "Safe tar extraction made nested directories private; a cached COPY layer retained the unreadable directory mode.",
+    "resolution": "Normalize public tracked directory/file read modes and rebuild the unchanged pinned Dockerfile without cache; rerun the isolated non-root image check.",
+    "live_site_modified": false
+  },
+  "linux_ci": {
+    "url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/46824472709",
+    "status": "passed",
+    "total_checks": 869
+  },
+  "windows_ci": {
+    "first_attempt": "stalled beyond configured job limit; no completed result/log was available when this record was created",
+    "status": "not claimed passed"
+  },
+  "deployment": "not yet activated",
+  "model_calls": 0,
+  "embedding_calls": 0
+}

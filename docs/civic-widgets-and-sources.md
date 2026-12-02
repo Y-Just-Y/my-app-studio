@@ -5,6 +5,7 @@ It continues [issue #19](https://github.com/Y-Just-Y/my-app-studio/issues/19) on
 `codex/civic-widgets-and-sources`. It does not change the already submitted
 Individual Review 3 entry or supply Juan's contribution/cross-review evidence.
 Verification receipts below distinguish implementation from hosted results.
+[PR #20](https://github.com/Y-Just-Y/my-app-studio/pull/20) remains a draft for review.
 
 ## Use the interface
 
@@ -166,3 +167,18 @@ CI and hosted receipts will be linked here after the corresponding
 checks finish. Fixture tests establish checked behavior under controlled inputs;
 they do not establish general AI answer accuracy, every upstream video, user
 understanding, Juan's work, instructor acceptance or a new Canvas submission.
+
+The [candidate receipt](checks/civic-widgets-candidate-2026-12-02.json) records
+an actual isolated refresh of three saved schedules: two recordings matched,
+including November 16 clip 812 as well as November 24 clip 813. It also records
+the network-disabled candidate image check: all 100 shipped application/tooling
+files matched committed bytes; ten routes, hashed assets, lazy video, briefing
+preselection and preference persistence passed using disposable databases.
+A directory-permission packaging failure was caught before activation and fixed
+by normalizing the public source modes and rebuilding without cached COPY layers.
+The working live image remained unchanged during these checks.
+
+The first Linux CI job passed all 869 checks. Its Windows counterpart stalled
+beyond its configured limit, and no complete log was downloadable at this point;
+it is not counted as passed. A new documentation commit starts a fresh attempt
+while preserving the exact functional source and the earlier check record.
