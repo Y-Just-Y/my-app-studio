@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block extra_head %}<link rel="stylesheet" href="/static/civic-live.css">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}">{% endblock %}
 {% block content %}
 <div class="civic-home">
   <div class="edition"><span>NEWARK, NEW JERSEY</span><span>Independent student project</span><strong>PUBLIC SOURCES · DATED READINGS</strong></div>
@@ -21,5 +21,5 @@
     <div class="account-preview">{% if features.accounts %}<h3>Your member space</h3><p>Use your own Civic account to save a draft and share read access.</p><a class="text-link" href="/signup">Create your account</a>{% else %}<span class="badge">Member access</span><h3>Your member space</h3><p>Account access is not available in this version.</p>{% endif %}</div>
   </section>
 </div>
-<script src="/static/civic-live.js" defer></script>
+<script src="{{ asset_url('civic-live.js') }}" defer></script>
 {% endblock %}

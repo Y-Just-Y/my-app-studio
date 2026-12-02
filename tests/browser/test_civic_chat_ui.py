@@ -10,7 +10,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 import pytest
 from playwright.sync_api import expect
 
-from app import branding
+from app import assets, branding
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "https://civic-ui.test"
@@ -64,6 +64,7 @@ def _html(signed_in, allowance):
         loader=FileSystemLoader(ROOT / "app" / "templates"),
         autoescape=select_autoescape(["html"]),
     )
+    environment.globals["asset_url"] = assets.asset_url
     state = SimpleNamespace(
         brand=branding.load_brand,
         feature_flags=lambda: {"accounts": True, "roles": True},

@@ -9,7 +9,15 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from app import civic_ai, civic_etl, civic_limits, civic_store, database, security
+from app import (
+    assets,
+    civic_ai,
+    civic_etl,
+    civic_limits,
+    civic_store,
+    database,
+    security,
+)
 from app.main import create_app
 from civic_legacy_protocol import install_legacy_protocol, sign_in_ai
 
@@ -129,7 +137,7 @@ def test_civic_page_escapes_source_titles_and_explains_ai_status(civic_client):
     assert "Source search is free" in response.text
     assert "&lt;script&gt;" in response.text
     assert '<script>alert("untrusted civic text")</script>' not in response.text
-    assert 'src="/static/civic.js"' in response.text
+    assert f'src="{assets.asset_url("civic.js")}"' in response.text
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
 
 

@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import (
+    assets,
     branding,
     civic_briefings,
     civic_live,
@@ -78,6 +79,7 @@ def create_app(settings=None):
     application.state.current_user = security.authenticate
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
+    application.state.templates.env.globals["asset_url"] = assets.asset_url
     application.state.templates.env.filters["civic_time"] = _civic_time
     application.state.templates.env.filters.update(
         live_money=civic_live_format.money,

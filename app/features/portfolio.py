@@ -19,3 +19,19 @@ def asteri_case_study(request: Request):
     return request.app.state.templates.TemplateResponse(
         request=request, name="portfolio_asteri.html", context={}
     )
+
+
+@router.get("/portfolio/projects/rag", include_in_schema=False)
+def rag_case_study(request: Request):
+    """Connect the individual data pipeline to dated retrieval and answer evidence."""
+    return request.app.state.templates.TemplateResponse(
+        request=request, name="portfolio_rag.html", context={}
+    )
+
+
+@router.get("/portfolio/projects/group", include_in_schema=False)
+def group_case_study(request: Request):
+    """Separate the shared workflow, AI assistance and pending human contributions."""
+    return request.app.state.templates.TemplateResponse(
+        request=request, name="portfolio_group.html", context={}
+    )

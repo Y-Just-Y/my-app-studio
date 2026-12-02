@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Published briefings · {{ brand.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('briefings.css') }}">{% endblock %}
+{% block content %}
+<div class="briefings-page briefings-public-page">
+  <header class="briefings-heading">
+    <div><a class="briefings-back" href="/briefings">Briefing desk</a><p class="eyebrow">Reviewed text, dated evidence</p><h1>Published briefings.</h1><p class="briefings-lede">Read selected Newark meeting briefings that completed review and were published by their owners.</p></div>
+    <p class="briefings-disclosure">Independent student briefings, not official minutes or city decisions. Each briefing keeps its reviewed source snapshot. Open it to check the source dates and any later changes.</p>
+  </header>
+  {% if publications %}
+  <ul class="briefings-public-list" aria-label="Published briefings">
+    {% for publication in publications %}
+    <li class="briefings-panel briefings-public-card">
+      <p class="eyebrow">Reviewed and published</p>
+      <h2><a href="/briefings/published/{{ publication.id }}">{{ publication.title }}</a></h2>
+      <p class="briefings-meta">Published <time datetime="{{ publication.published_at }}">{{ publication.published_at|civic_time }}</time></p>
+      <p class="briefings-help">{{ 'AI-assisted preparation' if publication.method == 'ai' else 'Started from saved source passages' }} · Published text revision {{ publication.revision }}</p>
+      {% if publication.source_changes|default([]) %}<p class="briefings-message briefings-source-change">Source records have changed since this snapshot. Check the warning and saved evidence in the briefing.</p>{% endif %}
+      <a class="briefings-record-link" href="/briefings/published/{{ publication.id }}">Read briefing and sources</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="briefings-empty">No reviewed briefings are currently published. Private drafts and review notes do not appear here.</p>{% endif %}
+</div>
+{% endblock %}
