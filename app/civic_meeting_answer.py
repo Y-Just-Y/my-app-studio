@@ -3,12 +3,7 @@
 import re
 
 MAX_TEXT = 2000
-LIMIT = (
-    "Selected schedules and agenda listings do not establish discussion, "
-    "occurrence, attendance, votes or final passage. Reported statuses and media "
-    "links do not prove actions at this meeting. No minutes or recording "
-    "contents were analyzed."
-)
+LIMIT = "The saved listing does not confirm what happened or whether any item passed."
 _OUTCOME = re.compile(
     r"\b(?:decisions?|decided|actions?|attendance|attendees|roll\s*call|votes?|"
     r"voted|approved|passed|adopted|rejected)\b"
@@ -39,6 +34,10 @@ _PURPOSE = re.compile(
     r"|\b(?:ADOPTING|ESTABLISHING|AUTHORIZING|CREATING|DESIGNATING)\b",
     re.I,
 )
+_SECTION_SUBJECT = re.compile(
+    r"\bADDING\s+SECTION\s+[\w.:-]+,\s+([^,;.]{5,120})(?=[,;.]|$)", re.I
+)
+_NEXT_CLAUSE = re.compile(r";|,\s+(?:(?:AND\s+)?BY|PURSUANT\s+TO)\s+", re.I)
 _BOILERPLATE = re.compile(
     r"^(?:(?:Newark\s+)?Municipal\s+Council\s+agenda\s+item\b|"
     r"(?:Agenda file|Record type|Reported.*status|Matter status(?: reported[^:.]*)?|"
@@ -234,22 +233,47 @@ def _score(card, keywords):
     )
 
 
-def _item_line(card, keywords):
+def _title_lead(identity, raw_title, keywords):
+    """Favor a named section or purpose clause over a long statutory preamble."""
+    subject = _SECTION_SUBJECT.search(raw_title)
+    if subject and (not keywords or keywords & _words(subject[1])):
+        label, fragment = " concerns ", subject[1]
+    else:
+        label, clause = " · ", raw_title
+        if purpose := _PURPOSE.search(raw_title):
+            candidate = _NEXT_CLAUSE.split(raw_title[purpose.start() :], maxsplit=1)[0]
+            candidate = re.sub(r"^by\s+", "", candidate, flags=re.I)
+            if not keywords or keywords & _words(candidate):
+                label, clause = " on ", candidate
+        fragment = _window(clause, keywords, 145, purpose=label == " · ")
+    return identity + label + (fragment.lower() if fragment.isupper() else fragment)
+
+
+def _item_lines(card, keywords):
+    """Keep the useful part of the cited title or excerpt in the first view."""
     metadata = card["metadata"]
     raw_title = _title(card)
-    title = _window(raw_title, keywords, 260, purpose=True)
     file_number = _clean(metadata.get("matter_file"), 32)
     record_type = _clean(metadata.get("matter_type"), 45)
     status = _clean(metadata.get("matter_status"), 55) or "not supplied in this passage"
-    text = "• " + (file_number + " · " if file_number else "") + title
-    if record_type:
-        text += " (" + record_type + ")"
-    text += "; saved reported status: " + status + "."
-    if excerpt := _excerpt(card, keywords, raw_title) or _excerpt(
-        card, set(), raw_title
-    ):
-        text += " Copied excerpt: “" + excerpt + "”"
-    return text
+    identity = " ".join(filter(None, (record_type or "Item", file_number)))
+    excerpt = _excerpt(card, keywords, raw_title)
+    detail_excerpt = excerpt or _excerpt(card, set(), raw_title)
+    lead = _title_lead(identity, raw_title, keywords)
+    if keywords and detail_excerpt:
+        if len(detail_excerpt) <= 145 and keywords & _words(raw_title):
+            lead = f"{lead.rstrip('.')}. “{detail_excerpt.rstrip('.')}”"
+        elif excerpt:
+            preview = _window(excerpt, keywords, 145)
+            lead = f'{identity} · “{preview.rstrip(".")}”'
+
+    # Keep a source's wording and any longer context available without adding facts.
+    detail_title = _window(raw_title, keywords, 300, purpose=True)
+    detail = f"{identity} · {detail_title}"
+    if detail_excerpt:
+        detail += f"\n“{detail_excerpt}”"
+    end = "" if lead.endswith((".", "…", "?", "!")) else "."
+    return f"• {lead}{end} Listed status: {status.rstrip('.')}.", detail
 
 
 def _availability(profile, question):
@@ -283,21 +307,30 @@ def _availability(profile, question):
     )
 
 
-def _finish(parts, method, *, truncated=False):
-    lines, used = [], []
-    footer = LIMIT + (" The supplied context was shortened." if truncated else "")
+def _finish(parts, method, *, truncated=False, media=False):
+    lines, used, details = [], [], []
+    footer = LIMIT
+    if media:
+        footer += " No minutes or recording contents were analyzed."
+    if truncated:
+        footer += " The supplied context was shortened."
     remaining = MAX_TEXT - len(footer) - 2
-    for text, identifiers in parts:
+    for text, identifiers, detail in parts:
         if text and len(text) + 1 <= remaining:
             lines.append(text)
             used.extend(identifiers)
+            if detail:
+                details.append(detail)
             remaining -= len(text) + 1
-    return {
+    answer = {
         "text": "\n".join([*lines, footer]),
         "used": list(dict.fromkeys(used)),
         "missing": False,
         "method": method,
     }
+    if details:
+        answer["details"] = "\n\n".join(details)
+    return answer
 
 
 def _missing(text):
@@ -340,9 +373,10 @@ def compose(context, question):
         re.I,
     ):
         return _finish(
-            [(_availability(profile, question), [meeting["chunk_id"]])],
+            [(_availability(profile, question), [meeting["chunk_id"]], "")],
             "meeting_context",
             truncated=bool(context.get("truncated")),
+            media=True,
         )
     items = _ranked_items(profile, cards, meeting, keywords)
     if keywords and not items:
@@ -351,18 +385,18 @@ def compose(context, question):
             "meeting. The collection is partial; this does not establish that "
             "the topic was absent."
         )
-    parts = [] if keywords else [(_header(meeting, profile), [meeting["chunk_id"]])]
-    parts.extend((_item_line(card, keywords), [card["chunk_id"]]) for card in items)
+    parts = [] if keywords else [(_header(meeting, profile), [meeting["chunk_id"]], "")]
+    for card in items:
+        lead, detail = _item_lines(card, keywords)
+        parts.append((lead, [card["chunk_id"]], detail))
     if not items:
-        if excerpt := _excerpt(meeting, set(), _clean(meeting.get("title"))):
-            parts.append(
-                ("Copied meeting excerpt: “" + excerpt + "”", [meeting["chunk_id"]])
-            )
+        excerpt = _excerpt(meeting, set(), _clean(meeting.get("title")))
         parts.append(
             (
-                "No current selected linked agenda passages are supplied here; "
-                "this does not establish an empty agenda.",
-                [],
+                "This listing has no saved agenda items. "
+                "The official agenda may list more.",
+                [meeting["chunk_id"]],
+                f"“{excerpt}”" if excerpt else "",
             )
         )
     return _finish(

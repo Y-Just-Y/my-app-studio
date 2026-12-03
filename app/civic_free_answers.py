@@ -335,13 +335,16 @@ def _context_reply(database, question, context):
     by_id = {card["chunk_id"]: card for card in context["cards"]}
     used = [by_id[identifier] for identifier in composed["used"] if identifier in by_id]
     alternatives = [card for card in context["cards"] if card not in used][:3]
-    return _reply(
+    result = _reply(
         composed["text"],
         [*used, *alternatives],
         method=composed["method"],
         missing=composed["missing"],
         used=used,
     )
+    if details := composed.get("details"):
+        result["answer_details"] = details
+    return result
 
 
 def _remember_meeting(result, context):
@@ -372,12 +375,13 @@ def _schedule(database, question, chosen):
         return _missing("The selected listing changed during lookup. Please ask again.")
     metadata = packet[0]["metadata"]
     parts = [
-        f"The saved meeting listing is dated {_record_date(packet[0]).isoformat()}"
+        f"The council meeting was listed for {_record_date(packet[0]).isoformat()}"
     ]
     if metadata.get("meeting_time"):
         parts.append("at " + metadata["meeting_time"])
         if metadata.get("timezone"):
-            parts.append(metadata["timezone"])
+            timezone = metadata["timezone"]
+            parts.append("Eastern time" if timezone == "America/New_York" else timezone)
     if metadata.get("location"):
         parts.append("in " + metadata["location"])
     missing = (
@@ -393,12 +397,8 @@ def _schedule(database, question, chosen):
         return _missing(
             " ".join(parts) + ". The requested time or location is not saved.", cards
         )
-    return _reply(
-        " ".join(parts)
-        + ". This is a selected saved listing, not a complete calendar or "
-        "proof of occurrence, discussion or passage.",
-        cards,
-    )
+    text = " ".join(parts) + ". The saved calendar is partial."
+    return _reply(text + " A listing does not confirm that a meeting happened.", cards)
 
 
 def _meeting(database, question, moment, *, selected=None):

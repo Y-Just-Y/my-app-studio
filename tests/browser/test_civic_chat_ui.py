@@ -253,7 +253,9 @@ def test_free_meeting_followups_update_and_clear_page_memory(page, path):
     context = page.locator("[data-meeting-context]")
     link = page.locator("[data-meeting-context-link]")
     selected = _meeting()
-    network.handler = lambda route, _payload: _finish(route, _meeting_answer(selected))
+    reply = _meeting_answer(selected)
+    reply["answer_details"] = "A saved passage.\nLiteral <em>record label</em>."
+    network.handler = lambda route, _payload: _finish(route, reply)
     if path == "/ask":
         page.get_by_role("button", name="Latest meeting summary", exact=True).click()
         expect(question).to_have_value("What happened in the latest council meeting?")
@@ -269,6 +271,25 @@ def test_free_meeting_followups_update_and_clear_page_memory(page, path):
         "mode": "search",
     }
 
+    # Both chat views keep the short answer and citation visible without the excerpt.
+    answer = page.locator(".chat-message.assistant").last
+    expect(answer.locator(".message-text")).to_have_text(reply["answer"])
+    expect(answer.get_by_role("link", name="Controlled Census fixture")).to_be_visible()
+    expect(answer.locator(".answer-evidence .source-excerpt")).to_have_count(0)
+    saved = answer.locator(".answer-details summary")
+    excerpt = answer.locator(".answer-details p")
+    expect(saved).to_have_text("Saved excerpts")
+    expect(excerpt).to_be_hidden()
+    saved.focus()
+    page.keyboard.press("Enter")
+    expect(excerpt).to_be_visible()
+    expect(excerpt).to_contain_text("Literal <em>record label</em>.")
+    expect(excerpt.locator("em")).to_have_count(0)
+    page.keyboard.press("Space")
+    expect(excerpt).to_be_hidden()
+    assert len(network.posts) == 1
+
+    network.handler = lambda route, _payload: _finish(route, _meeting_answer(selected))
     question.fill("What about housing?")
     question.press("Enter")
     expect(page.locator(".message-mode")).to_have_count(2)

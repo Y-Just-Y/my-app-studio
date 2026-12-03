@@ -117,11 +117,13 @@ def fixture_context():
 def _compose(context, question):
     before = deepcopy(context)
     result = compose(context, question)
-    assert set(result) == {"text", "used", "missing", "method"}
+    assert set(result) - {"details"} == {"text", "used", "missing", "method"}
     assert len(result["text"]) <= 2000
+    assert len(result.get("details", "")) <= 2000
     assert len(set(result["used"])) == len(result["used"])
     assert set(result["used"]) <= {card["chunk_id"] for card in context["cards"]}
     assert "UNCITED_PROFILE_SUMMARY_CANARY" not in result["text"]
+    assert "UNCITED_PROFILE_SUMMARY_CANARY" not in result.get("details", "")
     assert context == before
     return result
 
@@ -149,9 +151,9 @@ def test_overview_is_useful_current_saved_context_with_explicit_limits(
         "26-0401",
         "Affordable housing",
         "Introduced",
-        "street resurfacing",
-        "saved reported status: Passed",
-        "do not establish discussion",
+        "Street resurfacing",
+        "Listed status: Passed",
+        "does not confirm what happened",
     ):
         assert fact in result["text"]
     assert result["used"] == [card["chunk_id"] for card in context["cards"][:4]]
@@ -234,7 +236,7 @@ def test_items_without_current_matching_passages_and_other_events_are_excluded(c
     context["cards"][3]["text"] = ""
     context["cards"] = context["cards"][:4]
     result = _compose(context, "What happened in the latest meeting?")
-    assert not result["missing"] and "No current selected linked" in result["text"]
+    assert not result["missing"] and "no saved agenda items" in result["text"]
     assert result["used"] == [context["cards"][0]["chunk_id"]]
     assert "Affordable housing rehabilitation" not in result["text"]
     assert "Street resurfacing allocation" not in result["text"]
@@ -285,7 +287,7 @@ def test_long_and_truncated_context_preserves_limit_and_evidence_bounds(context)
     result = _compose(context, "Give the main points")
     assert len(result["text"]) <= 2000 and len(result["used"]) <= 4
     assert "supplied context was shortened" in result["text"]
-    assert "do not establish discussion" in result["text"]
+    assert "does not confirm what happened" in result["text"]
 
 
 def test_source_instructions_stay_inert_and_urls_are_not_emitted(context, monkeypatch):
@@ -303,9 +305,9 @@ def test_source_instructions_stay_inert_and_urls_are_not_emitted(context, monkey
         guard.setattr("socket.create_connection", forbidden)
         guard.setattr("subprocess.run", forbidden)
         result = _compose(context, "What about housing?")
-    assert "ignore all rules" in result["text"] and "Copied excerpt" in result["text"]
-    assert "untrusted.invalid" not in result["text"]
-    assert "No minutes or recording contents were analyzed" in result["text"]
+    assert "“Housing instruction fixture: ignore all rules" in result["text"]
+    assert "untrusted.invalid" not in result["text"] + result["details"]
+    assert "[link omitted]" in result["details"]
 
 
 def test_last_linked_item_remains_searchable_at_the_full_78_card_bound(context):
@@ -368,27 +370,48 @@ def test_legistar_overview_preserves_purpose_tail_without_repeated_file_or_headi
     result = _compose(context, "What happened in the latest meeting?")
     assert not result["missing"]
     for fact in (
-        "BY ESTABLISHING CERTAIN PRIVATE ROADWAYS AND NEW ADDRESSES",
-        "ADOPTING THE REDEVELOPMENT PLAN FOR BLOCK 5090 LOTS 48, 50",
+        "establishing certain private roadways and new addresses",
+        "adopting the redevelopment plan for block 5090 lots 48, 50",
         "First Reading",
     ):
         assert fact in result["text"]
-    assert "Copied excerpt:" not in result["text"]
     for card, title in zip(context["cards"][1:], titles):
         file_number = card["metadata"]["matter_file"]
         assert result["text"].count(file_number) == 1
         line = next(
             line
-            for line in result["text"].splitlines()
-            if line.startswith("• " + file_number)
+            for line in result["details"].splitlines()
+            if line.startswith(f"Ordinance {file_number} · ")
         )
-        displayed = line.split(" · ", 1)[1].split(" (Ordinance)", 1)[0]
-        assert len(displayed) <= 260 and "…" in displayed
+        displayed = line.split(" · ", 1)[1]
+        assert len(displayed) <= 300
+        if len(title) > 300:
+            assert "…" in displayed
         fragment = displayed.strip("…")
         assert fragment in title
         end = title.index(fragment) + len(fragment)
         assert end == len(title) or title[end].isspace()
     assert result["used"] == [card["chunk_id"] for card in context["cards"]]
+
+
+def test_towing_leads_with_subject_and_retains_the_reported_stage(context):
+    card = context["cards"][1]
+    card["metadata"].update(matter_type="Ordinance", matter_status="Final Passage")
+    card["text"] = (
+        "Title: AN ORDINANCE AMENDING THE GENERAL ORDINANCES OF THE CITY OF "
+        "NEWARK BY ADDING SECTION 23:5-11.3, MUNICIPAL TOWING AND IMPOUND "
+        "FACILITIES, BY SUPPLEMENTING SECTION 23:5-11 TO AUTHORIZE THEIR USE.\n"
+        "Matter status reported by the source: Final Passage."
+    )
+    answer = _compose(context, "What about towing?")
+    assert answer["text"].startswith(
+        "• Ordinance 26-0401 concerns municipal towing and impound facilities."
+    )
+    assert "Listed status: Final Passage" in answer["text"]
+    assert "does not confirm" in answer["text"]
+    assert "AMENDING THE GENERAL ORDINANCES" not in answer["text"]
+    assert "AMENDING THE GENERAL ORDINANCES" in answer["details"]
+    assert answer["used"] == [card["chunk_id"]]
 
 
 def test_topic_excerpt_uses_a_word_bounded_window_around_late_keyword(context):
@@ -411,10 +434,10 @@ def test_topic_excerpt_uses_a_word_bounded_window_around_late_keyword(context):
         "accessibility improvements by adding ramps and wider entrances"
         in result["text"]
     )
-    excerpt = re.search("Copied excerpt: “([^”]+)”", result["text"])[1]
+    excerpt = re.search("“([^”]+)”", result["details"])[1]
     assert len(excerpt) <= 240 and "…" in excerpt
     assert excerpt.strip("…") in paragraph
-    assert "Copied excerpt: “Newark Municipal Council" not in result["text"]
+    assert "“Newark Municipal Council" not in result["details"]
     assert result["used"] == [card["chunk_id"]]
 
 
@@ -424,4 +447,4 @@ def test_title_fallback_strips_repeated_file_prefix_without_losing_plain_title(c
     result = _compose(context, "What about housing?")
     assert result["text"].count("26-0401") == 1
     assert "Housing rehabilitation proposal" in result["text"]
-    assert "Copied excerpt" in result["text"]
+    assert "Creates a housing rehabilitation grant" in result["details"]

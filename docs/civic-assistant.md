@@ -13,6 +13,8 @@ submission remain separate.
    “When is the next listed Newark council meeting?” or “Compare Newark and
    Jersey City's poverty estimates.” Submit explicitly; opening a page,
    choosing an example or changing mode does not spend tokens.
+   The assistant is instructed to lead with a direct answer in two or three
+   short sentences by default. Ask for more detail when you need it.
 3. Open the [Briefing desk](https://civic.lwdgyasteri.com/briefings). Under
    **Meetings in the collection**, click **Summarize meeting**. The preview
    covers one saved meeting passage and up to four selected linked agenda

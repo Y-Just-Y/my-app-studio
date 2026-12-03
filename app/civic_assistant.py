@@ -570,7 +570,9 @@ def _final_policy():
     return (
         _planning_policy()
         + f" Today in Newark is {current_date}. Answer only from the tool's "
-        "source_passages. Keep the answer concise and attach only supporting "
+        "source_passages. Lead with the direct answer in plain language. Aim for "
+        "two or three short sentences by default, with more detail when requested "
+        "or needed to preserve accuracy and caveats. Attach only supporting "
         "citation IDs. Dates of records, model output and annual survey periods "
         "are different from fetch dates. An agenda does not prove occurrence, "
         "votes or passage. An introduced budget does not prove adoption. "
