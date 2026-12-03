@@ -11,6 +11,8 @@ from app import (
     civic_briefings,
     civic_documents,
     civic_live,
+    civic_meeting_answer,
+    civic_sources,
     civic_store,
 )
 
@@ -42,6 +44,7 @@ _MEETING_TERMS = set(
     "discussed last previous latest next upcoming recent before after month months "
     "today tomorrow yesterday".split()
 )
+_MEETING_ANCHOR = re.compile(r"\b(?:next|upcoming|last|previous|latest|recent)\b", re.I)
 _BUDGET_TERMS = set(
     "budget budgets introduced proposed proposal general appropriation "
     "appropriations total totals amount amounts reserve uncollected tax taxes "
@@ -197,15 +200,27 @@ def _starts(row):
 
 def _meeting_intent(question):
     reference = re.search(r"\b(?:meetings?|council|agenda)\b", question, re.I)
+    if reference and (_MEETING_ANCHOR.search(question) or _date_constraint(question)):
+        return True
     intent = re.search(
         r"\b(?:when|where|time|date|location|scheduled?|next|upcoming|last|previous|"
         r"latest|recent|"
-        r"summary|summarize|summarise|overview|topics?|discussed|discuss)\b",
+        r"summary|summarize|summarise|overview|topics?|discussed|discuss|happened)\b",
         question,
         re.I,
     )
-    return bool(reference and (intent or _date_constraint(question))) and not (
-        _terms(question) - _MEETING_TERMS
+    return bool(reference and intent) and not (
+        _terms(question) - _MEETING_TERMS - {"happened", "main", "points"}
+    )
+
+
+def _context_selector(question):
+    return bool(
+        _MEETING_ANCHOR.search(question)
+        or _DATE.search(question)
+        or re.search(
+            r"\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tomorrow|yesterday)\b", question, re.I
+        )
     )
 
 
@@ -213,27 +228,53 @@ def _select_meeting(database, question, moment):
     constraint = _date_constraint(question, moment)
     if constraint.get("invalid"):
         return None, "Please choose one valid saved meeting date."
-    dated = [(row, _record_date(row)) for row in civic_briefings.meetings(database)]
-    dated = [(row, day) for row, day in dated if day and _matches(day, constraint)]
-    direction = re.search(r"\b(next|upcoming|last|previous)\b", question, re.I)
-    if direction:
-        future = direction[1].lower() in {"next", "upcoming"}
-        dated = [
-            (row, day)
-            for row, day in dated
-            if str(row["metadata"].get("status", "")).lower()
-            not in {"canceled", "cancelled"}
-            and (
-                (_starts(row) > moment if future else _starts(row) <= moment)
-                if _starts(row)
-                else (day > moment.date() if future else day < moment.date())
-            )
-        ]
+    directions = {
+        match[0].lower() in {"next", "upcoming"}
+        for match in _MEETING_ANCHOR.finditer(question)
+    }
+    if len(directions) > 1:
+        return None, "Please ask about one past or upcoming meeting at a time."
+    future = next(iter(directions), None)
+    if (
+        future is None
+        and not constraint
+        and re.search(
+            r"\b(?:happened|summary|summarize|summarise|overview|discussed|was)\b",
+            question,
+            re.I,
+        )
+    ):
+        future = False
+
+    def keep(row):
+        day, starts = _record_date(row), _starts(row)
+        if not day or not _matches(day, constraint):
+            return False
+        if future is None:
+            return True
+        if str(row["metadata"].get("status", "")).lower() in {"canceled", "cancelled"}:
+            return False
+        if starts:
+            return (starts.timestamp() > moment.timestamp()) == future
+        return day > moment.date() if future else day < moment.date()
+
+    dated = [
+        (row, _record_date(row))
+        for row in civic_briefings.meetings(
+            database, keep=keep, oldest_first=future is True
+        )
+    ]
+    if future is not None:
         dated.sort(
             key=lambda pair: (
                 pair[1],
-                _starts(pair[0])
-                or datetime.combine(pair[1], datetime.min.time(), tzinfo=moment.tzinfo),
+                (
+                    _starts(pair[0]).timestamp()
+                    if _starts(pair[0])
+                    else datetime.combine(
+                        pair[1], datetime.min.time(), tzinfo=moment.tzinfo
+                    ).timestamp()
+                ),
             ),
             reverse=not future,
         )
@@ -286,10 +327,42 @@ def _meeting_packet(database, chosen):
         return _unlinked_meeting_packet(database, chosen), False
 
 
-def _meeting(database, question, moment):  # pylint: disable=too-many-return-statements
-    chosen, failure = _select_meeting(database, question, moment)
-    if failure:
-        return _missing(failure)
+def _context_reply(database, question, context):
+    composed = civic_meeting_answer.compose(context, question)
+    fresh = civic_sources.meeting_context(database, context["profile"]["source_id"])
+    if fresh is None or fresh["signature"] != context["signature"]:
+        return _missing("The selected listing changed during lookup. Please ask again.")
+    by_id = {card["chunk_id"]: card for card in context["cards"]}
+    used = [by_id[identifier] for identifier in composed["used"] if identifier in by_id]
+    alternatives = [card for card in context["cards"] if card not in used][:3]
+    return _reply(
+        composed["text"],
+        [*used, *alternatives],
+        method=composed["method"],
+        missing=composed["missing"],
+        used=used,
+    )
+
+
+def _remember_meeting(result, context):
+    if context and "changed during lookup" not in result["answer"]:
+        profile = context["profile"]
+        result["meeting_context"] = {
+            "source_id": profile["source_id"],
+            "version": profile["source_version"],
+            "title": context["cards"][0]["title"],
+            "profile_url": "/meetings/" + profile["source_id"],
+        }
+    return result
+
+
+def _schedule_question(question):
+    return bool(
+        re.search(r"\b(?:when|where|time|date|location|scheduled?)\b", question, re.I)
+    ) and not _terms(question).difference(_MEETING_TERMS)
+
+
+def _schedule(database, question, chosen):
     try:
         packet, linked = _meeting_packet(database, chosen)
     except civic_briefings.BriefingConflict:
@@ -297,32 +370,10 @@ def _meeting(database, question, moment):  # pylint: disable=too-many-return-sta
     cards = civic_assistant.source_cards(packet)
     if not cards or packet[0]["version"] != chosen["version"]:
         return _missing("The selected listing changed during lookup. Please ask again.")
-    day = _record_date(packet[0])
-    if re.search(
-        r"\b(?:agenda|topics?|discuss|discussed|summary|summarize|overview)\b",
-        question,
-        re.I,
-    ):
-        by_source = {}
-        for row in cards[1:]:
-            if row["metadata"].get("kind") == "agenda_item":
-                by_source.setdefault(row["source_id"], row)
-        topics = list(by_source.values())[:3]
-        if not topics:
-            return _missing(
-                "This meeting has no selected linked agenda passages saved. "
-                "That does not establish an empty agenda.",
-                cards,
-            )
-        return _reply(
-            f"For the listing dated {day.isoformat()}, selected agenda topics are: "
-            + "; ".join(row["title"] for row in topics)
-            + ". These listings do not establish discussion, votes or passage.",
-            cards,
-            used=[cards[0], *topics],
-        )
     metadata = packet[0]["metadata"]
-    parts = [f"The saved meeting listing is dated {day.isoformat()}"]
+    parts = [
+        f"The saved meeting listing is dated {_record_date(packet[0]).isoformat()}"
+    ]
     if metadata.get("meeting_time"):
         parts.append("at " + metadata["meeting_time"])
         if metadata.get("timezone"):
@@ -348,6 +399,31 @@ def _meeting(database, question, moment):  # pylint: disable=too-many-return-sta
         "proof of occurrence, discussion or passage.",
         cards,
     )
+
+
+def _meeting(database, question, moment, *, selected=None):
+    chosen, failure = (
+        (selected, None) if selected else _select_meeting(database, question, moment)
+    )
+    if failure:
+        return _missing(failure)
+    context = civic_sources.meeting_context(database, chosen["source_id"])
+    if context and context["profile"]["source_version"] != chosen["version"]:
+        return _missing("The selected listing changed during lookup. Please ask again.")
+    if not _schedule_question(question):
+        if context is None:
+            return _missing(
+                "No current public meeting context is saved for that listing."
+            )
+        return _remember_meeting(_context_reply(database, question, context), context)
+    result = _schedule(database, question, chosen)
+    if context:
+        fresh = civic_sources.meeting_context(database, chosen["source_id"])
+        if fresh is None or fresh["signature"] != context["signature"]:
+            return _missing(
+                "The selected listing changed during lookup. Please ask again."
+            )
+    return _remember_meeting(result, context)
 
 
 def _requested_years(question, moment):
@@ -720,7 +796,9 @@ def _extract(question, cards):
     return _quoted_excerpt(chosen, cards, selected)
 
 
-def answer(database, question, *, now=None):
+def answer(
+    database, question, *, now=None, context_source_id=None, context_source_version=None
+):
     """Read saved public records/cache only; preserve the paid path's preflight."""
     moment = _now(now)
     refusal = civic_assistant.preflight(database, question)
@@ -729,6 +807,35 @@ def answer(database, question, *, now=None):
             **_missing(refusal["answer"]),
             "status_guard": refusal.get("status_guard"),
         }
+    return _saved_answer(
+        database, question, moment, (context_source_id, context_source_version)
+    )
+
+
+def _followup(database, question, moment, reference):
+    source_id, version = reference
+    if (
+        not isinstance(source_id, str)
+        or not re.fullmatch(r"newark-meeting-[1-9][0-9]{0,12}", source_id)
+        or isinstance(version, bool)
+        or not isinstance(version, int)
+        or not 1 <= version <= 2147483647
+    ):
+        return _missing("Choose a valid versioned public meeting context.")
+    selected = civic_store.get_source(database, source_id)
+    if (
+        selected is None
+        or selected["metadata"].get("kind") != "meeting"
+        or selected["version"] != version
+    ):
+        return _missing(
+            "That saved meeting context changed or is unavailable. "
+            "Ask for the latest meeting again, or reopen its current profile."
+        )
+    return _meeting(database, question, moment, selected=selected)
+
+
+def _saved_answer(database, question, moment, reference):
     record_context = re.search(
         r"\b(?:ordinance|agenda|council|meetings?|proposal|resolution)\b",
         question,
@@ -740,13 +847,27 @@ def answer(database, question, *, now=None):
         _STATISTICS.search(question) or re.search(r"\bincome\b", question, re.I)
     ) and not record_context:
         return _statistics(database, question, moment)
-    if re.search(
+    budget = re.search(
         r"\bbudget\b|\bappropriation|reserve for uncollected taxes|municipal taxation",
         question,
         re.I,
+    )
+    global_budget = (
+        budget
+        and re.search(
+            r"introduced|appropriation|reserve|taxation|\b(?:total|amount)\b",
+            question,
+            re.I,
+        )
+        and not record_context
+    )
+    if (not reference[0] and _meeting_intent(question)) or (
+        reference[0] and not global_budget and _context_selector(question)
     ):
-        return _budget(database, question, moment)
-    if _meeting_intent(question):
         return _meeting(database, question, moment)
+    if reference[0] and not global_budget:
+        return _followup(database, question, moment, reference)
+    if budget:
+        return _budget(database, question, moment)
     rows = civic_store.search(database, question, limit=5)
     return _extract(question, civic_assistant.source_cards(rows))

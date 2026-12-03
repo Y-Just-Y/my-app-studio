@@ -16,6 +16,7 @@ from pydantic import (
     UUID4,
     ValidationError,
     field_validator,
+    model_validator,
 )
 from starlette.concurrency import run_in_threadpool
 
@@ -60,6 +61,21 @@ class Question(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
     mode: str = Field(default="search", pattern=r"^(search|ai)$")
     request_token: UUID4 | None = None
+    context_source_id: str | None = Field(
+        default=None, pattern=r"^newark-meeting-[1-9][0-9]{0,12}$", max_length=100
+    )
+    context_source_version: int | None = Field(
+        default=None, strict=True, ge=1, le=2147483647
+    )
+
+    @model_validator(mode="after")
+    def valid_context(self):
+        """A free follow-up may select one versioned public meeting, never a URL."""
+        if (self.context_source_id is None) != (self.context_source_version is None):
+            raise ValueError("Supply both saved meeting reference fields.")
+        if self.mode != "search" and self.context_source_id is not None:
+            raise ValueError("Saved meeting context is available in free mode only.")
+        return self
 
     @field_validator("question")
     @classmethod
@@ -203,7 +219,12 @@ def _answer(request, question, user=None):
     """Explicit paid requests are authenticated, nonce-bound and quota-scoped."""
     database = request.app.state.civic_database
     if question.mode == "search":
-        return civic_free_answers.answer(database, question.question)
+        return civic_free_answers.answer(
+            database,
+            question.question,
+            context_source_id=question.context_source_id,
+            context_source_version=question.context_source_version,
+        )
     user = user or security.require_user(request)
     if question.request_token is None:
         raise HTTPException(422, "Refresh the form before requesting AI assistance.")

@@ -1,0 +1,165 @@
+# Free meeting answers from shared saved context
+
+This is the December 3, 2026 implementation record for
+[issue #21](https://github.com/Y-Just-Y/my-app-studio/issues/21), branch
+`codex/civic-context-answers`, with [draft PR #22](https://github.com/Y-Just-Y/my-app-studio/pull/22). Derrick asked for useful context when asking what
+happened in the latest meeting and chose implementation now. Engineering and
+technical checks are AI-assisted; this does not create learner/team evidence or
+a new Canvas submission.
+
+## What changes
+
+Ask **“What happened in the latest council meeting?”** in the free chatbot.
+The answer identifies the latest past *saved listing*, its schedule/publication
+fields, selected agenda topics, file numbers and reported current matter status.
+Relevant saved excerpts supply additional detail. The meeting profile and chat
+use the same public context builder; neither scrapes the other page's HTML.
+
+After a meeting answer, **“What about accessibility?”** searches that meeting's
+selected linked records. A visible meeting link shows the context, and **Clear**
+removes it. Opening a current meeting/source profile can seed that same reference.
+An unavailable old citation does not seed current context. A new explicit meeting
+date or latest/next selector overrides a previous reference, including short
+follow-ups such as “What about November 5?” and “What about the next one?”
+Unqualified “this meeting” summary/location questions retain the selected profile,
+including an older meeting. Context remembers a meeting; use a file number or
+topic to identify an agenda item.
+An ambiguous or missing date asks for clarification instead of repeating the old
+meeting. Supported unrelated
+weather, Census or explicit introduced-budget questions use their own saved data.
+
+The request sends only the question and, for a free follow-up, the public meeting
+ID and positive source version. This reference stays in page memory; there is no
+localStorage, sessionStorage or server conversation history. It clears on reload
+except for a current profile's explicit seed. The paid AI path does not receive
+these optional fields.
+
+## How the free answer is built
+
+1. Keep the existing CSRF, body/question limits, free-search abuse ceiling and
+   scope/adoption/instruction guards.
+2. Resolve the date/direction in America/New_York. Latest/last/recent means a past
+   saved listing; next/upcoming means a future one. Filter before retaining fifty
+   candidate listings, exclude explicitly cancelled directional listings, and
+   compare aware instants across daylight-saving folds. A missing/naive start time
+   cannot establish whether today's meeting is already past.
+3. Read the selected public record, profile fields and up to 25 linked item
+   records in one read-only SQLite transaction. Link only by the saved official
+   event ID. Select up to three current chunks per record, with a 32,000-byte
+   serialized-card limit. This is selected coverage, not a full agenda.
+4. Choose an overview or question-relevant saved fields and excerpts. Long legal
+   titles use a bounded copied purpose clause or a window around the requested
+   words; generic metadata headings are not presented as useful excerpts. Each
+   file number appears once, and shortened text carries an ellipsis. Cite actual
+   current record chunks used; the computed profile summary is presentation,
+   not an additional official source. Unknown topics stay unsupported.
+5. Re-read the public context before replying. If its relevant signature/version
+   changed, ask the visitor to retry instead of attaching new citations to old
+   prose. Old client references also require a fresh question/profile.
+6. Show the strongest used source first, with other sources behind **Show more**.
+
+For topical questions, the composer removes question/calendar filler and uses
+simple plural normalization. Its lexical score is twice the term overlap with
+passage text, plus overlap with title/file/type/status fields. It selects the
+best current passage per matching item, up to three distinct items. A copied
+purpose/topic window is at most 260 characters for a title and 240 for an added
+excerpt; the complete answer stays within 2,000 characters. These are transparent
+retrieval and formatting rules, not semantic model reasoning.
+
+Free meeting lookup reads current saved passages directly and does not require a
+new query embedding or complete vector coverage. The composer performs bounded
+answer assembly after that retrieval. It makes zero
+model/embedding calls and cannot provide unrestricted LLM reasoning. The optional
+paid mode remains available for flexible interpretation of retrieved public
+evidence, with its existing controls.
+
+## Evidence boundaries
+
+“What happened?” produces useful **saved-record context**. A scheduled time,
+agenda marked Final, matter status such as Adopted, or a saved minutes/video link
+does not prove what was said, who attended, who voted or which action happened at
+that meeting. Exact outcome questions stay unverified until appropriate action,
+minutes or transcript evidence is actually imported and checked. Video playback
+does not transcribe/index its contents.
+
+No private briefing draft, account/session, review note or user instruction from
+a source becomes answer evidence. Source markup and quoted instructions stay
+inert. The change does not refresh ETL, buy embeddings, reset usage, alter roles,
+resubmit coursework or claim that all feeds are current.
+
+## Where the work lives
+
+| Behavior | Files |
+| --- | --- |
+| Shared public reader and bounded current chunks | `app/civic_sources.py`, `app/civic_store.py` |
+| Date/meeting selection and answer dispatch | `app/civic_free_answers.py`, `app/civic_briefings.py` |
+| Pure context/excerpt composer | `app/civic_meeting_answer.py` |
+| Strict free-only public reference fields | `app/features/civic.py` |
+| Visible selection, Clear and ephemeral follow-ups | `app/static/civic.js`, `app/templates/civic_chat_panel.html` |
+| Synthetic data, privacy and actual browser checks | `tests/test_civic_meeting_answer.py`, `tests/test_civic_free_answers.py`, `tests/browser/test_civic_chat_ui.py` |
+
+## Verification and release
+
+The normal APP-003 check passed on December 3 (final timestamp in the linked receipt):
+Black/Pylint, **865 unit/integration checks, 18 cumulative contracts and 41 real
+Chromium journeys (924 total)**. The retained result matches the current source
+fingerprint. Synthetic cases cover past/future selection, DST, current citations,
+changed sources, private-data exclusion, strict reference validation, zero paid
+calls and normal free counters; browser cases cover full chat/widget follow-ups,
+Clear, source seeding, mobile controls, hostile metadata and paid retry exclusion.
+
+Actual isolated-browser checking used a separate copy of the live public corpus,
+with no production accounts or keys. The December 2 listing returned files
+26-1538 and 26-1613, their private-roadways/redevelopment purpose clauses and
+reported First Reading status. A redevelopment follow-up chose the corresponding
+item passage first. Initial real-data checking caught and corrected a repeated
+file prefix and an unhelpful generic-heading excerpt before release.
+
+All four live databases were backed up consistently and a separate,
+network-disabled restore reproduced every archived table and schema object.
+[The local receipt](checks/civic-context-local-2026-12-03.json) records this scope.
+Final review also caught and corrected short date/direction follow-ups that
+could silently reuse the old meeting; the same date ambiguity policy now applies
+to those selectors. Live checking also identified and corrected an unqualified
+“this meeting” question replacing an older profile with the newest listing.
+The final functional source is **ee1518c4ea836124f30029ea57e7d15b1c976c9b**,
+activated at **10:10:52 a.m. Eastern on December 3**. Its Linux image is
+`sha256:fd39cc94b0cab729bb0ef2ffbf269f8608bbbb1ac437dce945a41cd472128ce7`.
+An isolated, network-disabled image checked 101 shipped source files against Git,
+ten public pages, hashed assets, layout persistence and the free-context cases,
+including an older profile with a newer listing present. No live runtime was
+mounted for that probe.
+
+Actual hosted checks passed **thirteen pages and seventeen hashed assets**.
+The live latest answer retained the December 2 roadway/redevelopment purposes;
+a short redevelopment follow-up put its actual item first. A short date question
+switched to November 24, and a vote question declined to invent an outcome.
+After the final context correction, “Summarize this meeting” in the November 24
+profile's widget stayed on November 24. Clear and keyboard access to the visible
+meeting link were checked. The hosted receipt identifies the initial and final
+checked revisions separately.
+
+Every preexisting table row/schema object survived the guarded activation; no
+new schema was added. Existing account/draft/usage/admin, proxy, private
+environments and timers were retained. Separate before/after restores of all
+four databases matched their archived fingerprints without replacing live data.
+All three paid-usage tables also stayed identical across deployment and the five
+free browser questions; normal free counters were retained. **Zero model or
+embedding calls** were made for this extension.
+
+[Linux CI passed on the functional release](https://github.com/Y-Just-Y/my-app-studio/actions/runs/47134865517).
+Windows CI is still unverified; earlier Windows runs stalled/cancelled, and this
+PR remains a draft. Documentation commits can start later CI runs and do not
+change the deployed functional bytes. The existing partial vector coverage,
+upstream check failures and missing minutes/transcripts remain explicit limits.
+See the [sanitized hosted receipt](checks/civic-context-hosted-2026-12-03.json).
+Earlier verification stays historical in the
+[widgets/source guide](civic-widgets-and-sources.md).
+
+The first live overview check shows the December 2 agenda context and its free
+mode. The final profile control check shows the older meeting selection after
+its corrected answer.
+
+![Live free meeting overview](checks/images/civic-context-summary-2026-12-03.jpg)
+
+![Live widget retaining its selected older meeting](checks/images/civic-context-controls-2026-12-03.jpg)

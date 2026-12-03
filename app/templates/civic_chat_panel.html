@@ -1,12 +1,12 @@
 {% set compact = compact|default(false) %}
 {% set chat_prefix = chat_prefix|default('') %}
-  <section class="chat-panel" aria-labelledby="{{ chat_prefix }}chat-title">
+  <section class="chat-panel" aria-labelledby="{{ chat_prefix }}chat-title"{% if source_reader is defined and source_reader.meeting and source_reader.citation_exact is sameas true %} data-meeting-seed data-meeting-source-id="{{ source_reader.source_id }}" data-meeting-source-version="{{ source_reader.current_version }}" data-meeting-title="{{ source_reader.title }}"{% endif %}>
     <div class="card-top"><{% if compact %}h3{% else %}h2{% endif %} id="{{ chat_prefix }}chat-title">Your civic question</{% if compact %}h3{% else %}h2{% endif %}><span class="badge" data-chat-badge>Saved records · free</span></div>
     <p class="muted">{% if compact %}Ask about Newark records, Census estimates or weather. Check source dates; leave out personal information.{% else %}Ask about Newark records, Newark Census estimates or Newark weather. Check each answer’s source period and fetch date. Keep personal information out of your question.{% endif %}</p>
     {% if not compact %}<div class="question-examples" aria-label="Example questions">
       <button type="button" data-question="When was the latest meeting in the imported Newark council records?">Latest imported meeting</button>
       <button type="button" data-question="Where was the Municipal Council meeting?">Meeting location</button>
-      <button type="button" data-question="Summarize the latest council meeting agenda.">Selected agenda topics</button>
+      <button type="button" data-question="What happened in the latest council meeting?">Latest meeting summary</button>
       {% if civic.budget.available %}<button type="button" data-question="What total general appropriations, including the reserve for uncollected taxes, does Newark's introduced 2026 budget list?">Introduced 2026 budget</button>{% endif %}
       <button type="button" data-question="What is Newark's latest Census population estimate, and which year is it for?">Newark population and year</button>
       <button type="button" data-question="What is the saved Newark weather forecast?">Newark weather forecast</button>
@@ -17,6 +17,8 @@
       <textarea id="{{ chat_prefix }}civic-question" name="question" rows="{{ 2 if compact else 3 }}" minlength="3" maxlength="1000" required placeholder="Ask about the imported Newark records…" aria-describedby="{{ chat_prefix }}question-keys"></textarea>
       <p class="field-help" id="{{ chat_prefix }}question-keys">Enter to send · Shift+Enter for a new line.</p>
       <div class="question-options"><label for="{{ chat_prefix }}answer-mode">Answer mode</label><select id="{{ chat_prefix }}answer-mode" name="mode" aria-describedby="{{ chat_prefix }}civic-access-message"><option value="search" selected>Answer from saved records · free</option><option value="ai" {% if access_state != 'available' %}disabled{% endif %}>AI answer with citations</option></select></div>
+      <div class="meeting-context" data-meeting-context hidden><p>Using saved meeting: <a data-meeting-context-link></a></p><button type="button" data-clear-meeting-context aria-label="Clear saved meeting">Clear</button></div>
+      <p class="field-help" data-meeting-followup-help>Free replies use saved records. A meeting selection keeps short follow-up questions on that meeting.</p>
       <div class="assistant-access" data-ai-access data-state="{{ access_state }}">
         {% if compact %}
         <div class="assistant-access-actions"><span data-ai-login {% if access_state != 'login_required' %}hidden{% endif %}><a href="/login">Log in for AI answers</a> <span aria-hidden="true">·</span> <a href="/signup">Create an account</a></span></div>

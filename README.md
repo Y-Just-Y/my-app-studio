@@ -7,6 +7,7 @@ source-cited OpenAI answers.
 
 ## Current project
 
+- [Free meeting context and follow-up answers](docs/civic-meeting-context.md)
 - [Personal dashboard, compact chatbot and meeting profiles](docs/civic-widgets-and-sources.md) · [hosted checks and current limits](docs/checks/civic-widgets-hosted-2026-12-02.json) · [live feature documentation](https://civic.lwdgyasteri.com/research#research-current-features)
 - [Checked-release workflow and setup](docs/checked-release.md) · [published briefings](https://civic.lwdgyasteri.com/briefings/published)
 - [Guarded AI assistant and meeting-summary guide](docs/civic-assistant.md) · [primary-sourced safety research](docs/research/civic-ai-safety.md)

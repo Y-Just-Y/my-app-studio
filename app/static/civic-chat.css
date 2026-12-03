@@ -49,6 +49,35 @@
   overflow-wrap: anywhere;
 }
 
+.meeting-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.meeting-context p { flex: 1 1 160px; margin: 0; }
+.meeting-context a { font-weight: 650; }
+.meeting-context button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+.meeting-context button:focus-visible, .meeting-context a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .assistant-schedule {
   margin: 8px 0;
   padding-left: 18px;

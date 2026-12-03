@@ -1,12 +1,15 @@
 """Free, bounded readers of saved public evidence; never fetch or generate."""
 
 from contextlib import closing
+import hashlib
+import json
 from pathlib import Path
 import re
 import sqlite3
 from urllib.parse import urlencode, urlsplit
 
 from app import civic_assistant, civic_live, civic_live_format, civic_meeting_media
+from app import civic_store
 from app.civic_store import SOURCE_HOSTS, source_row
 
 SOURCE_ID = re.compile(r"[A-Za-z0-9._-]{1,100}")
@@ -195,6 +198,7 @@ def _meeting_profile(source, linked):
         if url:
             items.append(
                 {
+                    "source_id": record["source_id"],
                     "file_number": _scalar(details.get("matter_file"))
                     or "Not supplied",
                     "title": record["title"],
@@ -249,7 +253,7 @@ def _meeting_profile(source, linked):
     }
 
 
-def _read_record(database, source_id):
+def _read_record(database, source_id, *, with_evidence=False):
     path = Path(database)
     if not path.is_file() or path.is_symlink():
         return None
@@ -293,9 +297,58 @@ def _read_record(database, source_id):
                     (event_id,),
                 ):
                     linked.append(source_row(item))
+            if with_evidence:
+                evidence = civic_store.context_chunks(
+                    connection, [source_id, *(row["source_id"] for row in linked)]
+                )
+                return source, chunks, linked, evidence
             return source, chunks, linked
     except (sqlite3.Error, ValueError, OSError):
         return None
+
+
+def meeting_context(database, source_id):
+    """Share the reader's public snapshot and profile with free meeting answers."""
+    if not isinstance(source_id, str) or not re.fullmatch(
+        r"newark-meeting-[1-9][0-9]{0,12}", source_id
+    ):
+        return None
+    saved = _read_record(database, source_id, with_evidence=True)
+    if saved is None:
+        return None
+    source, _, linked, evidence = saved
+    if source["metadata"].get("kind") != "meeting" or not _official_url(source["url"]):
+        return None
+    profile = _meeting_profile(source, linked)
+    cards, size = [], 0
+    truncated = False
+    for card in civic_assistant.source_cards(
+        row for row in evidence if _official_url(row["url"])
+    ):
+        encoded = json.dumps(card, ensure_ascii=False).encode("utf-8")
+        if size + len(encoded) > 32_000:
+            truncated = True
+            continue
+        cards.append(card)
+        size += len(encoded)
+    if not cards or cards[0]["source_id"] != source_id:
+        return None
+    identity = {
+        "profile": profile,
+        "cards": [
+            {key: value for key, value in card.items() if key != "fetched_at"}
+            for card in cards
+        ],
+    }
+    signature = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    return {
+        "profile": profile,
+        "cards": cards,
+        "truncated": truncated,
+        "signature": signature,
+    }
 
 
 def record_view(database, source_id, *, version=None, chunk=None):

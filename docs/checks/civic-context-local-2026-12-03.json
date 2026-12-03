@@ -1,0 +1,65 @@
+{
+  "recorded_at": "2026-12-03T15:07:17.238936+00:00",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/21",
+  "branch": "codex/civic-context-answers",
+  "base_commit": "e159a18c108de92dec98eb6c7080793e8e7610bb",
+  "command": "./.venv/bin/python studio.py check",
+  "black": "passed",
+  "pylint_app_and_tooling": "passed",
+  "unit_integration_passed": 865,
+  "cumulative_contracts_passed": 18,
+  "actual_chromium_journeys_passed": 41,
+  "total_passed": 924,
+  "current_source_fingerprint_verified": true,
+  "changed_behavior": {
+    "latest_is_past_saved_listing": true,
+    "filter_before_fifty_candidates": true,
+    "dst_fold_uses_aware_instants": true,
+    "shared_public_profile_snapshot": true,
+    "topic_followups_stay_with_meeting": true,
+    "all_used_items_cite_current_chunks": true,
+    "changed_context_declines": true,
+    "strict_public_reference_and_version_validation": true,
+    "paid_requests_exclude_context": true,
+    "private_tables_and_paid_ledger_preserved_in_http_checks": true,
+    "context_is_page_memory_only": true,
+    "short_date_and_next_one_override_previous_context": true,
+    "unqualified_this_meeting_retains_older_profile": true
+  },
+  "actual_isolated_browser": {
+    "source": "separate copy of the live public corpus backup; no production accounts or keys",
+    "page": "http://127.0.0.1:49204/ask",
+    "first_question": "What happened in the latest council meeting?",
+    "selected_source": "newark-meeting-302237",
+    "saved_date": "2026-12-02",
+    "selected_files": [
+      "26-1538",
+      "26-1613"
+    ],
+    "reported_status": "First Reading",
+    "summary_retains": [
+      "private roadways/new addresses purpose",
+      "redevelopment plan block 5090 and lot details"
+    ],
+    "followup": "What about the redevelopment plan?",
+    "followup_primary_source": "newark-agenda-518036",
+    "provider_enabled": false,
+    "new_model_calls": 0
+  },
+  "backup_before": {
+    "consistent_sqlite_backups": 4,
+    "separate_restore": "passed",
+    "network": "none",
+    "all_table_rows_and_schema_match": true,
+    "live_data_replaced": false
+  },
+  "model_calls_for_this_change": 0,
+  "embedding_calls_for_this_change": 0,
+  "ci": "Not yet started for this branch; parent Linux passed, parent Windows cancelled/unresolved.",
+  "deployment": "Pending candidate image and hosted verification; no live deployment claimed by this local record.",
+  "limits": [
+    "Selected agenda metadata and copied excerpts do not establish actual discussion, votes or occurrence.",
+    "No video transcription, full minutes import or unrestricted LLM reasoning.",
+    "Existing partial semantic index and stale upstream feeds are separate from this free context layer."
+  ]
+}

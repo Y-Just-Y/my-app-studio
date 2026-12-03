@@ -6,15 +6,55 @@ actual evidence; pending is a valid state. Keep explanations/help in
 
 ## Current stage
 
-- **Current feature:** Account dashboard layouts, compact saved-record answers, source readers and meeting profiles with automatic official recording discovery.
+- **Current feature:** Contextual free meeting answers using the public profile snapshot, alongside account dashboard layouts, source readers and automatic recording discovery.
 - **Status:** APP-003 is present in merged PR #6. The authorized extension has real Newark ETL, SQLite/FTS5, sqlite-vec embeddings, hybrid retrieval and an OpenAI chatbot. Local full checks passed November 10, 2026. Hosted verification and publication are recorded separately below.
-- **Next step:** Retain the deployed extension and published verification; investigate the unfinished Windows CI check while keeping PR #20 a draft. Retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build/Review 3 history and private reflection boundaries.
+- **Next step:** Retain the deployed contextual-answer extension and its published evidence; Windows CI remains unfinished, so keep PRs #20/#22 in draft. Retain each teammate's actual contribution/check notes separately. Preserve individual/Plan/Build/Review 3 history and private reflection boundaries.
 - **Implementation marker:** 3 after explicit cumulative APP-003 checks passed; normal full check also passed.
 
 This repository owns application code. The original three lessons did not include
 deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
+
+## Free meeting context · December 3, 2026 Eastern
+
+Derrick reported that asking what happened in the latest meeting provides too
+little context. He requested project notes, then explicitly chose implementation
+now. [Issue #21](https://github.com/Y-Just-Y/my-app-studio/issues/21), branch
+`codex/civic-context-answers`, tracks the AI-assisted change and
+[the context guide](docs/civic-meeting-context.md) records behavior and checks.
+
+Reuse one read-only snapshot of the public source profile, current passages and
+selected agenda records linked by official event ID. Interpret latest/last/recent
+as the latest past saved listing, filtering before the catalog limit. Free mode
+assembles checked fields and relevant copied excerpts without a model, embedding,
+upstream request, new database or private-draft access. Keep question topics
+within the selected meeting and cite each current passage used.
+
+Keep only a versioned public meeting reference in page memory for follow-up
+questions. Show the selected meeting and a Clear control, validate both reference
+fields on the server, and reject changed context instead of silently changing its
+meaning. Explicit dates/latest/next select new context; unrelated supported data
+questions clear it. Paid mode retains its existing input and usage boundary.
+Schedules, agenda publication labels, reported matter status and video/minutes
+links do not establish occurrence, discussion or votes. Unsupported outcomes
+remain gaps. Preserve coursework history and actual teammate evidence separately.
+
+**Verified release:** source `ee1518c` activated December 3 at 10:10:52 a.m.
+Eastern. Full local APP-003 checks passed Black/Pylint, 865 unit/integration
+cases, 18 contracts and 41 actual Chromium journeys (924 total). Linux CI passed
+on this functional source; Windows is still running/unverified and
+[PR #22](https://github.com/Y-Just-Y/my-app-studio/pull/22) stays a draft.
+An isolated Linux image matched 101 shipped source files and passed ten pages,
+free overview/follow-up, stale context, short-date override and older-profile
+retention checks. Hosted checks passed thirteen pages/seventeen hashed assets.
+Actual browser checks confirmed useful topics, source priority, explicit date
+changes, an unsupported vote question and “this meeting” on an older profile.
+All existing table rows/schema objects, paid usage, approved admin role,
+configuration/proxy/timers and the shared group record were preserved. Separate
+before/after four-database restores passed. All three paid-ledger tables remained
+identical through deployment and five free browser questions. No model or
+embedding calls were made. See the [hosted receipt](docs/checks/civic-context-hosted-2026-12-03.json).
 
 ## Personal dashboard and source readers · December 2, 2026 Eastern
 
