@@ -323,13 +323,23 @@ async def briefing_create(request: Request):
 
 
 @router.get("/briefings/published", include_in_schema=False)
-def published_briefings(request: Request):
-    """Anonymous visitors see only deliberately published safe summaries."""
+def published_briefings(request: Request, q: str = ""):
+    """List deliberately published summaries, optionally filtered by title."""
+    query = q.strip()
+    publications = civic_briefings.published(_path(request))
+    if query:
+        folded_query = query.casefold()
+        publications = [
+            publication
+            for publication in publications
+            if folded_query in publication["title"].casefold()
+        ]
     return render(
         request,
         "briefing_published_list.html",
         {
-            "publications": civic_briefings.published(_path(request)),
+            "publications": publications,
+            "query": query,
         },
     )
 

@@ -831,6 +831,27 @@ def test_public_payload_contains_only_sanitized_snapshot_and_private_note_never_
     assert desk.client.get(location, follow_redirects=False).status_code == 303
 
 
+def test_publication_list_searches_published_titles(desk):
+    _, public_url = _published(desk)
+    title = civic_briefings.published(desk.path)[0]["title"]
+    desk.client.cookies.clear()
+    list_url = "/briefings/published"
+
+    match = desk.client.get(list_url, params={"q": f"  {title.swapcase()}  "})
+    assert match.status_code == 200
+    assert public_url in match.text
+    assert match.context["query"] == title.swapcase()
+
+    miss = desk.client.get(list_url, params={"q": "unlikely-title-needle-3849"})
+    assert miss.status_code == 200
+    assert public_url not in miss.text
+    assert "No published briefings match your search." in miss.text
+
+    blank = desk.client.get(list_url, params={"q": "  "})
+    assert blank.status_code == 200
+    assert public_url in blank.text
+
+
 def test_other_admin_and_anonymous_users_have_no_review_or_publish_authority(desk):
     location = _reviewable(desk)
     database.set_role(desk.settings, "other_member", "admin")
