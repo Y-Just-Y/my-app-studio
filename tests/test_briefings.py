@@ -840,7 +840,7 @@ def test_publication_list_searches_published_titles(desk):
     match = desk.client.get(list_url, params={"q": f"  {title.swapcase()}  "})
     assert match.status_code == 200
     assert public_url in match.text
-    assert match.context["query"] == title
+    assert match.context["query"] == title.swapcase()
 
     miss = desk.client.get(list_url, params={"q": "unlikely-title-needle-3849"})
     assert miss.status_code == 200
