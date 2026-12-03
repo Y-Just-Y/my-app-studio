@@ -1,0 +1,116 @@
+{
+  "functional_source_commit": "5e324cb00aa8f107364003300381c402559186ba",
+  "image": "sha256:ccce87b8020a0249ef6ee23e7c92ce7624c083c61fb6e2b2895c5b95a17b7347",
+  "source_archive_sha256": "bf878fe5eef1282b0123d023e4367ff1b6dfec9ee1828f3dd8db56b94f4603c3",
+  "pull_request": "https://github.com/Y-Just-Y/my-app-studio/pull/27",
+  "ci_run": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/47203830706",
+  "local_checks": {
+    "unit_integration": 867,
+    "contracts": 18,
+    "actual_chromium": 42,
+    "total": 927,
+    "source_fingerprint_matches": true
+  },
+  "candidate_image": {
+    "network": "none",
+    "verified_shipped_files": 103
+  },
+  "activation": {
+    "status": "activated",
+    "source_commit": "5e324cb00aa8f107364003300381c402559186ba",
+    "image": "sha256:ccce87b8020a0249ef6ee23e7c92ce7624c083c61fb6e2b2895c5b95a17b7347",
+    "healthy": true,
+    "data_preservation": "passed",
+    "new_dashboard_table_added": false,
+    "candidate_tag": "newark-civic-pulse:candidate-5e324cb00aa8",
+    "existing_usage": "preserved"
+  },
+  "https": {
+    "status": "passed",
+    "verified_at": "2026-12-03T21:12:22.088888+00:00",
+    "expected_source_commit": "5e324cb00aa8f107364003300381c402559186ba",
+    "expected_image": "sha256:ccce87b8020a0249ef6ee23e7c92ce7624c083c61fb6e2b2895c5b95a17b7347",
+    "https_routes": [
+      "/",
+      "/ask",
+      "/health",
+      "/group-plan"
+    ],
+    "unique_chat_asset_sha256": {
+      "/static/civic-chat.css": "c0637bef4b01f0fe68c1fe8e1bb8a0e5d4505fa40fb1245ab65d39fdddd19d1d",
+      "/static/civic.js": "990209ceee93fbf57be16d94df237eda0255427a19914eb5140004623de0bcc5"
+    },
+    "group_record_sha256": "49bed93fa8aba8921eef79c4790c2f57332714c99b3be2213f97fed008a448f5",
+    "model_requests": 0,
+    "scope": "Public GET smoke checks. Normal anonymous page bookkeeping can occur."
+  },
+  "free_hosted_check": {
+    "verified_at": "2026-12-03T21:12:21.626640+00:00",
+    "questions": [
+      {
+        "question": "When and where was the November 24 council meeting scheduled?",
+        "characters": 172,
+        "citation_ids": [
+          "newark-meeting-302235-v1-001"
+        ],
+        "insufficient_evidence": false
+      },
+      {
+        "question": "What about towing?",
+        "characters": 211,
+        "citation_ids": [
+          "newark-agenda-517769-v2-001"
+        ],
+        "insufficient_evidence": false
+      },
+      {
+        "question": "Did the council pass the towing ordinance?",
+        "characters": 171,
+        "citation_ids": [],
+        "insufficient_evidence": true
+      }
+    ],
+    "towing_answer": "\u2022 Ordinance 26-1443 concerns municipal towing and impound facilities. Listed status: Public Hearing, Second Reading and Final Passage.\nThe saved listing does not confirm what happened or whether any item passed.",
+    "towing_original_characters": 590,
+    "towing_has_saved_excerpt": true,
+    "model_or_embedding_requests": 0
+  },
+  "browser": {
+    "hosted_widget_primary_citation_visible": true,
+    "hosted_saved_excerpts_collapsed": true,
+    "local_keyboard_expansion_verified": true,
+    "local_390px_no_horizontal_overflow": true,
+    "hosted_screenshot_sha256": "f011666d4fdfdf825e05614bd27ff7c14e0896cc6343bbc74300da21d205c2e5"
+  },
+  "separate_restores": [
+    {
+      "phase": "before",
+      "databases": 4,
+      "integrity": "ok",
+      "all_archived_table_rows_and_schema_objects_match": true,
+      "dashboard_preferences_restored": true,
+      "dashboard_layout_rows_restored": 0,
+      "dfp_admin": true,
+      "network": "none",
+      "live_data_replaced": false,
+      "model_or_embedding_calls": 0,
+      "group_record_sha256": "49bed93fa8aba8921eef79c4790c2f57332714c99b3be2213f97fed008a448f5",
+      "archive_sha256": "5bf46b9e71f2dc55e528e0e4f305a75935ce12647c67bfc36796668557f03184"
+    },
+    {
+      "phase": "after",
+      "databases": 4,
+      "integrity": "ok",
+      "all_archived_table_rows_and_schema_objects_match": true,
+      "dashboard_preferences_restored": true,
+      "dashboard_layout_rows_restored": 0,
+      "dfp_admin": true,
+      "network": "none",
+      "live_data_replaced": false,
+      "model_or_embedding_calls": 0,
+      "group_record_sha256": "49bed93fa8aba8921eef79c4790c2f57332714c99b3be2213f97fed008a448f5",
+      "archive_sha256": "32a3454a93b1ac65aba6ea1f5baecd2786196548e7134fadad933cbdd754103b"
+    }
+  ],
+  "paid_mode": "Prompt guidance and existing safeguards verified with mocks. No new paid request was made."
+}

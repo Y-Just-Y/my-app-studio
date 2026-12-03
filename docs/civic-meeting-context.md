@@ -16,6 +16,13 @@ Try **“When and where was the November 24 council meeting scheduled?”** foll
 by **“What about towing?”** The answer identifies ordinance 26-1443 and its
 listed stage. A caveat explains what the listing can establish.
 
+The live towing reply went from 590 to 211 characters while keeping the same
+agenda citation. A question about whether the ordinance passed still returned
+insufficient evidence. The signed-in prompt asks for a direct answer in two or
+three sentences by default, with more detail when requested or needed for
+accuracy. See [PR #27](https://github.com/Y-Just-Y/my-app-studio/pull/27) and the
+[hosted check](checks/concise-civic-hosted-2026-12-03.json).
+
 Ask **“What happened in the latest council meeting?”** in the free chatbot.
 The answer identifies the latest past *saved listing*, its schedule/publication
 fields, selected agenda topics, file numbers and reported current matter status.
