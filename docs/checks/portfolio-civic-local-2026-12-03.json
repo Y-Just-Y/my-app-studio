@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-12-03T18:32:29.012957+00:00",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/24",
+  "branch": "codex/portfolio-civic-update",
+  "base_commit": "f6dacaed0497ecc031a384752b0491666f299cc4",
+  "scope": "Civic portfolio case, home-card preview, scoped styling and two unchanged public screenshots",
+  "command": "./.venv/bin/python studio.py check",
+  "black": "passed",
+  "pylint": "passed",
+  "unit_integration_passed": 865,
+  "cumulative_contracts_passed": 18,
+  "actual_chromium_journeys_passed": 42,
+  "total_passed": 925,
+  "source_fingerprint": "c30e2303603b236cdcaac4e8be41947a671666b0d165fec099ed4f11515f4303",
+  "current_source_fingerprint_verified": true,
+  "actual_browser": {
+    "local_url": "http://127.0.0.1:49205/portfolio/projects/rag",
+    "desktop_width": 1280,
+    "phone_width": 390,
+    "no_horizontal_overflow": true,
+    "body_font_px": 16,
+    "image_intrinsic_dimensions": [
+      1280,
+      720
+    ],
+    "unchanged_original_image_bytes": true,
+    "history_collapsed_by_default": true,
+    "keyboard_history_toggle": "passed in real Chromium browser test",
+    "screenshots_sha256": {
+      "civic-portfolio-desktop-2026-12-03.jpg": "1e8302ff6cbd22d481fd9401d4121d5b1b0799809e8df03107940e21dd877d5d",
+      "civic-portfolio-phone-2026-12-03.jpg": "b5971499e83dff4e7de8e57f1d21b667b85518de123999711e9046bc58d4cb5e"
+    }
+  },
+  "paid_model_or_embedding_calls": 0,
+  "publication": "Pending candidate image and public HTTPS checks",
+  "coursework": "No new submission or independent human review is claimed"
+}

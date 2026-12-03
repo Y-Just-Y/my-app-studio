@@ -16,6 +16,20 @@ deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
 
+## Civic portfolio refresh · December 3, 2026 Eastern
+
+Derrick requested that the Newark Civic case study reflect the new chatbot and
+recent completed work. [Issue #24](https://github.com/Y-Just-Y/my-app-studio/issues/24),
+branch `codex/portfolio-civic-update`, and
+[the presentation update record](docs/portfolio-civic-update.md) track this
+AI-assisted change. Keep the established portfolio voice/design and original
+attribution, update the Civic home-card preview, and show actual dated screenshots,
+features, safeguards and release/recovery evidence. Describe the implemented
+SQLite/FTS5/vector stack accurately; do not claim a graph database or a newly
+trained LLM. Preserve private reflections, the separate group record, all existing
+backend/security/data behavior and graded-submission history. Verify desktop and
+phone reading and the public evidence links before publishing to the existing host.
+
 ## Free meeting context · December 3, 2026 Eastern
 
 Derrick reported that asking what happened in the latest meeting provides too

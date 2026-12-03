@@ -37,6 +37,22 @@
 .case-trace dd { margin: 0; }
 .case-trace code { font-size: .875rem; overflow-wrap: anywhere; }
 .case-trace-question { padding-left: 18px; border-left: 3px solid var(--orange); }
+.rag-case .rag-experience-note { max-width: 90ch; font-size: 1rem; line-height: 1.75; color: var(--muted); }
+.rag-case .rag-screenshots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.rag-case .rag-screenshots figure { margin: 0; min-width: 0; }
+.rag-case .rag-screenshots img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--line); }
+.rag-case .rag-screenshots figcaption { margin-top: 12px; font-size: .875rem; line-height: 1.65; color: var(--muted); }
+.rag-case .rag-history { padding: 18px 20px; border: 1px solid var(--line); background: #fcfbf7; }
+.rag-case .rag-history summary { display: flex; align-items: center; min-height: 44px; font-size: 1rem; font-weight: 650; cursor: pointer; }
+.rag-case .rag-history summary::before { content: "+"; margin-right: 12px; color: var(--blue); }
+.rag-case .rag-history[open] summary::before { content: "−"; }
+.rag-case .rag-history summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
+.rag-case .rag-history p, .rag-case .rag-history > a { font-size: 1rem; line-height: 1.75; }
+.rag-case .rag-history .case-footnote { font-size: .875rem; }
+@media (max-width: 720px) {
+  .rag-case .rag-screenshots { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rag-case .rag-history { padding: 16px; }
+}
 .group-work { align-items: start; }
 .group-work .eyebrow, .group-work .status { font-size: .875rem; }
 .group-work p:not(.eyebrow), .group-work .text-link { font-size: 1rem; line-height: 1.75; }
