@@ -1,6 +1,8 @@
 """Real Chromium portfolio navigation/layout with isolated, local page delivery."""
 
-from urllib.parse import urlsplit
+import hashlib
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect
 import pytest
@@ -82,3 +84,55 @@ def test_new_cases_open_from_home_and_remain_legible_at_390px(page, client):
         expect(page.get_by_role("link", name="Contact & profiles")).to_have_attribute(
             "href", "/portfolio#contact"
         )
+
+
+def test_civic_case_shows_unchanged_dated_images_and_keyboard_history(page, client):
+    """Public screenshots load locally at both sizes; old evidence stays collapsed."""
+    _visit(page, client, "/portfolio/projects/rag")
+    root = Path(__file__).resolve().parents[2]
+    images = page.locator(".rag-case .rag-screenshots img")
+    expect(images).to_have_count(2)
+    for position, original in enumerate(
+        (
+            "civic-context-controls-2026-12-03.jpg",
+            "civic-context-summary-2026-12-03.jpg",
+        )
+    ):
+        screenshot = images.nth(position)
+        screenshot.scroll_into_view_if_needed()
+        expect(screenshot).to_have_js_property("naturalWidth", 1280)
+        expect(screenshot).to_have_js_property("naturalHeight", 720)
+        expect(screenshot).to_have_attribute("loading", "lazy")
+        expect(screenshot).to_have_attribute("width", "1280")
+        expect(screenshot).to_have_attribute("height", "720")
+        assert len(screenshot.get_attribute("alt")) > 40
+        source = urlsplit(screenshot.get_attribute("src"))
+        expected = (root / "docs" / "checks" / "images" / original).read_bytes()
+        assert client.get(source.path).content == expected
+        assert parse_qs(source.query)["v"] == [hashlib.sha256(expected).hexdigest()]
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for screenshot in images.all():
+            size = screenshot.bounding_box()
+            assert size["width"] <= width and size["height"] > 0
+            assert abs(size["width"] / size["height"] - 1280 / 720) < 0.02
+        captions = page.locator(".rag-screenshots figcaption")
+        expect(captions.nth(0)).to_contain_text("December 3 hosted check")
+        assert captions.evaluate_all(
+            "nodes => nodes.every(node => "
+            "parseFloat(getComputedStyle(node).fontSize) >= 14)"
+        )
+    history = page.locator(".rag-history")
+    expect(history).not_to_have_attribute("open")
+    trace = history.locator("code")
+    expect(trace).to_be_hidden()
+    summary = history.locator("summary")
+    summary.focus()
+    page.keyboard.press("Enter")
+    expect(history).to_have_attribute("open", "")
+    expect(trace).to_be_visible()
+    expect(trace).to_have_text("newark-meeting-302235-v1-001")
+    assert summary.evaluate("node => getComputedStyle(node).outlineStyle") != "none"
+    page.keyboard.press("Enter")
+    expect(trace).to_be_hidden()
