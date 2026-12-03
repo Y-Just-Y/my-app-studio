@@ -249,6 +249,18 @@ def test_free_followup_is_scoped_to_its_public_meeting_and_new_selector_override
     upcoming = _answer(saved, "Summarize the next meeting", **context)
     assert upcoming["meeting_context"]["source_id"] == "newark-meeting-72"
     assert "Affordable housing proposal" in upcoming["answer"]
+    short_next = _answer(saved, "What about the next one?", **context)
+    assert short_next["meeting_context"]["source_id"] == "newark-meeting-72"
+    exact = _answer(saved, "What about December 3, 2026?", **context)
+    assert exact["meeting_context"]["source_id"] == "newark-meeting-73"
+    for question in (
+        "What about November 5?",
+        "What about February 30?",
+        "What about 2028-01-01?",
+    ):
+        unsupported = _answer(saved, question, **context)
+        assert unsupported["insufficient_evidence"] and not unsupported["citation_ids"]
+        assert "meeting_context" not in unsupported
     budget = _answer(saved, "What is the introduced 2026 budget total?", **context)
     assert "meeting_context" not in budget and "$100.00" in budget["answer"]
 

@@ -214,6 +214,16 @@ def _meeting_intent(question):
     )
 
 
+def _context_selector(question):
+    return bool(
+        _MEETING_ANCHOR.search(question)
+        or _DATE.search(question)
+        or re.search(
+            r"\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tomorrow|yesterday)\b", question, re.I
+        )
+    )
+
+
 def _select_meeting(database, question, moment):
     constraint = _date_constraint(question, moment)
     if constraint.get("invalid"):
@@ -837,8 +847,6 @@ def _saved_answer(database, question, moment, reference):
         _STATISTICS.search(question) or re.search(r"\bincome\b", question, re.I)
     ) and not record_context:
         return _statistics(database, question, moment)
-    if _meeting_intent(question):
-        return _meeting(database, question, moment)
     budget = re.search(
         r"\bbudget\b|\bappropriation|reserve for uncollected taxes|municipal taxation",
         question,
@@ -853,6 +861,10 @@ def _saved_answer(database, question, moment, reference):
         )
         and not record_context
     )
+    if _meeting_intent(question) or (
+        reference[0] and not global_budget and _context_selector(question)
+    ):
+        return _meeting(database, question, moment)
     if reference[0] and not global_budget:
         return _followup(database, question, moment, reference)
     if budget:

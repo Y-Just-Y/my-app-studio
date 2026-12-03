@@ -23,7 +23,7 @@ _GENERIC = set(
     "were be been have has had how what when where which who why please tell "
     "show give find know information data city newark civic municipal council "
     "meeting meetings agenda agendas event events most recent latest last previous "
-    "next upcoming happened happen discussed discuss talked came up covered "
+    "next upcoming one ones happened happen discussed discuss talked came up covered "
     "overview summary summarize summarise main point points highlight highlights "
     "more details detail some context content contents recap brief briefly key "
     "important explain explanation saved record records item items matter listed "

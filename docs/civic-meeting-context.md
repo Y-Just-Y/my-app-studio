@@ -2,7 +2,7 @@
 
 This is the December 3, 2026 implementation record for
 [issue #21](https://github.com/Y-Just-Y/my-app-studio/issues/21), branch
-`codex/civic-context-answers`. Derrick asked for useful context when asking what
+`codex/civic-context-answers`, with [draft PR #22](https://github.com/Y-Just-Y/my-app-studio/pull/22). Derrick asked for useful context when asking what
 happened in the latest meeting and chose implementation now. Engineering and
 technical checks are AI-assisted; this does not create learner/team evidence or
 a new Canvas submission.
@@ -19,7 +19,10 @@ After a meeting answer, **“What about accessibility?”** searches that meetin
 selected linked records. A visible meeting link shows the context, and **Clear**
 removes it. Opening a current meeting/source profile can seed that same reference.
 An unavailable old citation does not seed current context. A new explicit meeting
-date or latest/next selector overrides a previous reference. Supported unrelated
+date or latest/next selector overrides a previous reference, including short
+follow-ups such as “What about November 5?” and “What about the next one?”
+An ambiguous or missing date asks for clarification instead of repeating the old
+meeting. Supported unrelated
 weather, Census or explicit introduced-budget questions use their own saved data.
 
 The request sends only the question and, for a free follow-up, the public meeting
@@ -52,7 +55,9 @@ these optional fields.
    prose. Old client references also require a fresh question/profile.
 6. Show the strongest used source first, with other sources behind **Show more**.
 
-The composer performs retrieval and bounded answer assembly. It makes zero
+Free meeting lookup reads current saved passages directly and does not require a
+new query embedding or complete vector coverage. The composer performs bounded
+answer assembly after that retrieval. It makes zero
 model/embedding calls and cannot provide unrestricted LLM reasoning. The optional
 paid mode remains available for flexible interpretation of retrieved public
 evidence, with its existing controls.
@@ -84,7 +89,7 @@ resubmit coursework or claim that all feeds are current.
 
 ## Verification and release
 
-The normal APP-003 check passed on December 3 at 09:53:49 a.m. Eastern:
+The normal APP-003 check passed on December 3 (final timestamp in the linked receipt):
 Black/Pylint, **863 unit/integration checks, 18 cumulative contracts and 41 real
 Chromium journeys (922 total)**. The retained result matches the current source
 fingerprint. Synthetic cases cover past/future selection, DST, current citations,
@@ -102,6 +107,8 @@ file prefix and an unhelpful generic-heading excerpt before release.
 All four live databases were backed up consistently and a separate,
 network-disabled restore reproduced every archived table and schema object.
 [The local receipt](checks/civic-context-local-2026-12-03.json) records this scope.
-Candidate image, CI and hosted verification are pending and will be recorded
-separately. Earlier verification stays historical in the
+Final review also caught and corrected short date/direction follow-ups that
+could silently reuse the old meeting; the same date ambiguity policy now applies
+to those selectors. Candidate image, CI and hosted verification are pending and
+will be recorded separately. Earlier verification stays historical in the
 [widgets/source guide](civic-widgets-and-sources.md).
