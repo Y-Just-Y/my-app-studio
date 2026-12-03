@@ -55,7 +55,37 @@ and [phone](checks/images/civic-portfolio-phone-2026-12-03.jpg) screenshots.
 These checks used no paid model or embedding requests. They supplement the
 functional release's earlier dated 924-check record; they do not replace it.
 
-The existing four-database backup was separately restored and checked before
-publication. Candidate-image verification and public HTTPS results remain pending
-until the hosted receipt is written. No new graded submission or independent
-human review is claimed.
+## Publication and recovery
+
+[Draft PR #25](https://github.com/Y-Just-Y/my-app-studio/pull/25) contains this
+presentation update. Functional source `e9d96b9ac149f7737e817148418503e94f906698`
+is live at the [Civic case study](https://derrickparker.lwdgyasteri.com/portfolio/projects/rag).
+The [hosted receipt](checks/portfolio-civic-hosted-2026-12-03.json) pins its source
+archive and Docker image, the actual Linux CI success, and these observations:
+
+- A network-isolated image probe matched 103 shipped files to Git and checked ten
+  pages and seventeen versioned assets, including the two JPEGs.
+- Public HTTPS checks covered ten pages on the existing Civic and portfolio
+  domains, seventeen versioned assets, direct same-origin JPEG responses and the
+  unchanged group-plan snapshot. Six linked public evidence pages also returned
+  successfully without a sign-in redirect.
+- The live browser loaded both images at their original dimensions, showed
+  16-pixel main prose without horizontal overflow at 1280 and 390 pixels, and
+  opened and closed the dated historical trace by keyboard. The
+  [live desktop](checks/images/civic-portfolio-hosted-2026-12-03.jpg) and
+  [live phone](checks/images/civic-portfolio-hosted-phone-2026-12-03.jpg) screenshots
+  are actual captures.
+- The activation compared all preexisting table rows and schema objects in the
+  four databases immediately before and after app recreation. It preserved them,
+  usage records, account layouts, private environments, Caddy and both timers.
+  Ordinary public-page reads may perform normal anonymous session bookkeeping;
+  the HTTP checks do not claim zero database writes.
+- Both before/after private backups were restored into separate isolated
+  containers. Integrity, rows and schemas matched all four archived databases;
+  no restored data replaced the live volume. Existing images and backups remain.
+
+No model or embedding requests were made. Windows CI was still unverified at this
+publication checkpoint; the Linux result applies to the pinned functional source.
+Final receipt and screenshot commits are documentation only. Keep the PR draft
+for review, and inspect the latest head checks before any merge. No new graded
+submission or independent human review is claimed.

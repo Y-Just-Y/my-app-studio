@@ -1,0 +1,433 @@
+{
+  "verified_at": "2026-12-03T18:43:26.539964+00:00",
+  "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/24",
+  "pull_request": "https://github.com/Y-Just-Y/my-app-studio/pull/25",
+  "functional_source_commit": "e9d96b9ac149f7737e817148418503e94f906698",
+  "source_archive_sha256": "59d5e762788800decbcfad16bc20013feaf58e2d00356d02dd673ff4a473bdcf",
+  "image": "sha256:dff434ce03579bae353dd6209ab7bd840134726efc27a24320db7c842d32604c",
+  "local": {
+    "normal_full_check": "passed",
+    "unit_integration": 866,
+    "cumulative_contracts": 18,
+    "actual_chromium": 42,
+    "total": 926,
+    "current_source_fingerprint_verified": true
+  },
+  "candidate_image": {
+    "status": "passed",
+    "verified_at": "2026-12-03T18:39:15.096436+00:00",
+    "source_commit": "e9d96b9ac149f7737e817148418503e94f906698",
+    "image": "sha256:dff434ce03579bae353dd6209ab7bd840134726efc27a24320db7c842d32604c",
+    "pages": {
+      "/portfolio": {
+        "status": 200,
+        "sha256": "fc5d8ad1c2bdbe9d32a3f22ad8dc7dd887910f28af8919b7dd03fcb5797c9fa8"
+      },
+      "/portfolio/projects/rag": {
+        "status": 200,
+        "sha256": "65f983960c73396d13ae456b9c75a93d5fe6f6918bc9af03dcd77102516a3bc2"
+      },
+      "/portfolio/projects/group": {
+        "status": 200,
+        "sha256": "9f2daafbdab07c274cb1221356b9795256de9b48ad860d8969c42afbe258aa5e"
+      },
+      "/portfolio/projects/asteri": {
+        "status": 200,
+        "sha256": "335a209d93944d3d28ef57bdfc8cd73053d8aa791beb7e379da156c3f8cfab16"
+      },
+      "/": {
+        "status": 200,
+        "sha256": "227d74815971c8e70668bf03143139ecc6aa6ded69f242e6a05d2898cd16027a"
+      },
+      "/ask": {
+        "status": 200,
+        "sha256": "a18b955a8fc4e7dd447c1aa6bf2052eba4dbe8cbc948567227d12ab6c631fa57"
+      },
+      "/research": {
+        "status": 200,
+        "sha256": "42d32daeb5418a03783005de1e7b7c03aaeb00e5189e44dc445285210c8ba7a1"
+      },
+      "/briefings": {
+        "status": 200,
+        "sha256": "cc819dad35dd84b5e2ca519f3d29c60d8c8bebc663999a476a9de15fd38d14aa"
+      },
+      "/health": {
+        "status": 200
+      },
+      "/api/civic/status": {
+        "status": 200
+      }
+    },
+    "assets": {
+      "/static/portfolio.css?v=20d607c42dfa94bf9393b590c461c9fa8022dcab6ed2b4e1e3451594177d4649": {
+        "sha256": "20d607c42dfa94bf9393b590c461c9fa8022dcab6ed2b4e1e3451594177d4649",
+        "content_type": "text/css"
+      },
+      "/portfolio/static/portfolio-civic-answer.jpg?v=8f4bcfd0eaeec42b8da162bfbeb06a40edfe93e74fdf2c1ac86d5445c0686e7d": {
+        "sha256": "8f4bcfd0eaeec42b8da162bfbeb06a40edfe93e74fdf2c1ac86d5445c0686e7d",
+        "content_type": "image/jpeg"
+      },
+      "/portfolio/static/portfolio-civic-context.jpg?v=973529f0979a4785e2b6c4465f3254e2ca73540d51409ea5a02ce4461f16b05d": {
+        "sha256": "973529f0979a4785e2b6c4465f3254e2ca73540d51409ea5a02ce4461f16b05d",
+        "content_type": "image/jpeg"
+      },
+      "/static/dashboard-layout.css?v=575718ad17fcfc414191f59513b36c47918ca95a85effa8e2cda5058a3ba3e8e": {
+        "sha256": "575718ad17fcfc414191f59513b36c47918ca95a85effa8e2cda5058a3ba3e8e",
+        "content_type": "text/css"
+      },
+      "/static/civic-chat.css?v=d86b18ad52a6f0cc862cf093d5a86cac52ec732a5540b8f5a6b5d8bec2ca74a4": {
+        "sha256": "d86b18ad52a6f0cc862cf093d5a86cac52ec732a5540b8f5a6b5d8bec2ca74a4",
+        "content_type": "text/css"
+      },
+      "/static/civic-widget.css?v=5a6e3efed97ed6784e97d5fed960850f9b16ea9e07a44728948cbf311035c31d": {
+        "sha256": "5a6e3efed97ed6784e97d5fed960850f9b16ea9e07a44728948cbf311035c31d",
+        "content_type": "text/css"
+      },
+      "/static/civic-live.js?v=06bbf96cfa09ba37a5cb8da9c7ddcdd185a7a021d1edd0ad88abe9787b94d850": {
+        "sha256": "06bbf96cfa09ba37a5cb8da9c7ddcdd185a7a021d1edd0ad88abe9787b94d850",
+        "content_type": "text/javascript"
+      },
+      "/static/civic-sources.js?v=d9534bd01531dba52be78c475c2ed39cda4b3550adbad823f3d10ce67e9f4916": {
+        "sha256": "d9534bd01531dba52be78c475c2ed39cda4b3550adbad823f3d10ce67e9f4916",
+        "content_type": "text/javascript"
+      },
+      "/static/site.css?v=920b2d6ea2c81aa8bf9bc6f107d184bf3f1170b4ba5e229ba9091baf6c35c547": {
+        "sha256": "920b2d6ea2c81aa8bf9bc6f107d184bf3f1170b4ba5e229ba9091baf6c35c547",
+        "content_type": "text/css"
+      },
+      "/static/civic-live.css?v=e08961cd4f09a41779637c512bf739d48e2db37fe5b08456719fb737e0a1962f": {
+        "sha256": "e08961cd4f09a41779637c512bf739d48e2db37fe5b08456719fb737e0a1962f",
+        "content_type": "text/css"
+      },
+      "/static/dashboard-layout.js?v=c648c28a01c7144241c6f08eac41fd2de1c07ef987576c3b37b57b391b2c0521": {
+        "sha256": "c648c28a01c7144241c6f08eac41fd2de1c07ef987576c3b37b57b391b2c0521",
+        "content_type": "text/javascript"
+      },
+      "/static/civic-widget.js?v=afef07a8583adb402c10b49e4666a38c286eb2fbd0dcdb2d7c34905cc686100e": {
+        "sha256": "afef07a8583adb402c10b49e4666a38c286eb2fbd0dcdb2d7c34905cc686100e",
+        "content_type": "text/javascript"
+      },
+      "/static/civic.js?v=c5a89e55e999ab8cc6a4f2f5743cf614b99f15a5adff1bd96fa971c4d4ce2756": {
+        "sha256": "c5a89e55e999ab8cc6a4f2f5743cf614b99f15a5adff1bd96fa971c4d4ce2756",
+        "content_type": "text/javascript"
+      },
+      "/static/logo.svg?v=4636b0f98a41c369e7e79f77b841451f9b8a0c936bf9228a24336a908b1663db": {
+        "sha256": "4636b0f98a41c369e7e79f77b841451f9b8a0c936bf9228a24336a908b1663db",
+        "content_type": "image/svg+xml"
+      },
+      "/static/civic-chat-page.css?v=72908d1feb8d7bf831c89759aad1d995ebfeb496fba2b57636601ff32fbec68c": {
+        "sha256": "72908d1feb8d7bf831c89759aad1d995ebfeb496fba2b57636601ff32fbec68c",
+        "content_type": "text/css"
+      },
+      "/static/civic-summary.css?v=a65dff2173324136e5b6fa68c22a03a6fdc53b1505edb00171a6932641a5c710": {
+        "sha256": "a65dff2173324136e5b6fa68c22a03a6fdc53b1505edb00171a6932641a5c710",
+        "content_type": "text/css"
+      },
+      "/static/briefings.css?v=85e8a0772902fac75c63c17d52406d74a01b6c81fb10ece068607640a9453380": {
+        "sha256": "85e8a0772902fac75c63c17d52406d74a01b6c81fb10ece068607640a9453380",
+        "content_type": "text/css"
+      }
+    },
+    "shipped_git_manifest_files": 103,
+    "jpeg_assets": 2,
+    "portfolio_copy_and_history_markup": true,
+    "new_jpegs_match_git_manifest": true,
+    "contact_and_case_links": true,
+    "network": "none",
+    "live_runtime_mounted": false,
+    "accounts_created": 0,
+    "explicit_mutation_requests": 0,
+    "provider_requests": 0,
+    "embedding_requests": 0,
+    "normal_anonymous_session_bookkeeping_allowed": true,
+    "checks_scope": "Presentation and GET smoke checks; no new visual, AI-quality, paid, or backend acceptance trial."
+  },
+  "activation": {
+    "activated_at": "2026-12-03T18:40:26.981228+00:00",
+    "source_commit": "e9d96b9ac149f7737e817148418503e94f906698",
+    "archive_sha256": "59d5e762788800decbcfad16bc20013feaf58e2d00356d02dd673ff4a473bdcf",
+    "tracked_source_files": 239,
+    "image": "sha256:dff434ce03579bae353dd6209ab7bd840134726efc27a24320db7c842d32604c",
+    "healthy": true,
+    "previous_four_database_tables_preserved": true,
+    "approved_admin_role_preserved": true,
+    "every_preexisting_table_row_and_schema_object_preserved": true,
+    "new_dashboard_table_added": false,
+    "new_dashboard_table_empty_when_added": false,
+    "existing_dashboard_rows_preserved": true,
+    "candidate_tag": "newark-civic-pulse:candidate-e9d96b9ac149",
+    "additive_schema_tables": [],
+    "original_draft_columns": 14,
+    "existing_usage_charges_and_control_preserved": true,
+    "legacy_request_limits_preserved": true,
+    "caddy_image_start_and_configuration_preserved": true,
+    "both_private_environments_preserved": true,
+    "both_refresh_timers_enabled_active_unchanged": true,
+    "runtime_public_cache": "Not hashed; scheduled refreshes remain enabled.",
+    "model_requests_by_activation_helper": 0,
+    "imports_or_embeddings_by_activation_helper": 0
+  },
+  "public_https": {
+    "status": "passed",
+    "verified_at": "2026-12-03T18:40:41.997702+00:00",
+    "pages": {
+      "https://derrickparker.lwdgyasteri.com/": {
+        "status": 200,
+        "bytes": 11456,
+        "sha256": "fc5d8ad1c2bdbe9d32a3f22ad8dc7dd887910f28af8919b7dd03fcb5797c9fa8",
+        "cache_control": "no-store"
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/rag": {
+        "status": 200,
+        "bytes": 13174,
+        "sha256": "65f983960c73396d13ae456b9c75a93d5fe6f6918bc9af03dcd77102516a3bc2",
+        "cache_control": "no-store"
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/group": {
+        "status": 200,
+        "bytes": 8343,
+        "sha256": "9f2daafbdab07c274cb1221356b9795256de9b48ad860d8969c42afbe258aa5e",
+        "cache_control": "no-store"
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/projects/asteri": {
+        "status": 200,
+        "bytes": 13190,
+        "sha256": "335a209d93944d3d28ef57bdfc8cd73053d8aa791beb7e379da156c3f8cfab16",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/": {
+        "status": 200,
+        "bytes": 28519,
+        "sha256": "17fee938a299178697b5abf2d80a85b76ccec1bba2bfcc6853e6355a18db78a3",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/ask": {
+        "status": 200,
+        "bytes": 13289,
+        "sha256": "55dbfca4e4213a3681545a162714e49617540b436f8af8b60a43eeceff73fc5e",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/research": {
+        "status": 200,
+        "bytes": 32347,
+        "sha256": "23f3b6821268f16c01e2f1b06d570be967d36cfa1b9dd4da04e5cf9871925574",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/briefings": {
+        "status": 200,
+        "bytes": 29419,
+        "sha256": "e4b2ca33c23fa75e67335b27735117283770ca35e61885b6853f335fc4f9a7ca",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/health": {
+        "status": 200
+      },
+      "https://civic.lwdgyasteri.com/api/civic/status": {
+        "status": 200
+      }
+    },
+    "assets": {
+      "https://derrickparker.lwdgyasteri.com/static/portfolio.css?v=20d607c42dfa94bf9393b590c461c9fa8022dcab6ed2b4e1e3451594177d4649": {
+        "status": 200,
+        "sha256": "20d607c42dfa94bf9393b590c461c9fa8022dcab6ed2b4e1e3451594177d4649",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/static/portfolio-civic-answer.jpg?v=8f4bcfd0eaeec42b8da162bfbeb06a40edfe93e74fdf2c1ac86d5445c0686e7d": {
+        "status": 200,
+        "sha256": "8f4bcfd0eaeec42b8da162bfbeb06a40edfe93e74fdf2c1ac86d5445c0686e7d",
+        "content_type": "image/jpeg",
+        "cache_control": "no-store"
+      },
+      "https://derrickparker.lwdgyasteri.com/portfolio/static/portfolio-civic-context.jpg?v=973529f0979a4785e2b6c4465f3254e2ca73540d51409ea5a02ce4461f16b05d": {
+        "status": 200,
+        "sha256": "973529f0979a4785e2b6c4465f3254e2ca73540d51409ea5a02ce4461f16b05d",
+        "content_type": "image/jpeg",
+        "cache_control": "no-store"
+      },
+      "https://civic.lwdgyasteri.com/static/civic-chat.css?v=d86b18ad52a6f0cc862cf093d5a86cac52ec732a5540b8f5a6b5d8bec2ca74a4": {
+        "status": 200,
+        "sha256": "d86b18ad52a6f0cc862cf093d5a86cac52ec732a5540b8f5a6b5d8bec2ca74a4",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-live.css?v=e08961cd4f09a41779637c512bf739d48e2db37fe5b08456719fb737e0a1962f": {
+        "status": 200,
+        "sha256": "e08961cd4f09a41779637c512bf739d48e2db37fe5b08456719fb737e0a1962f",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-live.js?v=06bbf96cfa09ba37a5cb8da9c7ddcdd185a7a021d1edd0ad88abe9787b94d850": {
+        "status": 200,
+        "sha256": "06bbf96cfa09ba37a5cb8da9c7ddcdd185a7a021d1edd0ad88abe9787b94d850",
+        "content_type": "text/javascript",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-sources.js?v=d9534bd01531dba52be78c475c2ed39cda4b3550adbad823f3d10ce67e9f4916": {
+        "status": 200,
+        "sha256": "d9534bd01531dba52be78c475c2ed39cda4b3550adbad823f3d10ce67e9f4916",
+        "content_type": "text/javascript",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-widget.css?v=5a6e3efed97ed6784e97d5fed960850f9b16ea9e07a44728948cbf311035c31d": {
+        "status": 200,
+        "sha256": "5a6e3efed97ed6784e97d5fed960850f9b16ea9e07a44728948cbf311035c31d",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-widget.js?v=afef07a8583adb402c10b49e4666a38c286eb2fbd0dcdb2d7c34905cc686100e": {
+        "status": 200,
+        "sha256": "afef07a8583adb402c10b49e4666a38c286eb2fbd0dcdb2d7c34905cc686100e",
+        "content_type": "text/javascript",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic.js?v=c5a89e55e999ab8cc6a4f2f5743cf614b99f15a5adff1bd96fa971c4d4ce2756": {
+        "status": 200,
+        "sha256": "c5a89e55e999ab8cc6a4f2f5743cf614b99f15a5adff1bd96fa971c4d4ce2756",
+        "content_type": "text/javascript",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/dashboard-layout.css?v=575718ad17fcfc414191f59513b36c47918ca95a85effa8e2cda5058a3ba3e8e": {
+        "status": 200,
+        "sha256": "575718ad17fcfc414191f59513b36c47918ca95a85effa8e2cda5058a3ba3e8e",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/dashboard-layout.js?v=c648c28a01c7144241c6f08eac41fd2de1c07ef987576c3b37b57b391b2c0521": {
+        "status": 200,
+        "sha256": "c648c28a01c7144241c6f08eac41fd2de1c07ef987576c3b37b57b391b2c0521",
+        "content_type": "text/javascript",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/logo.svg?v=4636b0f98a41c369e7e79f77b841451f9b8a0c936bf9228a24336a908b1663db": {
+        "status": 200,
+        "sha256": "4636b0f98a41c369e7e79f77b841451f9b8a0c936bf9228a24336a908b1663db",
+        "content_type": "image/svg+xml",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/site.css?v=920b2d6ea2c81aa8bf9bc6f107d184bf3f1170b4ba5e229ba9091baf6c35c547": {
+        "status": 200,
+        "sha256": "920b2d6ea2c81aa8bf9bc6f107d184bf3f1170b4ba5e229ba9091baf6c35c547",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-chat-page.css?v=72908d1feb8d7bf831c89759aad1d995ebfeb496fba2b57636601ff32fbec68c": {
+        "status": 200,
+        "sha256": "72908d1feb8d7bf831c89759aad1d995ebfeb496fba2b57636601ff32fbec68c",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/briefings.css?v=85e8a0772902fac75c63c17d52406d74a01b6c81fb10ece068607640a9453380": {
+        "status": 200,
+        "sha256": "85e8a0772902fac75c63c17d52406d74a01b6c81fb10ece068607640a9453380",
+        "content_type": "text/css",
+        "cache_control": null
+      },
+      "https://civic.lwdgyasteri.com/static/civic-summary.css?v=a65dff2173324136e5b6fa68c22a03a6fdc53b1505edb00171a6932641a5c710": {
+        "status": 200,
+        "sha256": "a65dff2173324136e5b6fa68c22a03a6fdc53b1505edb00171a6932641a5c710",
+        "content_type": "text/css",
+        "cache_control": null
+      }
+    },
+    "explicit_mutation_requests": 0,
+    "provider_requests": 0,
+    "embedding_requests": 0,
+    "normal_anonymous_session_bookkeeping_allowed": true,
+    "boundary": "Normal anonymous page/session bookkeeping allowed; no account/role/draft/AI mutation requests, login, imports, or provider calls.",
+    "checks_scope": "HTTPS GET/markup/asset evidence; not a new browser, AI-quality, peer, or full backend acceptance trial.",
+    "expected_source_commit": "e9d96b9ac149f7737e817148418503e94f906698",
+    "expected_image": "sha256:dff434ce03579bae353dd6209ab7bd840134726efc27a24320db7c842d32604c",
+    "portfolio": {
+      "current_copy_and_collapsed_history_markup": true,
+      "home_contact_and_case_links": true,
+      "screenshots_direct_personal_https_200": true,
+      "jpeg_hashes_match_git_manifest": true
+    },
+    "corpus": {
+      "sources": 19,
+      "chunks": 20
+    },
+    "compatible_vectors": {
+      "indexed_chunks": 11,
+      "total_chunks": 20,
+      "complete": false
+    },
+    "existing_group_record_sha256": "513044b331f678e3d763c6e67b13b68427cf1eca8cf57afdfd78e6e4925f4fad"
+  },
+  "actual_hosted_browser": {
+    "case_url": "https://derrickparker.lwdgyasteri.com/portfolio/projects/rag",
+    "widths": [
+      1280,
+      390
+    ],
+    "no_horizontal_overflow": true,
+    "main_body_font_px": 16,
+    "both_images_loaded_with_intrinsic_1280x720": true,
+    "images_from_personal_origin": true,
+    "historical_trace_keyboard_open_and_close": "passed",
+    "viewport_reset": true,
+    "screenshots_sha256": {
+      "civic-portfolio-hosted-2026-12-03.jpg": "6fe8c0cdda8a46b211b2e64083386c1df4315221eca37656e64c2e1f824d83fb",
+      "civic-portfolio-hosted-phone-2026-12-03.jpg": "6c8e198c4ecb3d5512cce475b997d6b03ed1f1944251543d4bb023aa0a8e89a5"
+    }
+  },
+  "recovery": {
+    "before": {
+      "phase": "before",
+      "databases": 4,
+      "integrity": "ok",
+      "all_archived_table_rows_and_schema_objects_match": true,
+      "dashboard_preferences_restored": true,
+      "dashboard_layout_rows_restored": 0,
+      "dfp_admin": true,
+      "network": "none",
+      "live_data_replaced": false,
+      "model_or_embedding_calls": 0,
+      "archive_sha256": "9829ff687c74e5b2e794b72ef5608c70e613231e541a7c931c1141e0a801c71e"
+    },
+    "after": {
+      "phase": "after",
+      "databases": 4,
+      "integrity": "ok",
+      "all_archived_table_rows_and_schema_objects_match": true,
+      "dashboard_preferences_restored": true,
+      "dashboard_layout_rows_restored": 0,
+      "dfp_admin": true,
+      "network": "none",
+      "live_data_replaced": false,
+      "model_or_embedding_calls": 0,
+      "archive_sha256": "d7e862abb05690a8decb9c9c762b731d429ba02a953e3b0be060b8ba3fbff1b4"
+    },
+    "private_backup_archives_retained": true,
+    "separate_restores_only": true
+  },
+  "ci": {
+    "functional_source_commit": "e9d96b9ac149f7737e817148418503e94f906698",
+    "run_url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/47175767508",
+    "linux_job": "success",
+    "windows_job": "not yet verified",
+    "jobs_at_check": [
+      {
+        "id": 144501116853,
+        "name": "windows",
+        "status": "in_progress",
+        "conclusion": null,
+        "started_at": "2026-12-03T18:36:58Z",
+        "completed_at": null,
+        "html_url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/47175767508/job/144501116853"
+      },
+      {
+        "id": 144501117396,
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-03T18:36:58Z",
+        "completed_at": "2026-12-03T18:39:42Z",
+        "html_url": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/47175767508/job/144501117396"
+      }
+    ]
+  },
+  "new_model_or_embedding_requests": 0,
+  "scope": "Portfolio presentation, same-origin allowlisted images and dated technical evidence. No new AI-quality trial or learner/teammate review is claimed."
+}

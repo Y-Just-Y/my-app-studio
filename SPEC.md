@@ -31,6 +31,11 @@ backend/security/data behavior and graded-submission history. Verify desktop and
 phone reading and the public evidence links before publishing to the existing host.
 Two allowlisted read-only image routes under `/portfolio/static/` use the current
 personal-domain proxy namespace without widening its existing matcher.
+[Draft PR #25](https://github.com/Y-Just-Y/my-app-studio/pull/25) and the
+[hosted receipt](docs/checks/portfolio-civic-hosted-2026-12-03.json) record the
+published source `e9d96b9`, 926 local checks, Linux CI, live browser/HTTPS evidence
+and separate before/after four-database restore checks. Windows remains
+unverified at that checkpoint; no new submission or human review is claimed.
 
 ## Free meeting context · December 3, 2026 Eastern
 
