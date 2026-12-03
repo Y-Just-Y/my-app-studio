@@ -29,6 +29,8 @@ SQLite/FTS5/vector stack accurately; do not claim a graph database or a newly
 trained LLM. Preserve private reflections, the separate group record, all existing
 backend/security/data behavior and graded-submission history. Verify desktop and
 phone reading and the public evidence links before publishing to the existing host.
+Two allowlisted read-only image routes under `/portfolio/static/` use the current
+personal-domain proxy namespace without widening its existing matcher.
 
 ## Free meeting context · December 3, 2026 Eastern
 

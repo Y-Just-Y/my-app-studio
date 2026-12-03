@@ -7,12 +7,30 @@ from urllib.parse import urlsplit
 import pytest
 
 from app import civic_ai, civic_live
+from app.assets import STATIC_ROOT
 
 INTRODUCTION = (
     "I’m Derrick, an IT student at NJIT focused on cloud systems, Linux and "
     "networking. I’m developing practical experience through projects in RAG, "
     "Docker, CI/CD and server configuration."
 )
+
+
+def test_case_images_use_the_existing_personal_host_namespace_only(client):
+    """Same-origin images work without opening unrelated static or private files."""
+    body = client.get("/portfolio/projects/rag").text
+    for name in ("portfolio-civic-context.jpg", "portfolio-civic-answer.jpg"):
+        assert f'src="/portfolio/static/{name}?v=' in body
+        image = client.get("/portfolio/static/" + name)
+        assert image.status_code == 200
+        assert image.headers["content-type"] == "image/jpeg"
+        assert image.content == (STATIC_ROOT / name).read_bytes()
+    for name in ("civic.js", "portfolio.css", "development-secret", "unknown.jpg"):
+        assert client.get("/portfolio/static/" + name).status_code == 404
+    assert (
+        client.get("/portfolio/static/%2e%2e%2fruntime%2fstudio.sqlite3").status_code
+        == 404
+    )
 
 
 class PageLinks(HTMLParser):

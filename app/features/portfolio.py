@@ -1,8 +1,19 @@
 """A public professional portfolio, separate from the civic product's identity."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+
+from app.assets import STATIC_ROOT
 
 router = APIRouter()
+
+
+@router.get("/portfolio/static/{name}", include_in_schema=False)
+def portfolio_image(name: str):
+    """Keep two public case images within the personal host's existing namespace."""
+    if name not in {"portfolio-civic-context.jpg", "portfolio-civic-answer.jpg"}:
+        raise HTTPException(404, "Portfolio image not found.")
+    return FileResponse(STATIC_ROOT / name, media_type="image/jpeg")
 
 
 @router.get("/portfolio", include_in_schema=False)

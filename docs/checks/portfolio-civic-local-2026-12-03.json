@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-03T18:32:29.012957+00:00",
+  "recorded_at": "2026-12-03T18:36:41.753060+00:00",
   "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/24",
   "branch": "codex/portfolio-civic-update",
   "base_commit": "f6dacaed0497ecc031a384752b0491666f299cc4",
@@ -7,11 +7,11 @@
   "command": "./.venv/bin/python studio.py check",
   "black": "passed",
   "pylint": "passed",
-  "unit_integration_passed": 865,
+  "unit_integration_passed": 866,
   "cumulative_contracts_passed": 18,
   "actual_chromium_journeys_passed": 42,
-  "total_passed": 925,
-  "source_fingerprint": "c30e2303603b236cdcaac4e8be41947a671666b0d165fec099ed4f11515f4303",
+  "total_passed": 926,
+  "source_fingerprint": "5f09e7c04908ded7f44fb247dc1581bff64c9ff8041d79ed913c9af6eb47f6d8",
   "current_source_fingerprint_verified": true,
   "actual_browser": {
     "local_url": "http://127.0.0.1:49205/portfolio/projects/rag",
@@ -33,5 +33,12 @@
   },
   "paid_model_or_embedding_calls": 0,
   "publication": "Pending candidate image and public HTTPS checks",
-  "coursework": "No new submission or independent human review is claimed"
+  "coursework": "No new submission or independent human review is claimed",
+  "presentation_image_routes": {
+    "prefix": "/portfolio/static/",
+    "allowlisted_images": 2,
+    "unknown_files_and_traversal": "404",
+    "existing_proxy_configuration_changed": false,
+    "actual_local_reload_images_loaded": true
+  }
 }

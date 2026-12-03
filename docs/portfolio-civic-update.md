@@ -29,8 +29,11 @@ not part of this release.
 ## Files and publication boundary
 
 Update the Civic case and its home-card copy/links, scoped portfolio styling and
-two responsive static copies of the unaltered public screenshots. Keep existing
-application routes, accounts, data, AI controls and schedules unchanged. The
+two responsive static copies of the unaltered public screenshots. A read-only
+`/portfolio/static/{name}` route allows only those two JPEG filenames, keeping
+them within the personal host's existing `/portfolio/*` matcher and same-origin
+image policy. Other names and traversal return 404. Preserve existing application
+behavior, accounts, data, AI controls and schedules. The
 existing Civic/portfolio host is authorized; no new server, DNS, service,
 subscription or paid model/embedding request is needed. Existing release
 snapshots and Canvas submissions remain unchanged.
@@ -38,8 +41,8 @@ snapshots and Canvas submissions remain unchanged.
 ## Verified presentation checks
 
 The normal `./.venv/bin/python studio.py check` command passed Black, Pylint,
-865 unit/integration cases, 18 cumulative contracts and 42 actual Chromium
-journeys: **925 checks** for this presentation change. The saved source fingerprint
+866 unit/integration cases, 18 cumulative contracts and 42 actual Chromium
+journeys: **926 checks** for this presentation change. The saved source fingerprint
 matches the tested files. A new browser check verifies the two public image
 copies against their original bytes, responsive dimensions and content hashes,
 and keyboard expansion of the clearly dated historical AI trace.
