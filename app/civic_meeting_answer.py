@@ -258,11 +258,10 @@ def _item_lines(card, keywords):
     status = _clean(metadata.get("matter_status"), 55) or "not supplied in this passage"
     identity = " ".join(filter(None, (record_type or "Item", file_number)))
     excerpt = _excerpt(card, keywords, raw_title)
-    title_matches = keywords & _words(raw_title)
     detail_excerpt = excerpt or _excerpt(card, set(), raw_title)
     lead = _title_lead(identity, raw_title, keywords)
     if keywords and detail_excerpt:
-        if title_matches and len(detail_excerpt) <= 145:
+        if len(detail_excerpt) <= 145 and keywords & _words(raw_title):
             lead = f"{lead.rstrip('.')}. “{detail_excerpt.rstrip('.')}”"
         elif excerpt:
             preview = _window(excerpt, keywords, 145)
