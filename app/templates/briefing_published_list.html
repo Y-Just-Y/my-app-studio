@@ -7,6 +7,12 @@
     <div><a class="briefings-back" href="/briefings">Briefing desk</a><p class="eyebrow">Reviewed text, dated evidence</p><h1>Published briefings.</h1><p class="briefings-lede">Read selected Newark meeting briefings that completed review and were published by their owners.</p></div>
     <p class="briefings-disclosure">Independent student briefings, not official minutes or city decisions. Each briefing keeps its reviewed source snapshot. Open it to check the source dates and any later changes.</p>
   </header>
+  <form method="get" action="/briefings/published">
+    <label for="briefing-title-search">Search by title</label>
+    <input id="briefing-title-search" type="search" name="q" value="{{ query }}">
+    <button type="submit">Search</button>
+    {% if query %}<a href="/briefings/published">Clear search</a>{% endif %}
+  </form>
   {% if publications %}
   <ul class="briefings-public-list" aria-label="Published briefings">
     {% for publication in publications %}
@@ -20,6 +26,7 @@
     </li>
     {% endfor %}
   </ul>
+  {% elif query %}<p class="briefings-empty">No published briefings match your search.</p>
   {% else %}<p class="briefings-empty">No reviewed briefings are currently published. Private drafts and review notes do not appear here.</p>{% endif %}
 </div>
 {% endblock %}
