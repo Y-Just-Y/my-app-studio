@@ -9,6 +9,13 @@ a new Canvas submission.
 
 ## What changes
 
+The [shorter reply update](https://github.com/Y-Just-Y/my-app-studio/issues/26)
+puts the saved fact or agenda topic first. **Saved excerpts** opens longer
+source wording in both chat views, and the primary citation stays visible.
+Try **“When and where was the November 24 council meeting scheduled?”** followed
+by **“What about towing?”** The answer identifies ordinance 26-1443 and its
+listed stage. A caveat explains what the listing can establish.
+
 Ask **“What happened in the latest council meeting?”** in the free chatbot.
 The answer identifies the latest past *saved listing*, its schedule/publication
 fields, selected agenda topics, file numbers and reported current matter status.
@@ -62,8 +69,10 @@ For topical questions, the composer removes question/calendar filler and uses
 simple plural normalization. Its lexical score is twice the term overlap with
 passage text, plus overlap with title/file/type/status fields. It selects the
 best current passage per matching item, up to three distinct items. A copied
-purpose/topic window is at most 260 characters for a title and 240 for an added
-excerpt; the complete answer stays within 2,000 characters. These are transparent
+purpose/topic window in the initial reply is at most 145 characters, with a
+named ordinance section used when it answers the question. **Saved excerpts**
+can include up to 300 characters from each cited title and a 240-character
+passage excerpt. These are transparent
 retrieval and formatting rules, not semantic model reasoning.
 
 Free meeting lookup reads current saved passages directly and does not require a

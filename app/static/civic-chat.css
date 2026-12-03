@@ -174,15 +174,18 @@
   max-width: 100%;
 }
 
-.answer-evidence details { margin-top: 12px; }
-.answer-evidence summary {
+.answer-evidence details,
+[data-civic-chat] .answer-details { margin-top: 12px; }
+.answer-evidence summary,
+[data-civic-chat] .answer-details summary {
   min-height: 44px;
   padding-block: 10px;
   font-size: .875rem;
   font-weight: 700;
   cursor: pointer;
 }
-.answer-evidence summary:focus-visible {
+.answer-evidence summary:focus-visible,
+[data-civic-chat] .answer-details summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }

@@ -16,6 +16,16 @@ deployment; the later explicit request authorizes a separate Civic host and
 subdomain. Existing Asteri deployment and root-domain records are outside that
 extension. Prepared helpers are not evidence that a feature works.
 
+## Concise Civic replies · December 3, 2026 Eastern
+
+Derrick approved shorter chatbot replies after the towing follow-up put a long
+statutory excerpt before the answer. [Issue #26](https://github.com/Y-Just-Y/my-app-studio/issues/26)
+tracks the change. Free chat now leads with the requested schedule or topic and
+keeps longer cited excerpts in an optional disclosure. Signed-in AI answers are
+prompted to give the answer first in plain language and expand when useful.
+Keep current-source checks, meeting selection, citation links, material caveats
+and usage controls in the existing two modes.
+
 ## Civic portfolio refresh · December 3, 2026 Eastern
 
 Derrick requested that the Newark Civic case study reflect the new chatbot and

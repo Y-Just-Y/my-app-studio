@@ -405,7 +405,7 @@ def test_next_meeting_excludes_past_time_today_and_explicit_cancellation(saved):
     assert result["insufficient_evidence"] is False
     assert "07:00 PM" in result["answer"] and "Council Chamber" in result["answer"]
     assert result["sources"][0]["source_id"] == "newark-meeting-72"
-    assert "not a complete calendar" in result["answer"]
+    assert "calendar is partial" in result["answer"]
     previous = _answer(saved, "When was the previous council meeting?")
     assert previous["sources"][0]["source_id"] == "newark-meeting-71"
 
@@ -431,7 +431,7 @@ def test_agenda_summary_cites_every_used_item_not_extra_candidates(saved):
         if row["chunk_id"] in result["citation_ids"]
     }
     assert used == {"newark-meeting-72", "newark-agenda-401", "newark-agenda-402"}
-    assert "do not establish discussion" in result["answer"]
+    assert "does not confirm what happened" in result["answer"]
 
 
 def test_topic_question_uses_relevant_agenda_excerpt_not_latest_schedule(saved):

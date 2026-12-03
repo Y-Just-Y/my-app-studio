@@ -187,9 +187,12 @@
     line.setAttribute(marker, "");
   }
 
-  function sourceItem(source) {
+  function sourceItem(source, showExcerpt = true) {
     const item = document.createElement("li");
-    const title = text(source.title, "Public source");
+    const metadata = source.metadata && typeof source.metadata === "object" ? source.metadata : {};
+    const file = text(metadata.matter_file);
+    const title = !showExcerpt && metadata.kind === "agenda_item" && /^[\w-]{1,32}$/.test(file)
+      ? "Agenda item " + file : text(source.title, "Public source");
     let official = null;
     try {
       const address = new URL(source.url);
@@ -231,7 +234,6 @@
     } else {
       paragraph(item, title + " · Source link unavailable", "source-title");
     }
-    const metadata = source.metadata && typeof source.metadata === "object" ? source.metadata : {};
     const year = metadata.year || metadata.fiscal_year;
     const yearLabel = source.kind === "budget" || metadata.kind === "budget"
       ? "Fiscal year " : "Source year ";
@@ -258,13 +260,13 @@
       const state = paragraph(item, freshnessLabels[freshness] || "Freshness: " + freshness, "source-freshness");
       state.setAttribute("data-source-status", freshness);
     }
-    if (text(source.text)) paragraph(item, source.text, "source-excerpt");
+    if (showExcerpt && text(source.text)) paragraph(item, source.text, "source-excerpt");
     const identifier = text(source.chunk_id) || text(source.id);
     if (identifier) paragraph(item, "Source reference: " + identifier, "source-line");
     return item;
   }
 
-  function evidence(parent, sources) {
+  function evidence(parent, sources, showPrimaryExcerpt) {
     if (!Array.isArray(sources)) return;
     const valid = sources.filter((source) => source && typeof source === "object" && !Array.isArray(source));
     if (!valid.length) return;
@@ -276,7 +278,7 @@
     section.append(heading);
     const list = document.createElement("ol");
     list.className = "citation-list";
-    list.append(sourceItem(valid[0]));
+    list.append(sourceItem(valid[0], showPrimaryExcerpt));
     section.append(list);
     if (valid.length > 1) {
       const details = document.createElement("details");
@@ -292,6 +294,17 @@
       section.append(details);
     }
     parent.append(section);
+  }
+
+  function savedExcerpts(parent, value) {
+    if (!value) return;
+    const details = document.createElement("details");
+    details.className = "answer-details";
+    const summary = document.createElement("summary");
+    summary.textContent = "Saved excerpts";
+    details.append(summary);
+    paragraph(details, value, "source-excerpt");
+    parent.append(details);
   }
 
   clearMeeting.addEventListener("click", () => {
@@ -421,7 +434,9 @@
           ? "AI-generated" + (text(result.model) ? " · " + result.model : "")
         : "From saved records · no AI call";
       paragraph(item, modeLabel, "message-mode");
-      evidence(item, result.sources);
+      const detailsText = text(result.answer_details);
+      evidence(item, result.sources, attempt.mode !== "ai" && !detailsText);
+      savedExcerpts(item, detailsText);
       if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
       if (draftRevision === attempt.revision && question.value.trim() === attempt.text && mode.value === attempt.mode) {
         question.value = "";
