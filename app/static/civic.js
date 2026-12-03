@@ -17,6 +17,9 @@
   const login = root.querySelector("[data-ai-login]");
   const refresh = root.querySelector("[data-refresh-allowance]");
   const examples = [...root.querySelectorAll("[data-question]")];
+  const meetingPanel = root.querySelector("[data-meeting-context]");
+  const meetingLink = root.querySelector("[data-meeting-context-link]");
+  const clearMeeting = root.querySelector("[data-clear-meeting-context]");
   const states = new Set(["available", "login_required", "limited", "busy", "unavailable"]);
   const numbers = new Intl.NumberFormat("en-US");
   const dates = new Intl.DateTimeFormat("en-US", {
@@ -27,6 +30,7 @@
   let refreshing = false;
   let draftRevision = 0;
   let retryAttempt = null;
+  let meetingContext = null;
   class RequestProblem extends Error {}
 
   function count(value) {
@@ -66,6 +70,43 @@
     return Number.isFinite(date.getTime()) ? dates.format(date) : "Not provided";
   }
 
+  function checkedMeetingContext(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)
+        || typeof value.source_id !== "string"
+        || !/^newark-meeting-[1-9][0-9]{0,12}$/.test(value.source_id)
+        || typeof value.version !== "number" || !Number.isInteger(value.version)
+        || value.version < 1 || value.version > 2147483647
+        || typeof value.title !== "string" || !value.title.trim() || value.title.length > 500
+        || typeof value.profile_url !== "string") return null;
+    const profile = "/meetings/" + value.source_id;
+    try {
+      const address = new URL(value.profile_url, window.location.origin);
+      if (address.origin !== window.location.origin || address.username || address.password
+          || address.pathname !== profile || address.search || address.hash) return null;
+    } catch { return null; }
+    return { source_id: value.source_id, version: value.version,
+      title: value.title.trim(), profile_url: profile };
+  }
+
+  function renderMeetingContext() {
+    meetingPanel.hidden = !meetingContext || mode.value !== "search";
+    meetingLink.textContent = meetingContext ? meetingContext.title : "";
+    if (meetingContext) meetingLink.setAttribute("href", meetingContext.profile_url);
+    else meetingLink.removeAttribute("href");
+    clearMeeting.disabled = inFlight || refreshing;
+    root.querySelector("[data-meeting-followup-help]").hidden = mode.value !== "search";
+  }
+
+  const meetingSeed = root.querySelector("[data-meeting-seed]");
+  if (meetingSeed && /^[1-9][0-9]{0,9}$/.test(meetingSeed.dataset.meetingSourceVersion || "")) {
+    meetingContext = checkedMeetingContext({
+      source_id: meetingSeed.dataset.meetingSourceId,
+      version: Number(meetingSeed.dataset.meetingSourceVersion),
+      title: meetingSeed.dataset.meetingTitle,
+      profile_url: "/meetings/" + meetingSeed.dataset.meetingSourceId,
+    });
+  }
+
   function isRetry() {
     return retryAttempt && mode.value === "ai" && question.value.trim() === retryAttempt.text;
   }
@@ -84,6 +125,7 @@
     form.setAttribute("aria-busy", String(inFlight));
     root.querySelector("[data-chat-badge]").textContent = mode.value === "search"
       ? "Saved records · free" : access.state === "available" ? "AI available" : "AI unavailable";
+    renderMeetingContext();
   }
 
   function renderAccess() {
@@ -252,6 +294,14 @@
     parent.append(section);
   }
 
+  clearMeeting.addEventListener("click", () => {
+    if (inFlight || refreshing) return;
+    meetingContext = null;
+    renderMeetingContext();
+    status.textContent = "Meeting selection cleared. Ask about another record.";
+    question.focus();
+  });
+
   question.addEventListener("input", () => { draftRevision += 1; updateControls(); });
   question.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
@@ -315,6 +365,7 @@
       text: value, mode: mode.value, revision: draftRevision,
       request_token: requestToken,
       reader: repeat ? retryAttempt.reader : null,
+      meeting: mode.value === "search" ? meetingContext : null,
     };
     inFlight = true;
     updateControls();
@@ -333,6 +384,10 @@
       const token = await tokenResponse.json();
       const body = { question: attempt.text, mode: attempt.mode };
       if (attempt.request_token) body.request_token = attempt.request_token;
+      if (attempt.mode === "search" && attempt.meeting) {
+        body.context_source_id = attempt.meeting.source_id;
+        body.context_source_version = attempt.meeting.version;
+      }
       sent = true;
       const response = await fetch("/api/civic/chat", {
         method: "POST", credentials: "same-origin", signal: controller.signal,
@@ -356,6 +411,9 @@
         throw new RequestProblem(repeat && response.status === 409
           ? detail + " Submit again only if you want to start a new AI request." : detail);
       }
+      meetingContext = attempt.mode === "search"
+        ? checkedMeetingContext(result.meeting_context) : null;
+      renderMeetingContext();
       const item = message("assistant", text(result.answer, "No supported answer was returned."));
       const modeLabel = result.insufficient_evidence
         ? "Insufficient evidence · no supported answer"

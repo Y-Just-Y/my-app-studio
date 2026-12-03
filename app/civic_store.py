@@ -19,6 +19,13 @@ MAX_CHUNK_CHARACTERS = 1_600
 MAX_BATCH_DOCUMENTS = 50
 MAX_RESULTS = 10
 CHUNKING_METHOD = "heading-paragraph-characters-v1"
+PUBLIC_SCHEDULE_FIELDS = (
+    "meeting_date",
+    "meeting_time",
+    "meeting_starts_at",
+    "timezone",
+    "location",
+)
 SOURCE_HOSTS = {
     "newark.legistar.com",
     "webapi.legistar.com",
@@ -361,6 +368,24 @@ def get_chunks(path, identifiers):
         ).fetchall()
     by_id = {row["chunk_id"]: _chunk_row(row) for row in rows}
     return [by_id[identifier] for identifier in identifiers if identifier in by_id]
+
+
+def context_chunks(connection, source_ids):
+    """Read bounded current passages inside the caller's public read snapshot."""
+    identifiers = list(dict.fromkeys(source_ids))[:26]
+    if not identifiers:
+        return []
+    placeholders = ",".join("?" for _ in identifiers)
+    rows = connection.execute(
+        _CHUNK_SELECT
+        + f" WHERE c.source_id IN ({placeholders}) AND c.version=s.version "
+        "AND c.ordinal<=3 ORDER BY c.source_id,c.ordinal",
+        identifiers,
+    ).fetchall()
+    by_source = {identifier: [] for identifier in identifiers}
+    for row in rows:
+        by_source[row["source_id"]].append(_chunk_row(row))
+    return [row for identifier in identifiers for row in by_source[identifier]]
 
 
 def search(path, question, limit=5):

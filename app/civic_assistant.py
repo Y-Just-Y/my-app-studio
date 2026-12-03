@@ -64,10 +64,13 @@ _OUTSIDE = re.compile(
 )
 _METADATA = (
     "kind",
-    "meeting_date",
-    "meeting_time",
-    "meeting_starts_at",
-    "timezone",
+    *civic_store.PUBLIC_SCHEDULE_FIELDS,
+    "body",
+    "agenda_status",
+    "minutes_status",
+    "matter_file",
+    "matter_type",
+    "matter_status",
     "event_id",
     "event_item_id",
     "status",

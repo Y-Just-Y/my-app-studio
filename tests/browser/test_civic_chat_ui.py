@@ -58,7 +58,7 @@ def _answer(mode="source_search", usage=None):
     }
 
 
-def _html(signed_in, allowance, path="/ask"):
+def _html(signed_in, allowance, path="/ask", source_reader=None):
     """Render the real template with explicitly synthetic public context."""
     environment = Environment(
         loader=FileSystemLoader(ROOT / "app" / "templates"),
@@ -127,10 +127,11 @@ def _html(signed_in, allowance, path="/ask"):
         civic=civic,
         live=live,
         ai_access=allowance,
+        source_reader=source_reader,
     )
 
 
-def _mount(page, *, signed_in=True, allowance=None, path="/ask"):
+def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=None):
     """Only the actual DOM/assets run; every HTTP response is an isolated fixture."""
     allowance = allowance or _allowance()
     network = SimpleNamespace(
@@ -143,7 +144,7 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask"):
         errors=[],
         csp=[],
     )
-    markup = _html(signed_in, allowance, path)
+    markup = _html(signed_in, allowance, path, source_reader)
     static_files = {
         "site.css",
         "civic-chat.css",
@@ -219,6 +220,265 @@ def _assert_clean(network):
     assert not network.external
     assert not network.errors
     assert not network.csp
+
+
+def _meeting(identifier="newark-meeting-71", version=3, title="Controlled meeting"):
+    """Synthetic context tests selection behavior, not real meeting accuracy."""
+    return {
+        "source_id": identifier,
+        "version": version,
+        "title": title,
+        "profile_url": "/meetings/" + identifier,
+    }
+
+
+def _meeting_answer(context):
+    result = _answer()
+    result["meeting_context"] = context
+    return result
+
+
+def _open_chat(page, path):
+    if path != "/ask":
+        page.get_by_role("button", name="Open Ask Newark", exact=True).click()
+        expect(page.locator("[data-widget-dialog]")).to_be_visible()
+
+
+@pytest.mark.parametrize("path", ["/ask", "/"])
+def test_free_meeting_followups_update_and_clear_page_memory(page, path):
+    """Both chat views carry selected evidence, then release it for unrelated facts."""
+    network = _mount(page, path=path)
+    _open_chat(page, path)
+    question = page.get_by_label("What would you like to know?")
+    context = page.locator("[data-meeting-context]")
+    link = page.locator("[data-meeting-context-link]")
+    selected = _meeting()
+    network.handler = lambda route, _payload: _finish(route, _meeting_answer(selected))
+    if path == "/ask":
+        page.get_by_role("button", name="Latest meeting summary", exact=True).click()
+        expect(question).to_have_value("What happened in the latest council meeting?")
+    else:
+        question.fill("What happened in the latest council meeting?")
+    assert network.posts == []
+    question.press("Enter")
+    expect(context).to_be_visible()
+    expect(link).to_have_text(selected["title"])
+    expect(link).to_have_attribute("href", selected["profile_url"])
+    assert network.posts[0] == {
+        "question": "What happened in the latest council meeting?",
+        "mode": "search",
+    }
+
+    question.fill("What about housing?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(2)
+    assert network.posts[1] == {
+        "question": "What about housing?",
+        "mode": "search",
+        "context_source_id": selected["source_id"],
+        "context_source_version": selected["version"],
+    }
+
+    # The server chooses a newly named date; the next short question uses it.
+    selected = _meeting("newark-meeting-72", 5, "Another controlled meeting")
+    question.fill("What about the November 5 council meeting?")
+    question.press("Enter")
+    expect(link).to_have_text(selected["title"])
+    question.fill("What about transportation?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(4)
+    assert network.posts[3]["context_source_id"] == "newark-meeting-72"
+    assert network.posts[3]["context_source_version"] == 5
+
+    network.handler = lambda route, _payload: _finish(route)
+    question.fill("What is the saved Newark weather forecast?")
+    question.press("Enter")
+    expect(context).to_be_hidden()
+    expect(question).to_have_value("")
+    question.fill("What is Newark's population estimate?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(6)
+    assert network.posts[-1] == {
+        "question": "What is Newark's population estimate?",
+        "mode": "search",
+    }
+    assert network.allowance_checks == 0
+    assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+    page.reload()
+    _open_chat(page, path)
+    expect(context).to_be_hidden()
+    expect(page.locator(".chat-message")).to_have_count(0)
+    _assert_clean(network)
+
+
+@pytest.mark.parametrize("citation_exact", [True, False])
+def test_source_widget_seeds_only_an_exact_current_meeting(page, citation_exact):
+    """A historical citation gap cannot silently supply current meeting context."""
+    title = '<img src=x onerror="window.uiInjected=true"> controlled meeting'
+    path = "/sources/records/newark-meeting-71"
+    network = _mount(
+        page,
+        path=path,
+        source_reader={
+            "meeting": {"date": "2026-12-02"},
+            "citation_exact": citation_exact,
+            "source_id": "newark-meeting-71",
+            "current_version": 2147483647,
+            "title": title,
+        },
+    )
+    _open_chat(page, path)
+    context = page.locator("[data-meeting-context]")
+    if citation_exact:
+        expect(context).to_be_visible()
+        expect(page.locator("[data-meeting-context-link]")).to_have_text(title)
+    else:
+        expect(context).to_be_hidden()
+        expect(page.locator("[data-meeting-seed]")).to_have_count(0)
+    assert page.locator(".meeting-context img, .meeting-context script").count() == 0
+    assert page.evaluate("window.uiInjected === undefined")
+    network.handler = lambda route, _payload: _finish(route, _meeting_answer(None))
+    question = page.get_by_label("What would you like to know?")
+    question.fill("What about housing?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(1)
+    expected = {"question": "What about housing?", "mode": "search"}
+    if citation_exact:
+        expected.update(
+            context_source_id="newark-meeting-71",
+            context_source_version=2147483647,
+        )
+    assert network.posts == [expected]
+    expect(context).to_be_hidden()
+    _assert_clean(network)
+
+
+def test_clear_meeting_is_keyboard_accessible_and_locked_during_request(page):
+    """A failed request retains the chosen meeting; an explicit Clear releases it."""
+    network = _mount(page)
+    selected = _meeting(title="<script>window.uiInjected=true</script> meeting")
+    network.handler = lambda route, _payload: _finish(route, _meeting_answer(selected))
+    question = page.get_by_label("What would you like to know?")
+    question.fill("Find the latest imported meeting")
+    question.press("Enter")
+    context = page.locator("[data-meeting-context]")
+    clear = page.get_by_role("button", name="Clear saved meeting", exact=True)
+    expect(context).to_be_visible()
+    expect(page.locator("[data-meeting-context-link]")).to_have_text(selected["title"])
+    assert page.locator(".meeting-context script").count() == 0
+    network.handler = None
+    question.fill("What about housing?")
+    with page.expect_request(ORIGIN + "/api/civic/chat"):
+        question.press("Enter")
+    expect(clear).to_be_disabled()
+    expect(page.get_by_label("Answer mode", exact=True)).to_be_disabled()
+    page.locator("[data-question-form]").evaluate(
+        "form => form.dispatchEvent(new Event('submit', {cancelable: true}))"
+    )
+    assert len(network.posts) == 2
+    _finish(network.held.pop(), {"detail": "Controlled request failed."}, status=503)
+    expect(clear).to_be_enabled()
+    expect(context).to_be_visible()
+    expect(question).to_have_value("What about housing?")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_label("Answer mode", exact=True).focus()
+    page.keyboard.press("Tab")
+    expect(page.locator("[data-meeting-context-link]")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(clear).to_be_focused()
+    assert clear.evaluate("node => getComputedStyle(node).outlineStyle") != "none"
+    page.keyboard.press("Enter")
+    expect(context).to_be_hidden()
+    expect(question).to_be_focused()
+    expect(question).to_have_value("What about housing?")
+    assert len(network.posts) == 2
+    network.handler = lambda route, _payload: _finish(route)
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(2)
+    assert network.posts[-1] == {"question": "What about housing?", "mode": "search"}
+    _assert_clean(network)
+
+
+@pytest.mark.parametrize(
+    "invalid_fields",
+    [
+        {"source_id": "newark-meeting-071"},
+        {"source_id": "newark-meeting-1/../../private"},
+        {"version": True},
+        {"version": "3"},
+        {"version": 2147483648},
+        {"profile_url": "javascript:window.uiInjected=true"},
+        {"profile_url": "https://other.test/meetings/newark-meeting-71"},
+        {"profile_url": ORIGIN + "/meetings/newark-meeting-71?private=1"},
+    ],
+)
+def test_invalid_response_meeting_context_clears_prior_selection(page, invalid_fields):
+    """Untrusted meeting metadata never becomes a link or a future request field."""
+    network = _mount(page)
+    result = _meeting_answer(_meeting())
+    network.handler = lambda route, _payload: _finish(route, result)
+    question = page.get_by_label("What would you like to know?")
+    question.fill("Find a council meeting")
+    question.press("Enter")
+    expect(page.locator("[data-meeting-context]")).to_be_visible()
+    result = _meeting_answer({**_meeting(), **invalid_fields})
+    question.fill("What about housing?")
+    question.press("Enter")
+    expect(page.locator("[data-meeting-context]")).to_be_hidden()
+    expect(page.locator("[data-meeting-context-link]")).not_to_have_attribute("href")
+    question.fill("What about transportation?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(3)
+    assert network.posts[-1] == {
+        "question": "What about transportation?",
+        "mode": "search",
+    }
+    assert page.evaluate("window.uiInjected === undefined")
+    _assert_clean(network)
+
+
+def test_paid_mode_and_same_nonce_retry_never_send_free_meeting_context(page):
+    """Free context is hidden for AI and excluded even from an uncertain retry."""
+    network = _mount(page)
+    network.handler = lambda route, _payload: _finish(
+        route, _meeting_answer(_meeting())
+    )
+    question = page.get_by_label("What would you like to know?")
+    mode = page.get_by_label("Answer mode", exact=True)
+    context = page.locator("[data-meeting-context]")
+    question.fill("Find the latest imported meeting")
+    question.press("Enter")
+    expect(context).to_be_visible()
+    mode.select_option("ai")
+    expect(context).to_be_hidden()
+    mode.select_option("search")
+    expect(context).to_be_visible()
+    mode.select_option("ai")
+    network.handler = lambda route, _payload: route.abort("failed")
+    question.fill("Give a supported Newark meeting answer")
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.get_by_role("button", name="Retry this AI request")).to_be_enabled()
+    first = network.posts[-1]
+    assert set(first) == {"question", "mode", "request_token"}
+    network.handler = lambda route, _payload: _finish(
+        route, {"detail": "That request cannot be replayed."}, status=409
+    )
+    page.get_by_role("button", name="Retry this AI request", exact=True).click()
+    expect(page.locator(".chat-error").last).to_contain_text("cannot be replayed")
+    assert network.posts[-1] == first
+    mode.select_option("search")
+    expect(context).to_be_visible()
+    mode.select_option("ai")
+    network.handler = lambda route, _payload: _finish(route, _answer("ai"))
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.locator(".message-mode").last).to_contain_text("AI-generated")
+    assert set(network.posts[-1]) == {"question", "mode", "request_token"}
+    mode.select_option("search")
+    expect(context).to_be_hidden()
+    assert network.allowance_checks == 0
+    assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+    _assert_clean(network)
 
 
 def test_anonymous_source_search_has_dated_inert_evidence(page):

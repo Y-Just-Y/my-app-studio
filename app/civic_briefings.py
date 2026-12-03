@@ -93,8 +93,9 @@ def initialize(path):
         workflow.initialize(connection)
 
 
-def meetings(corpus):
-    """List at most fifty recent imported meetings without model/network calls."""
+def meetings(corpus, *, keep=None, oldest_first=False):
+    """Keep at most fifty public listings after optional local date filtering."""
+    direction = "ASC" if oldest_first else "DESC"
     with _connection(corpus, readonly=True) as connection:
         rows = connection.execute(
             """SELECT s.source_id, s.title, s.url, s.metadata, s.fetched_at, s.version,
@@ -103,11 +104,20 @@ def meetings(corpus):
                          AND json_extract(a.metadata, '$.event_id')=
                              json_extract(s.metadata, '$.event_id')) AS agenda_count
                FROM civic_sources s WHERE json_extract(s.metadata, '$.kind')='meeting'
-               ORDER BY json_extract(s.metadata, '$.meeting_date') DESC, s.source_id
-               LIMIT ?""",
-            (LIST_LIMIT,),
-        ).fetchall()
-    return [{**dict(row), "metadata": json.loads(row["metadata"])} for row in rows]
+               ORDER BY json_extract(s.metadata, '$.meeting_date') """
+            + direction
+            + ", julianday(json_extract(s.metadata,'$.meeting_starts_at')) "
+            + direction
+            + ", s.source_id"
+        )
+        selected = []
+        for row in rows:
+            decoded = {**dict(row), "metadata": json.loads(row["metadata"])}
+            if keep is None or keep(decoded):
+                selected.append(decoded)
+                if len(selected) == LIST_LIMIT:
+                    break
+    return selected
 
 
 def evidence(corpus, meeting_id):

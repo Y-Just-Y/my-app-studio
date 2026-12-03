@@ -147,6 +147,217 @@ def _save_cache(saved, cache):
     saved.cache_path.write_text(json.dumps(cache))
 
 
+def _past_context(saved):
+    meeting = deepcopy(
+        next(row for row in saved.documents if row["source_id"] == "newark-meeting-71")
+    )
+    meeting["metadata"].update(agenda_status="Final", minutes_status="Draft")
+    documents = [meeting]
+    for identity, title, detail, event in (
+        (
+            411,
+            "Park accessibility improvements",
+            "The proposal includes replacement ramps and an accessible walkway at Riverfront Park.",
+            71,
+        ),
+        (
+            412,
+            "School traffic safety equipment",
+            "The proposal covers crossing signs near schools.",
+            71,
+        ),
+        (
+            413,
+            "Unrelated accessibility canary",
+            "UNRELATED_MEETING_CANARY must not enter the last meeting context.",
+            73,
+        ),
+    ):
+        documents.append(
+            {
+                "source_id": f"newark-agenda-{identity}",
+                "title": title,
+                "url": f"https://webapi.legistar.com/v1/newark/eventitems/{identity}",
+                "heading": "Selected public agenda details",
+                "fetched_at": NOW.isoformat(),
+                "text": title
+                + ". "
+                + detail
+                + " Reported matter status: Adopted. No meeting action or roll-call votes are supplied.",
+                "metadata": {
+                    "kind": "agenda_item",
+                    "event_id": event,
+                    "matter_file": f"26-{identity}",
+                    "matter_type": "Resolution",
+                    "matter_status": "Adopted",
+                    "private_note": PRIVATE,
+                },
+            }
+        )
+    civic_store.upsert_documents(saved.database, documents)
+    return documents
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What happened in the latest meeting?",
+        "Summarize the most recent council meeting.",
+        "What are the main points from the last council meeting?",
+        "Give me some context from the latest council meeting.",
+    ],
+)
+def test_past_meeting_context_uses_saved_profile_and_actual_item_citations(
+    saved, question
+):
+    _past_context(saved)
+    result = _answer(saved, question)
+    assert result["answer_method"] == "meeting_context"
+    assert "Park accessibility improvements" in result["answer"]
+    assert "School traffic safety equipment" in result["answer"]
+    assert "26-411" in result["answer"]
+    assert "UNRELATED_MEETING_CANARY" not in json.dumps(result)
+    assert result["meeting_context"]["source_id"] == "newark-meeting-71"
+    cited = {
+        row["source_id"]
+        for row in result["sources"]
+        if row["chunk_id"] in result["citation_ids"]
+    }
+    assert cited == {"newark-meeting-71", "newark-agenda-411", "newark-agenda-412"}
+    page = saved.client.get(result["meeting_context"]["profile_url"])
+    assert page.status_code == 200
+    for fact in ("Park accessibility improvements", "26-411", "Adopted", "Draft"):
+        assert fact in page.text and fact in result["answer"]
+
+
+def test_free_followup_is_scoped_to_its_public_meeting_and_new_selector_overrides(
+    saved,
+):
+    _past_context(saved)
+    selected = civic_store.get_source(saved.database, "newark-meeting-71")
+    context = {
+        "context_source_id": selected["source_id"],
+        "context_source_version": selected["version"],
+    }
+    relevant = _answer(saved, "What about accessibility?", **context)
+    assert "replacement ramps" in relevant["answer"]
+    assert "UNRELATED_MEETING_CANARY" not in json.dumps(relevant)
+    assert relevant["sources"][0]["source_id"] == "newark-agenda-411"
+    missing = _answer(saved, "What about quantum pineapples?", **context)
+    assert missing["insufficient_evidence"] and not missing["citation_ids"]
+    assert missing["meeting_context"]["source_id"] == selected["source_id"]
+    upcoming = _answer(saved, "Summarize the next meeting", **context)
+    assert upcoming["meeting_context"]["source_id"] == "newark-meeting-72"
+    assert "Affordable housing proposal" in upcoming["answer"]
+    budget = _answer(saved, "What is the introduced 2026 budget total?", **context)
+    assert "meeting_context" not in budget and "$100.00" in budget["answer"]
+
+
+def test_reported_adopted_status_cannot_establish_action_or_votes_at_meeting(saved):
+    _past_context(saved)
+    result = _answer(saved, "Who voted to approve accessibility in the last meeting?")
+    assert result["insufficient_evidence"] and not result["citation_ids"]
+    assert "vote" in result["answer"].lower()
+
+
+def test_latest_past_filter_precedes_the_fifty_listing_limit(saved):
+    base = deepcopy(saved.documents[0])
+    future = []
+    for index in range(60):
+        row = deepcopy(base)
+        row["source_id"] = f"newark-meeting-{800 + index}"
+        row["metadata"].update(
+            event_id=800 + index,
+            meeting_date="2027-01-01",
+            meeting_starts_at="2027-01-01T12:00:00-05:00",
+        )
+        future.append(row)
+    for offset in range(0, len(future), 30):
+        civic_store.upsert_documents(saved.database, future[offset : offset + 30])
+    result = _answer(saved, "When was the latest council meeting?")
+    assert result["sources"][0]["source_id"] == "newark-meeting-71"
+
+
+def test_past_selection_respects_dst_fold_instant(saved):
+    base = deepcopy(saved.documents[0])
+    rows = []
+    for identity, offset in ((901, "-04:00"), (902, "-05:00")):
+        row = deepcopy(base)
+        row["source_id"] = f"newark-meeting-{identity}"
+        row["metadata"].update(
+            event_id=identity,
+            meeting_date="2026-11-01",
+            meeting_starts_at=f"2026-11-01T01:30:00{offset}",
+        )
+        rows.append(row)
+    civic_store.upsert_documents(saved.database, rows)
+    now = datetime(2026, 11, 1, 1, 45, tzinfo=NY, fold=0)
+    result = _answer(saved, "When was the latest council meeting?", now=now)
+    assert result["sources"][0]["source_id"] == "newark-meeting-901"
+
+
+def test_context_source_change_during_composition_never_relabels_old_citations(
+    saved, monkeypatch
+):
+    from app import civic_meeting_answer  # pylint: disable=import-outside-toplevel
+
+    documents = _past_context(saved)
+    original = civic_meeting_answer.compose
+
+    def changed(context, question):
+        result = original(context, question)
+        amended = deepcopy(documents[1])
+        amended["text"] = "Replacement source after the answer was composed."
+        civic_store.upsert_documents(saved.database, [amended])
+        return result
+
+    monkeypatch.setattr(civic_meeting_answer, "compose", changed)
+    result = _answer(saved, "What happened in the latest meeting?")
+    assert result["insufficient_evidence"] and not result["citation_ids"]
+    assert "changed during lookup" in result["answer"]
+    assert "meeting_context" not in result
+
+
+def test_http_free_context_validation_and_version_conflict(saved):
+    _past_context(saved)
+    csrf = saved.client.get("/api/csrf").json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    baseline = {
+        "question": "What about accessibility?",
+        "mode": "search",
+        "context_source_id": "newark-meeting-71",
+        "context_source_version": 2,
+    }
+    response = saved.client.post("/api/civic/chat", json=baseline, headers=headers)
+    assert response.status_code == 200
+    assert "replacement ramps" in response.json()["answer"]
+    assert response.json()["model"] is None
+    for amendment in (
+        {"context_source_id": "https://evil.invalid/private"},
+        {"context_source_id": "newark-agenda-411"},
+        {"context_source_id": "newark-meeting-71/../../private"},
+        {"context_source_version": True},
+        {"context_source_version": 0},
+        {"context_source_version": "2"},
+        {"context_source_version": None},
+        {"mode": "ai"},
+        {"context_url": "https://evil.invalid"},
+    ):
+        invalid = saved.client.post(
+            "/api/civic/chat", json={**baseline, **amendment}, headers=headers
+        )
+        assert invalid.status_code == 422
+    stale = saved.client.post(
+        "/api/civic/chat",
+        json={**baseline, "context_source_version": 1},
+        headers=headers,
+    )
+    assert stale.status_code == 200
+    assert (
+        stale.json()["insufficient_evidence"] and "meeting_context" not in stale.json()
+    )
+
+
 @pytest.mark.parametrize(
     "question,reason",
     [
@@ -359,6 +570,7 @@ def test_no_cache_does_not_fabricate_census_or_weather(saved):
 
 
 def test_http_free_answer_keeps_paid_ledger_and_all_private_tables_unchanged(saved):
+    _past_context(saved)
     path = saved.database.with_name("civic-limits.sqlite3")
     with sqlite3.connect(path) as connection:
         before = {
@@ -393,18 +605,29 @@ def test_http_free_answer_keeps_paid_ledger_and_all_private_tables_unchanged(sav
         ).status_code
         == 403
     )
-    for question in (
-        "When is the next council meeting?",
-        "What is the 2026 budget total?",
+    for body in (
+        {"question": "When is the next council meeting?", "mode": "search"},
+        {"question": "What is the 2026 budget total?", "mode": "search"},
+        {"question": "What happened in the latest council meeting?", "mode": "search"},
+        {
+            "question": "What about accessibility?",
+            "mode": "search",
+            "context_source_id": "newark-meeting-71",
+            "context_source_version": 2,
+        },
     ):
         response = saved.client.post(
             "/api/civic/chat",
-            json={"question": question, "mode": "search"},
+            json=body,
             headers={"X-CSRF-Token": csrf},
         )
         assert response.status_code == 200
         result = response.json()
-        assert result["model"] is None and result["answer_method"] == "record_fields"
+        assert result["model"] is None and result["answer_method"] in {
+            "record_fields",
+            "meeting_context",
+            "extractive",
+        }
         assert result["mode"] == "source_search" and result["citation_ids"]
         assert result["usage"]["state"] == "login_required"
     with sqlite3.connect(path) as connection:
@@ -416,7 +639,7 @@ def test_http_free_answer_keeps_paid_ledger_and_all_private_tables_unchanged(sav
             connection.execute(
                 "SELECT count FROM request_limits WHERE bucket='application'"
             ).fetchone()[0]
-            == 2
+            == 4
         )
     assert after == before
     for filename, tables in private.items():

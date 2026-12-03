@@ -1,0 +1,107 @@
+# Free meeting answers from shared saved context
+
+This is the December 3, 2026 implementation record for
+[issue #21](https://github.com/Y-Just-Y/my-app-studio/issues/21), branch
+`codex/civic-context-answers`. Derrick asked for useful context when asking what
+happened in the latest meeting and chose implementation now. Engineering and
+technical checks are AI-assisted; this does not create learner/team evidence or
+a new Canvas submission.
+
+## What changes
+
+Ask **“What happened in the latest council meeting?”** in the free chatbot.
+The answer identifies the latest past *saved listing*, its schedule/publication
+fields, selected agenda topics, file numbers and reported current matter status.
+Relevant saved excerpts supply additional detail. The meeting profile and chat
+use the same public context builder; neither scrapes the other page's HTML.
+
+After a meeting answer, **“What about accessibility?”** searches that meeting's
+selected linked records. A visible meeting link shows the context, and **Clear**
+removes it. Opening a current meeting/source profile can seed that same reference.
+An unavailable old citation does not seed current context. A new explicit meeting
+date or latest/next selector overrides a previous reference. Supported unrelated
+weather, Census or explicit introduced-budget questions use their own saved data.
+
+The request sends only the question and, for a free follow-up, the public meeting
+ID and positive source version. This reference stays in page memory; there is no
+localStorage, sessionStorage or server conversation history. It clears on reload
+except for a current profile's explicit seed. The paid AI path does not receive
+these optional fields.
+
+## How the free answer is built
+
+1. Keep the existing CSRF, body/question limits, free-search abuse ceiling and
+   scope/adoption/instruction guards.
+2. Resolve the date/direction in America/New_York. Latest/last/recent means a past
+   saved listing; next/upcoming means a future one. Filter before retaining fifty
+   candidate listings, exclude explicitly cancelled directional listings, and
+   compare aware instants across daylight-saving folds. A missing/naive start time
+   cannot establish whether today's meeting is already past.
+3. Read the selected public record, profile fields and up to 25 linked item
+   records in one read-only SQLite transaction. Link only by the saved official
+   event ID. Select up to three current chunks per record, with a 32,000-byte
+   serialized-card limit. This is selected coverage, not a full agenda.
+4. Choose an overview or question-relevant saved fields and excerpts. Long legal
+   titles use a bounded copied purpose clause or a window around the requested
+   words; generic metadata headings are not presented as useful excerpts. Each
+   file number appears once, and shortened text carries an ellipsis. Cite actual
+   current record chunks used; the computed profile summary is presentation,
+   not an additional official source. Unknown topics stay unsupported.
+5. Re-read the public context before replying. If its relevant signature/version
+   changed, ask the visitor to retry instead of attaching new citations to old
+   prose. Old client references also require a fresh question/profile.
+6. Show the strongest used source first, with other sources behind **Show more**.
+
+The composer performs retrieval and bounded answer assembly. It makes zero
+model/embedding calls and cannot provide unrestricted LLM reasoning. The optional
+paid mode remains available for flexible interpretation of retrieved public
+evidence, with its existing controls.
+
+## Evidence boundaries
+
+“What happened?” produces useful **saved-record context**. A scheduled time,
+agenda marked Final, matter status such as Adopted, or a saved minutes/video link
+does not prove what was said, who attended, who voted or which action happened at
+that meeting. Exact outcome questions stay unverified until appropriate action,
+minutes or transcript evidence is actually imported and checked. Video playback
+does not transcribe/index its contents.
+
+No private briefing draft, account/session, review note or user instruction from
+a source becomes answer evidence. Source markup and quoted instructions stay
+inert. The change does not refresh ETL, buy embeddings, reset usage, alter roles,
+resubmit coursework or claim that all feeds are current.
+
+## Where the work lives
+
+| Behavior | Files |
+| --- | --- |
+| Shared public reader and bounded current chunks | `app/civic_sources.py`, `app/civic_store.py` |
+| Date/meeting selection and answer dispatch | `app/civic_free_answers.py`, `app/civic_briefings.py` |
+| Pure context/excerpt composer | `app/civic_meeting_answer.py` |
+| Strict free-only public reference fields | `app/features/civic.py` |
+| Visible selection, Clear and ephemeral follow-ups | `app/static/civic.js`, `app/templates/civic_chat_panel.html` |
+| Synthetic data, privacy and actual browser checks | `tests/test_civic_meeting_answer.py`, `tests/test_civic_free_answers.py`, `tests/browser/test_civic_chat_ui.py` |
+
+## Verification and release
+
+The normal APP-003 check passed on December 3 at 09:53:49 a.m. Eastern:
+Black/Pylint, **863 unit/integration checks, 18 cumulative contracts and 41 real
+Chromium journeys (922 total)**. The retained result matches the current source
+fingerprint. Synthetic cases cover past/future selection, DST, current citations,
+changed sources, private-data exclusion, strict reference validation, zero paid
+calls and normal free counters; browser cases cover full chat/widget follow-ups,
+Clear, source seeding, mobile controls, hostile metadata and paid retry exclusion.
+
+Actual isolated-browser checking used a separate copy of the live public corpus,
+with no production accounts or keys. The December 2 listing returned files
+26-1538 and 26-1613, their private-roadways/redevelopment purpose clauses and
+reported First Reading status. A redevelopment follow-up chose the corresponding
+item passage first. Initial real-data checking caught and corrected a repeated
+file prefix and an unhelpful generic-heading excerpt before release.
+
+All four live databases were backed up consistently and a separate,
+network-disabled restore reproduced every archived table and schema object.
+[The local receipt](checks/civic-context-local-2026-12-03.json) records this scope.
+Candidate image, CI and hosted verification are pending and will be recorded
+separately. Earlier verification stays historical in the
+[widgets/source guide](civic-widgets-and-sources.md).

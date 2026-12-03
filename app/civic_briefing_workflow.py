@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 import json
 from uuid import uuid4
 
+from app import civic_store
+
 STATES = {
     "draft": "Draft",
     "in_review": "In review",
@@ -28,11 +30,7 @@ SOURCE_METADATA = (
     "kind",
     "event_id",
     "event_item_id",
-    "meeting_date",
-    "meeting_time",
-    "meeting_starts_at",
-    "timezone",
-    "location",
+    *civic_store.PUBLIC_SCHEDULE_FIELDS,
     "status",
 )
 
