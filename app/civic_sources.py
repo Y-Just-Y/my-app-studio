@@ -10,7 +10,7 @@ from urllib.parse import urlencode, urlsplit
 
 from app import civic_assistant, civic_live, civic_live_format, civic_meeting_media
 from app import civic_store
-from app.civic_store import SOURCE_HOSTS, source_row
+from app.civic_store import source_row
 
 SOURCE_ID = re.compile(r"[A-Za-z0-9._-]{1,100}")
 CHUNK_ID = re.compile(
@@ -44,31 +44,18 @@ RECORD_LIMITS = (
 
 
 def _official_url(value):
-    if not isinstance(value, str) or len(value) > 2400:
+    if (
+        not civic_store.official_source_url(value)
+        or len(value) > 2400
+        or any(ord(character) < 33 for character in value)
+    ):
         return False
-    if any(ord(character) < 33 for character in value):
-        return False
-    try:
-        parsed = urlsplit(value)
-        return (
-            parsed.scheme == "https"
-            and parsed.hostname in SOURCE_HOSTS
-            and not parsed.username
-            and not parsed.password
-            and parsed.port in (None, 443)
-            and (
-                parsed.hostname != "webapi.legistar.com"
-                or (
-                    re.fullmatch(
-                        r"/v1/newark/(?:events|eventitems)/[1-9][0-9]*", parsed.path
-                    )
-                    and not parsed.query
-                    and not parsed.fragment
-                )
-            )
-        )
-    except ValueError:
-        return False
+    parsed = urlsplit(value)
+    return parsed.hostname != "webapi.legistar.com" or (
+        re.fullmatch(r"/v1/newark/(?:events|eventitems)/[1-9][0-9]*", parsed.path)
+        and not parsed.query
+        and not parsed.fragment
+    )
 
 
 def _version(value):
@@ -171,6 +158,8 @@ def _facts(metadata):
         ("timezone", "Time zone"),
         ("location", "Location"),
         ("agenda_status", "Agenda publication status"),
+        ("agenda_stage", "Agenda stage for the meeting date"),
+        ("agenda_number", "Agenda number"),
         ("matter_file", "Agenda file"),
         ("matter_type", "Record type"),
         ("matter_status", "Reported matter status"),
@@ -186,28 +175,45 @@ def _facts(metadata):
     return result
 
 
-def _meeting_profile(source, linked):
+def _profile_item(record, stage_record, meeting_date):
+    url = source_page_url(record)
+    if not url:
+        return None
+    details = record["metadata"]
+    stage = stage_record["metadata"]
+    return {
+        "source_id": record["source_id"],
+        "file_number": _scalar(details.get("matter_file")) or "Not supplied",
+        "title": record["title"],
+        "record_type": _scalar(details.get("matter_type")) or "Agenda item",
+        "agenda_stage": (
+            _scalar(stage.get("agenda_stage"))
+            if meeting_date and stage.get("meeting_date") == meeting_date
+            else None
+        ),
+        "status": _scalar(details.get("matter_status")) or "Not supplied",
+        "url": url,
+        "version": record["version"],
+    }
+
+
+def _meeting_profile(source, linked, stages):
     metadata = source["metadata"]
     if metadata.get("kind") != "meeting":
         return None
     media = civic_meeting_media.for_source(source)
-    items = []
-    for record in linked:
-        url = source_page_url(record)
-        details = record["metadata"]
-        if url:
-            items.append(
-                {
-                    "source_id": record["source_id"],
-                    "file_number": _scalar(details.get("matter_file"))
-                    or "Not supplied",
-                    "title": record["title"],
-                    "record_type": _scalar(details.get("matter_type")) or "Agenda item",
-                    "status": _scalar(details.get("matter_status")) or "Not supplied",
-                    "url": url,
-                    "version": record["version"],
-                }
+    items = [
+        item
+        for record in linked
+        if (
+            item := _profile_item(
+                record,
+                stages.get(record["source_id"], record),
+                metadata.get("meeting_date"),
             )
+        )
+        is not None
+    ]
     schedule = [
         value
         for key in ("meeting_date", "meeting_time", "timezone", "location")
@@ -226,9 +232,11 @@ def _meeting_profile(source, linked):
             + "; ".join(
                 item["title"][:140]
                 + ("…" if len(item["title"]) > 140 else "")
-                + " (reported status: "
-                + item["status"]
-                + ")"
+                + (
+                    f" (agenda stage: {item['agenda_stage']})"
+                    if item["agenda_stage"]
+                    else ""
+                )
                 for item in items[:2]
             )
             + "."
@@ -251,6 +259,29 @@ def _meeting_profile(source, linked):
         + "#briefing-create",
         "media": media,
     }
+
+
+def _read_stages(connection, items):
+    by_stage_id = {
+        identifier: row
+        for row in items
+        if (identifier := civic_store.agenda_stage_source_id(row["source_id"]))
+    }
+    if not by_stage_id:
+        return {}
+    placeholders = ",".join("?" for _ in by_stage_id)
+    rows = connection.execute(
+        "SELECT source_id,title,url,version,metadata FROM civic_sources "
+        f"WHERE source_id IN ({placeholders})",
+        tuple(by_stage_id),
+    )
+    stages = {}
+    for row in rows:
+        stage = source_row(row)
+        item = by_stage_id[stage["source_id"]]
+        if civic_store.agenda_stage_matches(item, stage):
+            stages[item["source_id"]] = stage
+    return stages
 
 
 def _read_record(database, source_id, *, with_evidence=False):
@@ -297,12 +328,18 @@ def _read_record(database, source_id, *, with_evidence=False):
                     (event_id,),
                 ):
                     linked.append(source_row(item))
+            stages = _read_stages(connection, [*linked, source])
             if with_evidence:
                 evidence = civic_store.context_chunks(
                     connection, [source_id, *(row["source_id"] for row in linked)]
                 )
-                return source, chunks, linked, evidence
-            return source, chunks, linked
+                evidence.extend(
+                    civic_store.context_chunks(
+                        connection, [row["source_id"] for row in stages.values()]
+                    )
+                )
+                return source, chunks, linked, stages, evidence
+            return source, chunks, linked, stages
     except (sqlite3.Error, ValueError, OSError):
         return None
 
@@ -316,13 +353,13 @@ def meeting_context(database, source_id):
     saved = _read_record(database, source_id, with_evidence=True)
     if saved is None:
         return None
-    source, _, linked, evidence = saved
+    source, _, linked, stages, evidence = saved
     if source["metadata"].get("kind") != "meeting" or not _official_url(source["url"]):
         return None
-    profile = _meeting_profile(source, linked)
+    profile = _meeting_profile(source, linked, stages)
     cards, size = [], 0
     truncated = False
-    for card in civic_assistant.source_cards(
+    for card in civic_assistant.answer_source_cards(
         row for row in evidence if _official_url(row["url"])
     ):
         encoded = json.dumps(card, ensure_ascii=False).encode("utf-8")
@@ -351,6 +388,11 @@ def meeting_context(database, source_id):
     }
 
 
+def _related_stage(stage):
+    url = source_page_url(stage) if stage else None
+    return [{"title": stage["title"], "url": url}] if url else []
+
+
 def record_view(database, source_id, *, version=None, chunk=None):
     """Resolve one consistent current record; never reconstruct a deleted version."""
     if (
@@ -369,25 +411,27 @@ def record_view(database, source_id, *, version=None, chunk=None):
     saved = _read_record(database, source_id)
     if saved is None:
         return None
-    source, passages, linked = saved
+    source, passages, linked, stages = saved
     if not _official_url(source.get("url")) or not _version(source.get("version")):
         return None
-    cited_version = int(match["version"]) if match else version
     exact = (
         (version is None or version == source["version"])
-        and (cited_version is None or cited_version == source["version"])
+        and (not match or int(match["version"]) == source["version"])
         and (chunk is None or any(row["chunk_id"] == chunk for row in passages))
     )
     kind = source["metadata"].get("kind")
-    meeting = _meeting_profile(source, linked)
+    meeting = _meeting_profile(source, linked, stages)
     overview = (
         meeting["summary"]
         if meeting
         else {
             "agenda_item": (
-                "A selected council agenda item, preserving its reported type "
-                "and matter status. Read the exact passage before treating "
-                "a proposal as a decision."
+                "A selected council agenda item. The reported matter status may "
+                "reflect a later update. Consult the dated agenda for the stage."
+            ),
+            "agenda_stage": (
+                "This saved agenda stage applies to the listed meeting date. "
+                "The agenda listing alone does not prove a vote or final passage."
             ),
             "budget": (
                 "A selected saved budget extract with its source year, document status "
@@ -407,6 +451,7 @@ def record_view(database, source_id, *, version=None, chunk=None):
             "budget": "Budget extract",
             "meeting": "Council record",
             "agenda_item": "Council record",
+            "agenda_stage": "Council record",
         }.get(kind, "Saved public record"),
         "title": source["title"],
         "overview": overview,
@@ -422,11 +467,11 @@ def record_view(database, source_id, *, version=None, chunk=None):
         "limits": RECORD_LIMITS,
         "citation_requested": version is not None or chunk is not None,
         "citation_exact": exact,
-        "requested_version": version or cited_version,
+        "requested_version": version or (int(match["version"]) if match else None),
         "requested_reference": chunk,
         "status_label": "Current saved version",
         "available": True,
-        "related": [],
+        "related": _related_stage(stages.get(source_id)),
         "meeting": meeting,
     }
 

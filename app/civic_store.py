@@ -108,6 +108,37 @@ def _hash(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def official_source_url(url):
+    """Recognize the existing publishers and Newark's own Granicus agenda PDFs."""
+    if not isinstance(url, str) or not url or any(char.isspace() for char in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.port not in (None, 443)
+        ):
+            return False
+    except ValueError:
+        return False
+    if parsed.hostname in SOURCE_HOSTS:
+        return True
+    return bool(
+        parsed.hostname == "legistar1.granicus.com"
+        and re.fullmatch(
+            r"/Newark/meetings/[0-9]{4}/[0-9]{2}/[1-9][0-9]*_A_[A-Za-z0-9_-]+\.pdf",
+            parsed.path,
+        )
+        and not parsed.query
+        and (
+            not parsed.fragment
+            or re.fullmatch(r"page=[1-9][0-9]{0,3}", parsed.fragment)
+        )
+    )
+
+
 def _validate_document(document):
     required = ("source_id", "title", "url", "text", "heading", "fetched_at")
     if not isinstance(document, dict) or any(
@@ -119,15 +150,9 @@ def _validate_document(document):
         )
     if not re.fullmatch(r"[a-zA-Z0-9._-]{1,100}", document["source_id"]):
         raise ValueError("Source IDs must be short stable identifiers.")
-    parsed = urlsplit(document["url"])
-    if (
-        parsed.scheme != "https"
-        or parsed.hostname not in SOURCE_HOSTS
-        or parsed.username
-        or parsed.password
-        or parsed.port not in (None, 443)
-    ):
+    if not official_source_url(document["url"]):
         raise ValueError("Civic sources must link to the allowed official publishers.")
+    parsed = urlsplit(document["url"])
     if parsed.hostname == "webapi.legistar.com" and (
         not re.fullmatch(r"/v1/newark/(?:events|eventitems)/[1-9][0-9]*", parsed.path)
         or parsed.query
@@ -386,6 +411,54 @@ def context_chunks(connection, source_ids):
     for row in rows:
         by_source[row["source_id"]].append(_chunk_row(row))
     return [row for identifier in identifiers for row in by_source[identifier]]
+
+
+def agenda_stage_source_id(source_id):
+    """Derive the independently versioned stage citation for a saved agenda item."""
+    if not isinstance(source_id, str):
+        return None
+    match = re.fullmatch(r"newark-agenda-([1-9][0-9]{0,12})", source_id)
+    return f"newark-agenda-stage-{match[1]}" if match else None
+
+
+def agenda_stage_matches(item_row, stage_row):
+    """Tie a dated agenda supplement to one exact file and one meeting occurrence."""
+    item, stage = item_row["metadata"], stage_row["metadata"]
+    identifier = agenda_stage_source_id(item_row.get("source_id"))
+    return (
+        item.get("kind") == "agenda_item"
+        and stage.get("kind") == "agenda_stage"
+        and identifier is not None
+        and stage_row.get("source_id") == identifier
+        and stage.get("agenda_item_source_id") == item_row["source_id"]
+        and isinstance(item.get("event_id"), int)
+        and not isinstance(item["event_id"], bool)
+        and item["event_id"] > 0
+        and all(
+            item.get(key) and item[key] == stage.get(key)
+            for key in ("event_id", "meeting_date", "matter_file")
+        )
+        and isinstance(stage.get("agenda_stage"), str)
+        and bool(stage["agenda_stage"].strip())
+        and official_source_url(stage.get("agenda_stage_source_url"))
+    )
+
+
+def agenda_stage_chunks(path, items):
+    """Find public current supplements for a bounded set of retrieved records."""
+    by_id = {
+        identifier: row
+        for row in items
+        if (identifier := agenda_stage_source_id(row.get("source_id")))
+    }
+    if not by_id or not Path(path).is_file():
+        return []
+    with _connection(path) as connection:
+        return [
+            row
+            for row in context_chunks(connection, by_id)
+            if agenda_stage_matches(by_id[row["source_id"]], row)
+        ]
 
 
 def search(path, question, limit=5):

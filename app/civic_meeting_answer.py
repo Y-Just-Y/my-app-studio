@@ -2,6 +2,8 @@
 
 import re
 
+from app import civic_store
+
 MAX_TEXT = 2000
 LIMIT = "The saved listing does not confirm what happened or whether any item passed."
 _OUTCOME = re.compile(
@@ -24,8 +26,9 @@ _GENERIC = set(
     "more details detail some context content contents recap brief briefly key "
     "important explain explanation saved record records item items matter listed "
     "reported "
-    "status file number type s january february march april may june july august "
-    "september october november december jan feb mar apr jun jul aug sep oct "
+    "status stage stages file number type s january february march april may june "
+    "july august september october november december jan feb mar apr jun jul aug "
+    "sep oct "
     "nov dec".split()
 )
 _URL = re.compile(r"\b(?:[a-z][a-z0-9+.-]{1,15}://|javascript:|data:|www\.)\S+", re.I)
@@ -38,11 +41,13 @@ _SECTION_SUBJECT = re.compile(
     r"\bADDING\s+SECTION\s+[\w.:-]+,\s+([^,;.]{5,120})(?=[,;.]|$)", re.I
 )
 _NEXT_CLAUSE = re.compile(r";|,\s+(?:(?:AND\s+)?BY|PURSUANT\s+TO)\s+", re.I)
+_STAGE_QUESTION = re.compile(r"\b(?:stage|status|reading)\b", re.I)
 _BOILERPLATE = re.compile(
     r"^(?:(?:Newark\s+)?Municipal\s+Council\s+agenda\s+item\b|"
     r"(?:Agenda file|Record type|Reported.*status|Matter status(?: reported[^:.]*)?|"
     r"Meeting date|"
-    r"Scheduled time|Location|Agenda publication status)\s*[:.])",
+    r"Scheduled time|Location|Agenda publication status|Agenda stage(?: on [\d-]+)?|"
+    r"Agenda number)\s*[:.])",
     re.I,
 )
 
@@ -223,10 +228,16 @@ def _ranked_items(profile, cards, meeting, keywords):
 
 def _score(card, keywords):
     metadata = card["metadata"]
-    text_words = _words(card["text"][:6000])
+    text_words = _words(
+        " ".join(
+            part
+            for part in re.split(r"(?<=[.!?])\s+|\n+", card["text"][:6000])
+            if not _BOILERPLATE.search(part.strip())
+        )
+    )
     fields = " ".join(
         _clean(metadata.get(key), 100)
-        for key in ("matter_file", "matter_type", "matter_status")
+        for key in ("matter_file", "matter_type", "agenda_stage", "agenda_number")
     )
     return 2 * len(keywords & text_words) + len(
         keywords & _words(_clean(card.get("title"), 500) + " " + fields)
@@ -255,7 +266,6 @@ def _item_lines(card, keywords):
     raw_title = _title(card)
     file_number = _clean(metadata.get("matter_file"), 32)
     record_type = _clean(metadata.get("matter_type"), 45)
-    status = _clean(metadata.get("matter_status"), 55) or "not supplied in this passage"
     identity = " ".join(filter(None, (record_type or "Item", file_number)))
     excerpt = _excerpt(card, keywords, raw_title)
     detail_excerpt = excerpt or _excerpt(card, set(), raw_title)
@@ -273,7 +283,42 @@ def _item_lines(card, keywords):
     if detail_excerpt:
         detail += f"\n“{detail_excerpt}”"
     end = "" if lead.endswith((".", "…", "?", "!")) else "."
-    return f"• {lead}{end} Listed status: {status.rstrip('.')}.", detail
+    return f"• {lead}{end}", detail
+
+
+def _stage(card, cards, meeting_date):
+    metadata = card["metadata"]
+    if not meeting_date or metadata.get("meeting_date") != meeting_date:
+        return "", None
+    identifier = civic_store.agenda_stage_source_id(card["source_id"])
+    if identifier:
+        for candidate in cards[:153]:
+            if (
+                not isinstance(candidate, dict)
+                or candidate.get("source_id") != identifier
+            ):
+                continue
+            matches = _matching(
+                [candidate], identifier, candidate.get("version"), "agenda_stage"
+            )
+            if matches and civic_store.agenda_stage_matches(card, candidate):
+                stage = _clean(candidate["metadata"].get("agenda_stage"), 100)
+                if stage:
+                    return stage, candidate["chunk_id"]
+    return _clean(metadata.get("agenda_stage"), 100), None
+
+
+def _dated_item(card, cards, meeting_date, keywords, *, show_unavailable):
+    lead, detail = _item_lines(card, keywords)
+    stage, stage_id = _stage(card, cards, meeting_date)
+    citations = [card["chunk_id"]]
+    if stage:
+        lead += f" Agenda stage: {stage.rstrip('.')}."
+    elif show_unavailable:
+        lead += " The agenda stage for this meeting is unavailable in the saved record."
+    if stage_id:
+        citations.append(stage_id)
+    return lead, citations, detail
 
 
 def _availability(profile, question):
@@ -367,11 +412,10 @@ def compose(context, question):
             "alone cannot establish those outcomes."
         )
     meeting, keywords = matches[0], _words(question[:1000])
+    stage_requested = bool(_STAGE_QUESTION.search(question))
     if re.search(
-        r"\b(?:video|recording|minutes|documents?|links?)\b|agenda\s+file",
-        question,
-        re.I,
-    ):
+        r"\b(?:video|recording|minutes|documents?|links?)\b", question, re.I
+    ) or (not stage_requested and re.search(r"\bagenda\s+file\b", question, re.I)):
         return _finish(
             [(_availability(profile, question), [meeting["chunk_id"]], "")],
             "meeting_context",
@@ -386,9 +430,16 @@ def compose(context, question):
             "the topic was absent."
         )
     parts = [] if keywords else [(_header(meeting, profile), [meeting["chunk_id"]], "")]
-    for card in items:
-        lead, detail = _item_lines(card, keywords)
-        parts.append((lead, [card["chunk_id"]], detail))
+    parts.extend(
+        _dated_item(
+            card,
+            cards,
+            meeting["metadata"].get("meeting_date"),
+            keywords,
+            show_unavailable=stage_requested,
+        )
+        for card in items
+    )
     if not items:
         excerpt = _excerpt(meeting, set(), _clean(meeting.get("title")))
         parts.append(

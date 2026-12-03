@@ -13,8 +13,9 @@ The [shorter reply update](https://github.com/Y-Just-Y/my-app-studio/issues/26)
 puts the saved fact or agenda topic first. **Saved excerpts** opens longer
 source wording in both chat views, and the primary citation stays visible.
 Try **“When and where was the November 24 council meeting scheduled?”** followed
-by **“What about towing?”** The answer identifies ordinance 26-1443 and its
-listed stage. A caveat explains what the listing can establish.
+by **“What about towing?”** The answer identifies ordinance 26-1443 and uses the
+agenda stage documented for that meeting date. A caveat explains what the listing
+can establish.
 
 The live towing reply went from 590 to 211 characters while keeping the same
 agenda citation. A question about whether the ordinance passed still returned
@@ -25,7 +26,7 @@ accuracy. See [PR #27](https://github.com/Y-Just-Y/my-app-studio/pull/27) and th
 
 Ask **“What happened in the latest council meeting?”** in the free chatbot.
 The answer identifies the latest past *saved listing*, its schedule/publication
-fields, selected agenda topics, file numbers and reported current matter status.
+fields, selected agenda topics, file numbers and documented agenda stages.
 Relevant saved excerpts supply additional detail. The meeting profile and chat
 use the same public context builder; neither scrapes the other page's HTML.
 
@@ -74,7 +75,7 @@ these optional fields.
 
 For topical questions, the composer removes question/calendar filler and uses
 simple plural normalization. Its lexical score is twice the term overlap with
-passage text, plus overlap with title/file/type/status fields. It selects the
+passage text, plus overlap with title, file number, type and agenda stage. It selects the
 best current passage per matching item, up to three distinct items. A copied
 purpose/topic window in the initial reply is at most 145 characters, with a
 named ordinance section used when it answers the question. **Saved excerpts**
@@ -88,6 +89,23 @@ answer assembly after that retrieval. It makes zero
 model/embedding calls and cannot provide unrestricted LLM reasoning. The optional
 paid mode remains available for flexible interpretation of retrieved public
 evidence, with its existing controls.
+
+## How agenda stages are dated
+
+The Newark importer checks the numbered section heading in the same official
+meeting agenda. It attaches a reading stage when the item belongs to a single
+matching numbered heading that precedes it. Both chat modes use this dated
+evidence for agenda stages. They leave the stage unknown when the saved evidence
+lacks a reliable match. The source reader labels the feed’s reported matter
+status separately because that field can change after the meeting.
+
+The current event-items feed omits the saved towing item for November 24.
+Page 4 of the [official agenda](https://legistar1.granicus.com/Newark/meetings/2026/11/302235_A_Municipal_Council_26-11-24_Meeting_Agenda.pdf#page=4)
+lists ordinance 26-1443 as item 6F-a under First Reading. The reviewed agenda
+page is saved as its own versioned citation and matched by the meeting ID, date,
+file number and saved agenda item. This preserves the original passage version
+used in the briefing packet. The dated listing establishes the agenda stage.
+Any claim about a vote or final passage still needs separate evidence.
 
 ## Evidence boundaries
 

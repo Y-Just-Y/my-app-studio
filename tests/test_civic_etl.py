@@ -89,6 +89,47 @@ def test_reimport_has_stable_chunks_and_versions(tmp_path):
     assert identifiers == [row["chunk_id"] for row in civic_store.list_chunks(path)]
 
 
+@pytest.mark.parametrize(
+    "duplicate_heading, expected", [(False, "First Reading"), (True, None)]
+)
+def test_dated_reading_comes_from_the_items_numbered_agenda_parent(
+    duplicate_heading, expected
+):
+    events = json.loads((FIXTURES / "meetings.json").read_text())
+    event_id = events[0]["EventId"]
+    item = json.loads((FIXTURES / "agenda.json").read_text())[1]
+    item.update(
+        EventItemEventId=event_id,
+        EventItemAgendaSequence=13,
+        EventItemAgendaNumber="6F-a",
+        EventItemMatterStatus="Public Hearing, Second Reading and Final Passage",
+    )
+    heading = {
+        "EventItemId": 517474,
+        "EventItemEventId": event_id,
+        "EventItemAgendaSequence": 12,
+        "EventItemAgendaNumber": "6F",
+        "EventItemTitle": "First Reading",
+    }
+    agenda = [item, heading]
+    if duplicate_heading:
+        agenda.append(
+            dict(heading, EventItemId=517473, EventItemTitle="Second Reading")
+        )
+    with source_client(events=events, agenda=agenda) as client:
+        _, ordinance = civic_etl.fetch_documents(date(2026, 11, 10), client=client)
+    metadata = ordinance["metadata"]
+    assert metadata.get("agenda_stage") == expected
+    assert (
+        metadata["matter_status"] == "Public Hearing, Second Reading and Final Passage"
+    )
+    assert "Final Passage" not in ordinance["text"]
+    if expected:
+        assert metadata["agenda_number"] == "6F-a"
+        assert f"/events/{event_id}/eventitems" in metadata["agenda_stage_source_url"]
+        assert "Agenda stage on 2026-11-05: First Reading." in ordinance["text"]
+
+
 def test_changed_source_replaces_only_its_own_chunks(tmp_path):
     """Old evidence vanishes while the unrelated meeting source remains intact."""
     path = tmp_path / "civic.sqlite3"

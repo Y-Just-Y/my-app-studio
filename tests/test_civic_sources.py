@@ -184,12 +184,11 @@ def test_meeting_profile_lists_only_its_selected_linked_item_statuses(
         "12:30 PM",
         "Council Chamber",
         "Controlled street proposal",
-        "Introduced",
         "Controlled park proposal",
-        "Held",
     ):
         assert fact in overview
     assert "UNRELATED_ITEM_CANARY" not in overview
+    assert "Introduced" not in overview and "Held" not in overview
     response = source_client.get("/meetings/newark-meeting-71")
     assert response.status_code == 200
     assert "data-meeting-profile" in response.text

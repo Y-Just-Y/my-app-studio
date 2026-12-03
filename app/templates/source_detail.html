@@ -49,10 +49,10 @@
         <dl class="source-facts"><div><dt>Reported agenda publication status</dt><dd>{{ reader.meeting.agenda_status }}</dd></div><div><dt>Reported minutes status</dt><dd>{{ reader.meeting.minutes_status }}</dd></div></dl>
         <p class="source-evidence-intro">These are statuses reported by the saved source. A published agenda or minutes label does not by itself establish occurrence, a vote or final passage.</p>
         <h3>Selected linked agenda records</h3>
-        <p class="source-editorial-note">{{ reader.meeting['items']|length }} selected records shown, up to 25 retained links. This is <strong>partial coverage</strong>, not the complete agenda or minutes. Item status is the source’s current saved status.</p>
+        <p class="source-editorial-note">{{ reader.meeting['items']|length }} selected records shown, up to 25 retained links. This is <strong>partial coverage</strong>. Agenda stages are dated to this meeting. The reported matter status may reflect a later update.</p>
         {% if reader.meeting['items'] %}
         <ol class="source-meeting-items">
-          {% for item in reader.meeting['items'] %}<li><div class="source-meeting-item-meta"><span class="badge">{{ item.record_type }}</span><span>File {{ item.file_number }}</span></div><h4><a href="{{ item.url }}">{{ item.title }}</a></h4><p>Reported status: <strong>{{ item.status }}</strong> · Source version {{ item.version }}</p></li>{% endfor %}
+          {% for item in reader.meeting['items'] %}<li><div class="source-meeting-item-meta"><span class="badge">{{ item.record_type }}</span><span>File {{ item.file_number }}</span></div><h4><a href="{{ item.url }}">{{ item.title }}</a></h4><p>Agenda stage: <strong>{{ item.agenda_stage or "Unavailable" }}</strong> · Reported matter status: {{ item.status }} · Source version {{ item.version }}</p></li>{% endfor %}
         </ol>
         {% else %}<p class="source-empty">No selected linked agenda items are saved here. That does not establish that the complete agenda is empty.</p>{% endif %}
         <a class="source-provenance-link" href="{{ reader.meeting.briefing_url }}">Open the briefing and summary desk →</a>

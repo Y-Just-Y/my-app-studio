@@ -150,14 +150,13 @@ def test_overview_is_useful_current_saved_context_with_explicit_limits(
         "Draft",
         "26-0401",
         "Affordable housing",
-        "Introduced",
         "Street resurfacing",
-        "Listed status: Passed",
         "does not confirm what happened",
     ):
         assert fact in result["text"]
     assert result["used"] == [card["chunk_id"] for card in context["cards"][:4]]
     assert "Additional selected item" not in result["text"]
+    assert "Introduced" not in result["text"] and "Passed" not in result["text"]
 
 
 def test_topic_followup_uses_relevant_current_excerpt_first_without_schedule(context):
@@ -175,16 +174,31 @@ def test_topic_followup_uses_relevant_current_excerpt_first_without_schedule(con
     assert "Street resurfacing allocation" not in result["text"]
 
 
-def test_file_and_status_questions_use_cited_card_fields_not_profile_only_claims(
+def test_file_and_stage_questions_use_cited_card_fields_not_profile_only_claims(
     context,
 ):
     context["profile"]["items"][0]["status"] = "UNCITED_STATUS_CANARY"
-    result = _compose(context, "What is the reported status of file 26-0401?")
-    assert "26-0401" in result["text"] and "Introduced" in result["text"]
+    context["cards"][1]["metadata"].update(
+        meeting_date="2026-12-02", agenda_stage="First Reading"
+    )
+    result = _compose(context, "What is the stage of agenda file 26-0401?")
+    assert "26-0401" in result["text"] and "First Reading" in result["text"]
     assert (
         "Resolution" in result["text"] and "UNCITED_STATUS_CANARY" not in result["text"]
     )
     assert result["used"] == [context["cards"][1]["chunk_id"]]
+
+
+def test_legacy_item_does_not_supply_a_stage_for_the_meeting(context):
+    card = context["cards"][1]
+    card["text"] += "\nMatter status reported by the source: Final Passage."
+    result = _compose(context, "What was the status of file 26-0401?")
+    assert (
+        "26-0401" in result["text"]
+        and "stage for this meeting is unavailable" in result["text"]
+    )
+    assert "Final Passage" not in result["text"] + result.get("details", "")
+    assert result["used"] == [card["chunk_id"]]
 
 
 @pytest.mark.parametrize(
@@ -352,7 +366,11 @@ def _legistar_context(context):
     for card, title in zip(context["cards"][1:], titles):
         file_number = card["metadata"]["matter_file"]
         card["title"] = file_number + " · " + title[:160]
-        card["metadata"].update(matter_type="Ordinance", matter_status="First Reading")
+        card["metadata"].update(
+            matter_type="Ordinance",
+            meeting_date="2026-12-02",
+            agenda_stage="First Reading",
+        )
         card["text"] = (
             f"Newark Municipal Council agenda item {file_number}.\n"
             "Meeting date: 2026-12-02.\nRecord type: Ordinance.\n"
@@ -394,9 +412,14 @@ def test_legistar_overview_preserves_purpose_tail_without_repeated_file_or_headi
     assert result["used"] == [card["chunk_id"] for card in context["cards"]]
 
 
-def test_towing_leads_with_subject_and_retains_the_reported_stage(context):
+def test_towing_leads_with_subject_and_uses_the_dated_agenda_stage(context):
     card = context["cards"][1]
-    card["metadata"].update(matter_type="Ordinance", matter_status="Final Passage")
+    card["metadata"].update(
+        matter_type="Ordinance",
+        meeting_date="2026-12-02",
+        agenda_stage="First Reading",
+        matter_status="Final Passage",
+    )
     card["text"] = (
         "Title: AN ORDINANCE AMENDING THE GENERAL ORDINANCES OF THE CITY OF "
         "NEWARK BY ADDING SECTION 23:5-11.3, MUNICIPAL TOWING AND IMPOUND "
@@ -407,7 +430,8 @@ def test_towing_leads_with_subject_and_retains_the_reported_stage(context):
     assert answer["text"].startswith(
         "• Ordinance 26-0401 concerns municipal towing and impound facilities."
     )
-    assert "Listed status: Final Passage" in answer["text"]
+    assert "Agenda stage: First Reading" in answer["text"]
+    assert "Final Passage" not in answer["text"] + answer["details"]
     assert "does not confirm" in answer["text"]
     assert "AMENDING THE GENERAL ORDINANCES" not in answer["text"]
     assert "AMENDING THE GENERAL ORDINANCES" in answer["details"]

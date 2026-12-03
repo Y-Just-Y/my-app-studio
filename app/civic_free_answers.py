@@ -370,7 +370,7 @@ def _schedule(database, question, chosen):
         packet, linked = _meeting_packet(database, chosen)
     except civic_briefings.BriefingConflict:
         return _missing("The selected listing changed during lookup. Please ask again.")
-    cards = civic_assistant.source_cards(packet)
+    cards = civic_assistant.answer_source_cards(packet)
     if not cards or packet[0]["version"] != chosen["version"]:
         return _missing("The selected listing changed during lookup. Please ask again.")
     metadata = packet[0]["metadata"]
@@ -870,4 +870,4 @@ def _saved_answer(database, question, moment, reference):
     if budget:
         return _budget(database, question, moment)
     rows = civic_store.search(database, question, limit=5)
-    return _extract(question, civic_assistant.source_cards(rows))
+    return _extract(question, civic_assistant.answer_source_cards(rows))

@@ -24,6 +24,15 @@ MAX_RESPONSE_BYTES = 2_000_000
 MAX_MEETINGS = 10
 MAX_AGENDA_ITEMS = 2
 ALLOWED_AGENDA_TYPES = {"Ordinance", "Resolution"}
+AGENDA_STAGES = {
+    name.casefold(): name
+    for name in (
+        "First Reading",
+        "Second Reading",
+        "Second Reading and Final Passage",
+        "Public Hearing, Second Reading and Final Passage",
+    )
+}
 AGENDA_TOPICS = re.compile(
     r"\b(ordinance|budget|appropriat|grant|abatement|infrastructure|"
     r"transportation|park|water|sewer|housing|redevelopment)",
@@ -288,8 +297,7 @@ def _agenda_document(item, meeting, fetched_at, api_url, response_hash):
         f"Newark Municipal Council agenda item {file_number}.\n"
         f"Meeting date: {metadata['meeting_date']}.\n"
         f"Record type: {matter_type}.\n"
-        f"Title: {title}\n"
-        f"Matter status reported by the source: {status}.\n\n"
+        f"Title: {title}\n\n"
         "An agenda listing is not evidence of final passage. This limited import "
         "does not include voting histories, full legislation, attachments or minutes."
     )
@@ -305,6 +313,61 @@ def _agenda_document(item, meeting, fetched_at, api_url, response_hash):
     }
 
 
+def _stage_headings(items, event_id):
+    """Index only explicit numbered reading headings from this agenda."""
+    headings = {}
+    for item in items:
+        if (
+            item.get("EventItemEventId") != event_id
+            or item.get("EventItemMatterId") is not None
+        ):
+            continue
+        number, title = item.get("EventItemAgendaNumber"), item.get("EventItemTitle")
+        sequence = item.get("EventItemAgendaSequence")
+        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:
+            continue
+        if (
+            not isinstance(number, str)
+            or not re.fullmatch(r"[0-9]{1,3}[A-Za-z]{0,6}", number.strip())
+            or not isinstance(title, str)
+        ):
+            continue
+        heading = AGENDA_STAGES.get(" ".join(title.split()).casefold())
+        number = number.strip().upper()
+        # Conflicting or repeated section numbers are ambiguous even if one looks valid.
+        headings[number] = (heading, sequence) if number not in headings else (None, 0)
+    return headings
+
+
+def _attach_dated_stage(document, item, headings, agenda_url):
+    number = item.get("EventItemAgendaNumber")
+    sequence = item.get("EventItemAgendaSequence")
+    metadata = document["metadata"]
+    if (
+        item.get("EventItemEventId") != metadata["event_id"]
+        or not isinstance(number, str)
+        or not isinstance(sequence, int)
+        or isinstance(sequence, bool)
+    ):
+        return
+    number = number.strip()
+    match = re.fullmatch(r"([0-9]{1,3}[A-Za-z]{0,6})\s*-\s*[A-Za-z0-9]{1,8}", number)
+    if not match:
+        return
+    stage, heading_sequence = headings.get(match[1].upper(), (None, 0))
+    if not stage or heading_sequence >= sequence:
+        return
+    metadata.update(
+        agenda_number=number,
+        agenda_stage=stage,
+        agenda_stage_source_url=agenda_url,
+    )
+    lead, limits = document["text"].split("\n\n", 1)
+    document["text"] = (
+        f"{lead}\nAgenda stage on {metadata['meeting_date']}: {stage}.\n\n{limits}"
+    )
+
+
 def _agenda_documents(client, meeting, fetched_at):
     event_id = meeting["metadata"]["event_id"]
     items, agenda_url, agenda_hash = _fetch(
@@ -313,9 +376,11 @@ def _agenda_documents(client, meeting, fetched_at):
     if len(items) > 100:
         raise CivicImportError("The source exceeded the agenda-item page limit.")
     documents = []
+    headings = _stage_headings(items, event_id)
     for item in items:
         document = _agenda_document(item, meeting, fetched_at, agenda_url, agenda_hash)
         if document:
+            _attach_dated_stage(document, item, headings, agenda_url)
             if meeting["metadata"]["original_http_status"] in (404, 410):
                 identifier = document["metadata"]["event_item_id"]
                 api_url, record = _verify_api_record(

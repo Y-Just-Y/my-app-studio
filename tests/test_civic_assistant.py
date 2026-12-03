@@ -462,6 +462,125 @@ def test_meeting_packet_is_one_meeting_plus_four_matching_event_passages(corpus)
     assert next_context["source_passages"][0]["source_id"] == "newark-meeting-71"
 
 
+@pytest.mark.parametrize("topic", ["records", "meeting"])
+@pytest.mark.parametrize("stage", ["First Reading", None])
+def test_paid_agenda_context_excludes_legacy_matter_status(
+    corpus, monkeypatch, topic, stage
+):
+    document = deepcopy(corpus.documents[2])
+    meeting_date = corpus.documents[0]["metadata"]["meeting_date"]
+    later_status = "Public Hearing, Second Reading and Final Passage"
+    document["text"] = (
+        f"Meeting date: {meeting_date}.\n"
+        "Synthetic Harbor driveway rule.\n"
+        f"Matter status reported by the source: {later_status}.\n\n"
+        f"Reported matter status: {later_status}. "
+        "An agenda listing does not establish voting outcomes."
+    )
+    document["metadata"].update(meeting_date=meeting_date, matter_status=later_status)
+    if stage:
+        document["metadata"].update(
+            agenda_stage=stage,
+            agenda_stage_source_url="https://webapi.legistar.com/v1/newark/events/71/eventitems",
+        )
+    civic_store.upsert_documents(corpus.database, [document])
+    identifier = "newark-agenda-401-v2-001"
+    saved = civic_store.get_chunks(corpus.database, [identifier])
+    arguments = _arguments(topic, query="driveway rule", meeting_id="newark-meeting-71")
+    calls = _protocol(
+        monkeypatch,
+        arguments,
+        final_body={"citation_ids": [identifier]},
+    )
+
+    reply = civic_assistant.answer(
+        corpus.database,
+        f"What about the driveway rule at the Harbor meeting on {meeting_date}?",
+        retriever=lambda _query: saved,
+    )
+
+    tool = calls[1]["input"][-1]
+    assert tool["type"] == "function_call_output"
+    evidence = json.loads(tool["output"])["source_passages"]
+    relevant = next(row for row in evidence if row["chunk_id"] == identifier)
+    assert relevant["metadata"]["meeting_date"] == meeting_date
+    assert relevant["metadata"].get("agenda_stage") == stage
+    if stage:
+        assert (
+            relevant["metadata"]["agenda_stage_source_url"]
+            == document["metadata"]["agenda_stage_source_url"]
+        )
+    assert "agenda_stage only from that meeting date" in calls[1]["instructions"]
+    assert "matter_status" not in relevant["metadata"]
+    assert later_status not in relevant["text"]
+    assert reply["sources"] == [relevant]
+    assert (
+        civic_assistant.source_cards(saved)[0]["metadata"]["matter_status"]
+        == later_status
+    )
+
+
+@pytest.mark.parametrize("topic", ["records", "meeting"])
+def test_paid_agenda_context_cites_a_separate_dated_stage_source(
+    corpus, monkeypatch, topic
+):
+    document = deepcopy(corpus.documents[2])
+    meeting_date = corpus.documents[0]["metadata"]["meeting_date"]
+    document["metadata"].update(meeting_date=meeting_date, matter_file="26-001")
+    year, month, day = meeting_date.split("-")
+    pdf = (
+        f"https://legistar1.granicus.com/Newark/meetings/{year}/{month}/"
+        f"71_A_Municipal_Council_{year[-2:]}-{month}-{day}_Meeting_Agenda.pdf#page=2"
+    )
+    stage = {
+        **document,
+        "source_id": "newark-agenda-stage-401",
+        "url": pdf,
+        "title": "Synthetic Harbor agenda evidence for 26-001",
+        "text": f"The agenda for {meeting_date} lists 26-001 under First Reading.",
+        "metadata": {
+            **document["metadata"],
+            "kind": "agenda_stage",
+            "agenda_item_source_id": document["source_id"],
+            "agenda_stage": "First Reading",
+            "agenda_stage_source_url": pdf,
+        },
+    }
+    civic_store.upsert_documents(corpus.database, [document, stage])
+    item_id = "newark-agenda-401-v2-001"
+    stage_id = "newark-agenda-stage-401-v1-001"
+    args = _arguments(topic, query="Harbor roads", meeting_id="newark-meeting-71")
+    calls = _protocol(
+        monkeypatch,
+        args,
+        final_body={
+            "answer": "The proposal was listed under First Reading.",
+            "citation_ids": [item_id, stage_id],
+        },
+    )
+    item = civic_store.get_chunks(corpus.database, [item_id])
+
+    result = civic_assistant.answer(
+        corpus.database,
+        f"What about the roads proposal at the Harbor meeting on {meeting_date}?",
+        retriever=lambda _query: item,
+    )
+
+    passages = json.loads(calls[-1]["input"][-1]["output"])["source_passages"]
+    assert [row["chunk_id"] for row in passages].count(stage_id) == 1
+    assert result["citation_ids"] == [item_id, stage_id]
+    assert result["sources"][-1]["url"] == pdf
+    assert result["sources"][-1]["metadata"]["agenda_stage"] == "First Reading"
+    duplicate_hits = civic_assistant.read_context(
+        corpus.database,
+        _arguments("records"),
+        retriever=lambda _query: civic_store.get_chunks(
+            corpus.database, [item_id, stage_id]
+        ),
+    )["source_passages"]
+    assert [row["chunk_id"] for row in duplicate_hits] == [item_id, stage_id]
+
+
 def test_budget_topic_selects_fixed_reviewed_ids_and_preserves_proposal_metadata(
     corpus,
 ):

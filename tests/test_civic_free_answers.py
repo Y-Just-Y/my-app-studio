@@ -226,8 +226,9 @@ def test_past_meeting_context_uses_saved_profile_and_actual_item_citations(
     assert cited == {"newark-meeting-71", "newark-agenda-411", "newark-agenda-412"}
     page = saved.client.get(result["meeting_context"]["profile_url"])
     assert page.status_code == 200
-    for fact in ("Park accessibility improvements", "26-411", "Adopted", "Draft"):
+    for fact in ("Park accessibility improvements", "26-411", "Draft"):
         assert fact in page.text and fact in result["answer"]
+    assert "Adopted" in page.text and "Adopted" not in json.dumps(result)
 
 
 def test_free_followup_is_scoped_to_its_public_meeting_and_new_selector_overrides(
@@ -270,6 +271,83 @@ def test_reported_adopted_status_cannot_establish_action_or_votes_at_meeting(sav
     result = _answer(saved, "Who voted to approve accessibility in the last meeting?")
     assert result["insufficient_evidence"] and not result["citation_ids"]
     assert "vote" in result["answer"].lower()
+
+
+def test_free_towing_answer_pairs_only_matching_dated_agenda_evidence(saved):
+    meeting, item = _past_context(saved)[:2]
+    meeting["metadata"].update(
+        meeting_date="2026-11-24", meeting_starts_at="2026-11-24T18:30:00-05:00"
+    )
+    meeting["text"] = "The saved meeting is listed for November 24, 2026."
+    item.update(
+        title="Towing and impound facilities",
+        text="Title: Towing and impound facilities.\n"
+        "Matter status reported by the source: Final Passage.",
+    )
+    item["metadata"].update(
+        meeting_date="2026-11-24",
+        matter_type="Ordinance",
+        matter_status="Final Passage",
+    )
+    pdf = (
+        "https://legistar1.granicus.com/Newark/meetings/2026/11/"
+        "71_A_Municipal_Council_26-11-24_Meeting_Agenda.pdf#page=4"
+    )
+    stage = {
+        "source_id": "newark-agenda-stage-411",
+        "title": "First Reading for ordinance 26-411",
+        "heading": "Dated Newark agenda",
+        "text": "The November 24 agenda lists towing ordinance 26-411 for First Reading.",
+        "fetched_at": item["fetched_at"],
+        "url": pdf,
+        "metadata": {
+            "kind": "agenda_stage",
+            "event_id": 71,
+            "meeting_date": "2026-11-24",
+            "agenda_stage": "First Reading",
+            "agenda_number": "6F-a",
+            "agenda_item_source_id": item["source_id"],
+            "agenda_stage_source_url": pdf,
+            "matter_file": "26-411",
+        },
+    }
+    civic_store.upsert_documents(saved.database, [meeting, item, stage])
+    original = civic_store.get_source(saved.database, item["source_id"])
+    saved_meeting = civic_store.get_source(saved.database, meeting["source_id"])
+    reference = {
+        "context_source_id": saved_meeting["source_id"],
+        "context_source_version": saved_meeting["version"],
+    }
+    answer = _answer(saved, "What about towing?", **reference)
+    assert answer["model"] is None and "Agenda stage: First Reading" in answer["answer"]
+    assert "Final Passage" not in json.dumps(answer)
+    assert answer["citation_ids"] == [
+        f"newark-agenda-411-v{original['version']}-001",
+        "newark-agenda-stage-411-v1-001",
+    ]
+    dated = _answer(
+        saved,
+        "What about towing at the November 24, 2026 Newark Municipal Council meeting?",
+    )
+    assert (dated["answer"], dated["citation_ids"]) == (
+        answer["answer"],
+        answer["citation_ids"],
+    )
+    source = saved.client.get("/sources/records/newark-agenda-stage-411?version=1")
+    assert source.status_code == 200
+    assert "Agenda stage for the meeting date" in source.text and pdf in source.text
+    assert (
+        "newark-agenda-stage-411"
+        in saved.client.get("/sources/records/newark-agenda-411").text
+    )
+
+    stage["metadata"]["meeting_date"] = "2026-11-25"
+    civic_store.upsert_documents(saved.database, [stage])
+    unsupported = _answer(saved, "What was the agenda stage for towing?", **reference)
+    assert "stage for this meeting is unavailable" in unsupported["answer"]
+    assert "First Reading" not in json.dumps(unsupported)
+    assert "Final Passage" not in json.dumps(unsupported)
+    assert civic_store.get_source(saved.database, item["source_id"]) == original
 
 
 @pytest.mark.parametrize(

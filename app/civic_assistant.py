@@ -6,7 +6,6 @@ import hashlib
 import json
 import re
 import time
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from app import civic_ai, civic_briefings, civic_budget_policy
@@ -62,6 +61,11 @@ _OUTSIDE = re.compile(
     r"(?:government\s+)?debt|treasury|stock price|cryptocurrency)\b",
     re.IGNORECASE,
 )
+_UNDATED_MATTER_LINE = re.compile(
+    r"^Matter status reported by the source:[^\n]*\n?"
+    r"|\bReported matter status:[^.\n]*\.?",
+    re.IGNORECASE | re.MULTILINE,
+)
 _METADATA = (
     "kind",
     *civic_store.PUBLIC_SCHEDULE_FIELDS,
@@ -71,6 +75,10 @@ _METADATA = (
     "matter_file",
     "matter_type",
     "matter_status",
+    "agenda_stage",
+    "agenda_stage_source_url",
+    "agenda_number",
+    "agenda_item_source_id",
     "event_id",
     "event_item_id",
     "status",
@@ -187,13 +195,7 @@ def _source(row):
         for name in _METADATA
         if name in metadata and isinstance(metadata[name], (str, int, bool))
     }
-    parsed = urlsplit(row["url"])
-    if (
-        parsed.scheme != "https"
-        or parsed.hostname not in civic_store.SOURCE_HOSTS
-        or parsed.username
-        or parsed.password
-    ):
+    if not civic_store.official_source_url(row["url"]):
         raise civic_ai.ModelServiceError("The source link could not be checked.")
     result = {
         key: row.get(key)
@@ -227,6 +229,31 @@ def _source(row):
 def source_cards(rows):
     """Present only allowlisted public source fields in summary evidence cards."""
     return [_source(row) for row in rows]
+
+
+def answer_source_cards(rows):
+    """Keep undated matter status out of evidence used to answer questions."""
+    cards = source_cards(rows)
+    for card in cards:
+        if card["kind"] == "agenda_item":
+            # Legacy index versions may include the latest matter status in the text.
+            card["metadata"].pop("matter_status", None)
+            card["text"] = _UNDATED_MATTER_LINE.sub("", card["text"]).strip()
+    return cards
+
+
+def _answer_context_cards(database, rows):
+    stages = {
+        row["metadata"]["agenda_item_source_id"]: row
+        for row in civic_store.agenda_stage_chunks(database, rows)
+    }
+    selected = {}
+    for row in rows:
+        selected.setdefault(row["chunk_id"], row)
+        stage = stages.get(row["source_id"])
+        if stage:
+            selected.setdefault(stage["chunk_id"], stage)
+    return answer_source_cards(selected.values())
 
 
 def _live_source(identifier, source, *, title, text, kind):
@@ -331,7 +358,7 @@ def _record_context(database, values, retriever):
     rows = (
         retriever(query) if retriever else civic_store.search(database, query, limit=5)
     )
-    return [_source(row) for row in rows[:5]]
+    return _answer_context_cards(database, rows[:5])
 
 
 def _budget_context(database):
@@ -361,9 +388,9 @@ def _meeting_context(database, identifier):
     rows = []
     if identifier:
         try:
-            rows = [
-                _source(row) for row in civic_briefings.evidence(database, identifier)
-            ]
+            rows = _answer_context_cards(
+                database, civic_briefings.evidence(database, identifier)
+            )
         except ValueError:
             rows = []
     return rows, (
@@ -519,7 +546,8 @@ def _planning_policy():
         "meeting. National/world economics are outside this assistant. "
         "Use statistics for Newark population/income/poverty comparisons; "
         "weather for Newark model conditions/forecast; budget for reviewed "
-        "budget extracts; records for other saved-source questions."
+        "budget extracts; records for specific agenda items or topics, including "
+        "at a named meeting, and for other saved-source questions."
     )
 
 
@@ -574,8 +602,15 @@ def _final_policy():
         "two or three short sentences by default, with more detail when requested "
         "or needed to preserve accuracy and caveats. Attach only supporting "
         "citation IDs. Dates of records, model output and annual survey periods "
-        "are different from fetch dates. An agenda does not prove occurrence, "
-        "votes or passage. An introduced budget does not prove adoption. "
+        "are different from fetch dates. For an agenda item at a named meeting, "
+        "include its agenda_stage only from that meeting date's saved evidence. "
+        "If a separate agenda_stage passage gives the dated stage, cite that "
+        "passage for the stage claim. "
+        "If that field is missing, say the dated stage is unavailable when "
+        "relevant. Do not infer it from a later matter update, the document's "
+        "publication status, or the same item at another meeting. An agenda "
+        "does not prove occurrence, votes or passage. An introduced budget "
+        "does not prove adoption. "
         "Keep the fiscal year and appropriation/reserve/tax definitions. "
         "Census numbers are survey estimates with margins of error, not live "
         "headcounts. Use provided server-calculated differences; "
@@ -636,9 +671,11 @@ def _fresh_context(database, arguments, context):
     if arguments["topic"] == "records":
         identifiers = [row["chunk_id"] for row in context["source_passages"]]
         return {
-            "source_passages": [
-                _source(row) for row in civic_store.get_chunks(database, identifiers)
-            ],
+            "source_passages": _bounded_passages(
+                _answer_context_cards(
+                    database, civic_store.get_chunks(database, identifiers)
+                )
+            ),
             "coverage_note": context["coverage_note"],
         }
     return read_context(database, arguments)
