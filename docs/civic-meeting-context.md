@@ -122,6 +122,44 @@ Final review also caught and corrected short date/direction follow-ups that
 could silently reuse the old meeting; the same date ambiguity policy now applies
 to those selectors. Live checking also identified and corrected an unqualified
 “this meeting” question replacing an older profile with the newest listing.
-Candidate image, CI and hosted verification are pending and
-will be recorded separately. Earlier verification stays historical in the
+The final functional source is **ee1518c4ea836124f30029ea57e7d15b1c976c9b**,
+activated at **10:10:52 a.m. Eastern on December 3**. Its Linux image is
+`sha256:fd39cc94b0cab729bb0ef2ffbf269f8608bbbb1ac437dce945a41cd472128ce7`.
+An isolated, network-disabled image checked 101 shipped source files against Git,
+ten public pages, hashed assets, layout persistence and the free-context cases,
+including an older profile with a newer listing present. No live runtime was
+mounted for that probe.
+
+Actual hosted checks passed **thirteen pages and seventeen hashed assets**.
+The live latest answer retained the December 2 roadway/redevelopment purposes;
+a short redevelopment follow-up put its actual item first. A short date question
+switched to November 24, and a vote question declined to invent an outcome.
+After the final context correction, “Summarize this meeting” in the November 24
+profile's widget stayed on November 24. Clear and keyboard access to the visible
+meeting link were checked. The hosted receipt identifies the initial and final
+checked revisions separately.
+
+Every preexisting table row/schema object survived the guarded activation; no
+new schema was added. Existing account/draft/usage/admin, proxy, private
+environments and timers were retained. Separate before/after restores of all
+four databases matched their archived fingerprints without replacing live data.
+All three paid-usage tables also stayed identical across deployment and the five
+free browser questions; normal free counters were retained. **Zero model or
+embedding calls** were made for this extension.
+
+[Linux CI passed on the functional release](https://github.com/Y-Just-Y/my-app-studio/actions/runs/47134865517).
+Windows CI is still unverified; earlier Windows runs stalled/cancelled, and this
+PR remains a draft. Documentation commits can start later CI runs and do not
+change the deployed functional bytes. The existing partial vector coverage,
+upstream check failures and missing minutes/transcripts remain explicit limits.
+See the [sanitized hosted receipt](checks/civic-context-hosted-2026-12-03.json).
+Earlier verification stays historical in the
 [widgets/source guide](civic-widgets-and-sources.md).
+
+The first live overview check shows the December 2 agenda context and its free
+mode. The final profile control check shows the older meeting selection after
+its corrected answer.
+
+![Live free meeting overview](checks/images/civic-context-summary-2026-12-03.jpg)
+
+![Live widget retaining its selected older meeting](checks/images/civic-context-controls-2026-12-03.jpg)

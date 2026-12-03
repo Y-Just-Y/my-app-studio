@@ -1,0 +1,219 @@
+{
+  "recorded_at": "2026-12-03T15:14:24.918231+00:00",
+  "site": "https://civic.lwdgyasteri.com",
+  "functional_source_commit": "ee1518c4ea836124f30029ea57e7d15b1c976c9b",
+  "source_archive_sha256": "da593b433c255c7856502132e2fcd89ab71842533bd6e4654d919bb4d1d6f21a",
+  "image": "sha256:fd39cc94b0cab729bb0ef2ffbf269f8608bbbb1ac437dce945a41cd472128ce7",
+  "pr": "https://github.com/Y-Just-Y/my-app-studio/pull/22",
+  "local_full_check": {
+    "unit_integration": 865,
+    "contracts": 18,
+    "actual_chromium": 41,
+    "total": 924,
+    "formatting_and_lint": "passed",
+    "current_source_fingerprint": true
+  },
+  "isolated_linux_image": {
+    "status": "passed",
+    "readable_pages": 10,
+    "image_source_files_match": 101,
+    "content_versioned_assets": [
+      "/static/briefings.css",
+      "/static/civic-chat-page.css",
+      "/static/civic-chat.css",
+      "/static/civic-live.css",
+      "/static/civic-live.js",
+      "/static/civic-meeting-media.css",
+      "/static/civic-meeting-media.js",
+      "/static/civic-sources.css",
+      "/static/civic-sources.js",
+      "/static/civic-summary.css",
+      "/static/civic-widget.css",
+      "/static/civic-widget.js",
+      "/static/civic.js",
+      "/static/dashboard-layout.css",
+      "/static/dashboard-layout.js",
+      "/static/live.js",
+      "/static/logo.svg",
+      "/static/portfolio.css",
+      "/static/site.css"
+    ],
+    "preferences_save_and_recreate_persisted": true,
+    "meeting_preselected_without_creation": true,
+    "lazy_official_player": true,
+    "incoming_frames_blocked": true,
+    "network": "none",
+    "live_runtime_mounted": false,
+    "model_requests": 0,
+    "free_meeting_overview_and_followup": true,
+    "stale_reference_refused": true,
+    "short_date_overrides_previous_context": true,
+    "unqualified_this_meeting_retains_older_profile": true,
+    "image": "sha256:fd39cc94b0cab729bb0ef2ffbf269f8608bbbb1ac437dce945a41cd472128ce7",
+    "source_commit": "ee1518c4ea836124f30029ea57e7d15b1c976c9b"
+  },
+  "activation": {
+    "activated_at": "2026-12-03T15:10:52.768748+00:00",
+    "source_commit": "ee1518c4ea836124f30029ea57e7d15b1c976c9b",
+    "archive_sha256": "da593b433c255c7856502132e2fcd89ab71842533bd6e4654d919bb4d1d6f21a",
+    "tracked_source_files": 230,
+    "image": "sha256:fd39cc94b0cab729bb0ef2ffbf269f8608bbbb1ac437dce945a41cd472128ce7",
+    "healthy": true,
+    "previous_four_database_tables_preserved": true,
+    "approved_admin_role_preserved": true,
+    "every_preexisting_table_row_and_schema_object_preserved": true,
+    "new_dashboard_table_added": false,
+    "new_dashboard_table_empty_when_added": false,
+    "existing_dashboard_rows_preserved": true,
+    "candidate_tag": "newark-civic-pulse:candidate-ee1518c4ea83",
+    "additive_schema_tables": [],
+    "original_draft_columns": 14,
+    "existing_usage_charges_and_control_preserved": true,
+    "legacy_request_limits_preserved": true,
+    "caddy_image_start_and_configuration_preserved": true,
+    "both_private_environments_preserved": true,
+    "both_refresh_timers_enabled_active_unchanged": true,
+    "runtime_public_cache": "Not hashed; scheduled refreshes remain enabled.",
+    "model_requests_by_activation_helper": 0,
+    "imports_or_embeddings_by_activation_helper": 0
+  },
+  "public_https": {
+    "pages": 13,
+    "content_hashed_assets": 17,
+    "all_returned_200": true,
+    "same_origin_versioned_assets_match_bytes": true,
+    "html_no_store_and_frame_policy_retained": true,
+    "current_source_profile_seeds_widget": true,
+    "research_guide_linked": true,
+    "existing_group_record_sha256": "513044b331f678e3d763c6e67b13b68427cf1eca8cf57afdfd78e6e4925f4fad"
+  },
+  "actual_hosted_browser": {
+    "first_checked_release": "75f1fd1e8d9bdc3a4dc071452bf2c898bf05ad4c",
+    "initial_questions": [
+      {
+        "question": "What happened in the latest council meeting?",
+        "selected": "newark-meeting-302237",
+        "date": "2026-12-02",
+        "files": [
+          "26-1538",
+          "26-1613"
+        ],
+        "purpose_clauses_retained": true,
+        "reported_status": "First Reading"
+      },
+      {
+        "question": "What about the redevelopment plan?",
+        "primary_source": "newark-agenda-518036",
+        "kept_meeting": "newark-meeting-302237"
+      },
+      {
+        "question": "What about November 24, 2026?",
+        "selected": "newark-meeting-302235",
+        "files": [
+          "26-1443",
+          "26-1474"
+        ]
+      },
+      {
+        "question": "Who voted for the salary ordinance?",
+        "result": "Insufficient evidence; no meeting vote invented"
+      }
+    ],
+    "final_release_question": {
+      "functional_source_commit": "ee1518c4ea836124f30029ea57e7d15b1c976c9b",
+      "profile": "/meetings/newark-meeting-302235",
+      "question": "Summarize this meeting",
+      "selected": "newark-meeting-302235",
+      "date": "2026-11-24",
+      "files": [
+        "26-1443",
+        "26-1474"
+      ],
+      "older_profile_retained": true
+    },
+    "enter_submission": true,
+    "clear_removes_reference": true,
+    "exact_profile_seeds_selected_context": true,
+    "context_link_and_clear_keyboard_reachable": true,
+    "original_user_tabs_preserved": true,
+    "provider_mode": "free saved records",
+    "questions_stored": false,
+    "screenshots": {
+      "civic-context-summary-2026-12-03.jpg": {
+        "bytes": 149322,
+        "sha256": "8f4bcfd0eaeec42b8da162bfbeb06a40edfe93e74fdf2c1ac86d5445c0686e7d"
+      },
+      "civic-context-controls-2026-12-03.jpg": {
+        "bytes": 106862,
+        "sha256": "973529f0979a4785e2b6c4465f3254e2ca73540d51409ea5a02ce4461f16b05d"
+      }
+    }
+  },
+  "recovery": {
+    "before_final_release_consistent_database_backups": 4,
+    "separate_before_restore_passed": true,
+    "separate_after_restore": {
+      "phase": "after",
+      "databases": 4,
+      "integrity": "ok",
+      "all_archived_table_rows_and_schema_objects_match": true,
+      "dashboard_preferences_restored": true,
+      "dashboard_layout_rows_restored": 0,
+      "dfp_admin": true,
+      "network": "none",
+      "live_data_replaced": false,
+      "model_or_embedding_calls": 0
+    },
+    "live_databases_replaced_by_restore": false,
+    "previous_source_images_and_private_backups_retained": true
+  },
+  "paid_usage": {
+    "paid_ledger_tables_compared": 3,
+    "all_three_unchanged_through_deployment_and_free_browser_tests": true,
+    "free_abuse_counters": "Normal advances retained; not reset",
+    "model_calls_for_this_change": 0,
+    "embedding_calls_for_this_change": 0
+  },
+  "corpus": {
+    "sources": 19,
+    "chunks": 20
+  },
+  "vectors": {
+    "available": true,
+    "indexed_chunks": 11,
+    "total_chunks": 20,
+    "model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "complete": false,
+    "compatible": true
+  },
+  "recording_check_preserved": {
+    "url": "https://newark.granicus.com/ViewPublisherRSS.php?view_id=2&mode=video",
+    "status": "ok",
+    "last_success_at": "2026-12-03T08:20:22.847218+00:00",
+    "documents": 6,
+    "checked_meetings": 9,
+    "matched": 6,
+    "unmatched": 3,
+    "ambiguous": 0,
+    "last_attempt_at": "2026-12-03T08:20:22.282052+00:00",
+    "error_code": null
+  },
+  "ci_at_record_time": {
+    "functional_run": "https://github.com/Y-Just-Y/my-app-studio/actions/runs/47134865517",
+    "linux": "success",
+    "linux_job": 144354175826,
+    "windows": "in_progress",
+    "windows_job": 144354175307,
+    "pr": "draft, unmerged",
+    "note": "Earlier Windows CI stalled/cancelled; no Windows pass is claimed. Documentation-only commits may start later checks."
+  },
+  "limits": [
+    "The corpus contains selected agenda metadata/excerpts, not full minutes, transcripts or verified votes.",
+    "The free engine uses lexical matching and bounded assembly; unrestricted LLM reasoning remains the optional paid mode.",
+    "Only current source versions are retained; changed context asks for a fresh selection.",
+    "The existing 11/20 compatible vector coverage is partial and no re-embedding was performed.",
+    "Existing upstream budget/weather freshness issues remain separate and source dates/statuses stay visible."
+  ],
+  "coursework": "No new Canvas submission, teammate contribution, human review or learner explanation is claimed."
+}
