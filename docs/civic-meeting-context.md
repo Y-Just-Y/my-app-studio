@@ -21,6 +21,9 @@ removes it. Opening a current meeting/source profile can seed that same referenc
 An unavailable old citation does not seed current context. A new explicit meeting
 date or latest/next selector overrides a previous reference, including short
 follow-ups such as “What about November 5?” and “What about the next one?”
+Unqualified “this meeting” summary/location questions retain the selected profile,
+including an older meeting. Context remembers a meeting; use a file number or
+topic to identify an agenda item.
 An ambiguous or missing date asks for clarification instead of repeating the old
 meeting. Supported unrelated
 weather, Census or explicit introduced-budget questions use their own saved data.
@@ -54,6 +57,14 @@ these optional fields.
    changed, ask the visitor to retry instead of attaching new citations to old
    prose. Old client references also require a fresh question/profile.
 6. Show the strongest used source first, with other sources behind **Show more**.
+
+For topical questions, the composer removes question/calendar filler and uses
+simple plural normalization. Its lexical score is twice the term overlap with
+passage text, plus overlap with title/file/type/status fields. It selects the
+best current passage per matching item, up to three distinct items. A copied
+purpose/topic window is at most 260 characters for a title and 240 for an added
+excerpt; the complete answer stays within 2,000 characters. These are transparent
+retrieval and formatting rules, not semantic model reasoning.
 
 Free meeting lookup reads current saved passages directly and does not require a
 new query embedding or complete vector coverage. The composer performs bounded
@@ -90,8 +101,8 @@ resubmit coursework or claim that all feeds are current.
 ## Verification and release
 
 The normal APP-003 check passed on December 3 (final timestamp in the linked receipt):
-Black/Pylint, **863 unit/integration checks, 18 cumulative contracts and 41 real
-Chromium journeys (922 total)**. The retained result matches the current source
+Black/Pylint, **865 unit/integration checks, 18 cumulative contracts and 41 real
+Chromium journeys (924 total)**. The retained result matches the current source
 fingerprint. Synthetic cases cover past/future selection, DST, current citations,
 changed sources, private-data exclusion, strict reference validation, zero paid
 calls and normal free counters; browser cases cover full chat/widget follow-ups,
@@ -109,6 +120,8 @@ network-disabled restore reproduced every archived table and schema object.
 [The local receipt](checks/civic-context-local-2026-12-03.json) records this scope.
 Final review also caught and corrected short date/direction follow-ups that
 could silently reuse the old meeting; the same date ambiguity policy now applies
-to those selectors. Candidate image, CI and hosted verification are pending and
+to those selectors. Live checking also identified and corrected an unqualified
+“this meeting” question replacing an older profile with the newest listing.
+Candidate image, CI and hosted verification are pending and
 will be recorded separately. Earlier verification stays historical in the
 [widgets/source guide](civic-widgets-and-sources.md).

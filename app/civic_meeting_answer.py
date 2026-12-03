@@ -25,6 +25,7 @@ _GENERIC = set(
     "meeting meetings agenda agendas event events most recent latest last previous "
     "next upcoming one ones happened happen discussed discuss talked came up covered "
     "overview summary summarize summarise main point points highlight highlights "
+    "topic topics list cover covers "
     "more details detail some context content contents recap brief briefly key "
     "important explain explanation saved record records item items matter listed "
     "reported "

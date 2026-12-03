@@ -861,7 +861,7 @@ def _saved_answer(database, question, moment, reference):
         )
         and not record_context
     )
-    if _meeting_intent(question) or (
+    if (not reference[0] and _meeting_intent(question)) or (
         reference[0] and not global_budget and _context_selector(question)
     ):
         return _meeting(database, question, moment)

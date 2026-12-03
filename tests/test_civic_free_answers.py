@@ -272,6 +272,19 @@ def test_reported_adopted_status_cannot_establish_action_or_votes_at_meeting(sav
     assert "vote" in result["answer"].lower()
 
 
+@pytest.mark.parametrize(
+    "question", ["Summarize this meeting", "When was this meeting?"]
+)
+def test_unanchored_meeting_followup_preserves_an_older_profile_selection(
+    saved, question
+):
+    result = _answer(
+        saved, question, context_source_id="newark-meeting-75", context_source_version=1
+    )
+    assert result["meeting_context"]["source_id"] == "newark-meeting-75"
+    assert "2026-11-05" in result["answer"] and "2026-12-02" not in result["answer"]
+
+
 def test_latest_past_filter_precedes_the_fifty_listing_limit(saved):
     base = deepcopy(saved.documents[0])
     future = []

@@ -1,15 +1,15 @@
 {
-  "recorded_at": "2026-12-03T14:59:28.325107+00:00",
+  "recorded_at": "2026-12-03T15:07:17.238936+00:00",
   "issue": "https://github.com/Y-Just-Y/my-app-studio/issues/21",
   "branch": "codex/civic-context-answers",
   "base_commit": "e159a18c108de92dec98eb6c7080793e8e7610bb",
   "command": "./.venv/bin/python studio.py check",
   "black": "passed",
   "pylint_app_and_tooling": "passed",
-  "unit_integration_passed": 863,
+  "unit_integration_passed": 865,
   "cumulative_contracts_passed": 18,
   "actual_chromium_journeys_passed": 41,
-  "total_passed": 922,
+  "total_passed": 924,
   "current_source_fingerprint_verified": true,
   "changed_behavior": {
     "latest_is_past_saved_listing": true,
@@ -23,7 +23,8 @@
     "paid_requests_exclude_context": true,
     "private_tables_and_paid_ledger_preserved_in_http_checks": true,
     "context_is_page_memory_only": true,
-    "short_date_and_next_one_override_previous_context": true
+    "short_date_and_next_one_override_previous_context": true,
+    "unqualified_this_meeting_retains_older_profile": true
   },
   "actual_isolated_browser": {
     "source": "separate copy of the live public corpus backup; no production accounts or keys",
