@@ -235,16 +235,18 @@ def _score(card, keywords):
 
 def _title_lead(identity, raw_title, keywords):
     """Favor a named section or purpose clause over a long statutory preamble."""
-    title = raw_title.lower() if raw_title.isupper() else raw_title
-    if subject := _SECTION_SUBJECT.search(title):
-        if not keywords or keywords & _words(subject[1]):
-            return f"{identity} concerns {subject[1]}"
-    if purpose := _PURPOSE.search(title):
-        clause = _NEXT_CLAUSE.split(title[purpose.start() :], maxsplit=1)[0]
-        clause = re.sub(r"^by\s+", "", clause, flags=re.I)
-        if not keywords or keywords & _words(clause):
-            return f"{identity} on {_window(clause, keywords, 145)}"
-    return f"{identity} · {_window(title, keywords, 145, purpose=True)}"
+    subject = _SECTION_SUBJECT.search(raw_title)
+    if subject and (not keywords or keywords & _words(subject[1])):
+        label, fragment = " concerns ", subject[1]
+    else:
+        label, clause = " · ", raw_title
+        if purpose := _PURPOSE.search(raw_title):
+            candidate = _NEXT_CLAUSE.split(raw_title[purpose.start() :], maxsplit=1)[0]
+            candidate = re.sub(r"^by\s+", "", candidate, flags=re.I)
+            if not keywords or keywords & _words(candidate):
+                label, clause = " on ", candidate
+        fragment = _window(clause, keywords, 145, purpose=label == " · ")
+    return identity + label + (fragment.lower() if fragment.isupper() else fragment)
 
 
 def _item_lines(card, keywords):
@@ -271,7 +273,8 @@ def _item_lines(card, keywords):
     detail = f"{identity} · {detail_title}"
     if detail_excerpt:
         detail += f"\n“{detail_excerpt}”"
-    return f"• {lead.rstrip('.')}. Listed status: {status.rstrip('.')}.", detail
+    end = "" if lead.endswith((".", "…", "?", "!")) else "."
+    return f"• {lead}{end} Listed status: {status.rstrip('.')}.", detail
 
 
 def _availability(profile, question):

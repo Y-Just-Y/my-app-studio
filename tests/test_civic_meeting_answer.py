@@ -372,9 +372,9 @@ def test_legistar_overview_preserves_purpose_tail_without_repeated_file_or_headi
     for fact in (
         "establishing certain private roadways and new addresses",
         "adopting the redevelopment plan for block 5090 lots 48, 50",
-        "first reading",
+        "First Reading",
     ):
-        assert fact in result["text"].casefold()
+        assert fact in result["text"]
     for card, title in zip(context["cards"][1:], titles):
         file_number = card["metadata"]["matter_file"]
         assert result["text"].count(file_number) == 1
