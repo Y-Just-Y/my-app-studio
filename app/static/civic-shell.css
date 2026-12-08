@@ -1,10 +1,45 @@
 /* Shared Civic controls and device theme. Portfolio pages have their own shell. */
-:root { color-scheme: light; }
-.site-header a[aria-current] {
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: .45em;
+:root {
+  color-scheme: light;
+  --civic-ease: cubic-bezier(.2, .72, .24, 1);
+}
+.site-header nav a { position: relative; }
+.site-header nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.site-header nav a:is([aria-current], :focus-visible)::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .site-header nav a:hover { text-decoration: none; }
+  .site-header nav a:hover::after { transform: scaleX(1); }
+}
+@media (forced-colors: active) {
+  .site-header nav a:is([aria-current], :focus-visible, :hover) { text-decoration: underline; }
+}
+
+/* The orange lead-in shares the top rule already used by the section headings. */
+.live-dashboard > .section-heading,
+.research-section > .section-heading,
+.briefings-section > .briefings-section-heading {
+  position: relative;
+}
+.live-dashboard > .section-heading::before,
+.research-section > .section-heading::before,
+.briefings-section > .briefings-section-heading::before {
+  content: "";
+  position: absolute;
+  inset: -2px auto auto 0;
+  width: clamp(3rem, 8vw, 6.5rem);
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  pointer-events: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,30 +64,46 @@
 }
 
 @keyframes civic-enter {
-  from { opacity: .8; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: .72; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes civic-rule-draw {
+  from { transform: scaleX(.18); }
+  to { transform: scaleX(1); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-hero, .briefings-heading, .source-hero, .ask-heading,
+  .briefings-heading, .source-hero, .ask-heading,
   .account-intro, .member-heading, .briefings-message, .chat-message,
-  .civic-widget-dialog:not([hidden]), .meeting-summary-result:not([hidden]),
+  .meeting-summary-result:not([hidden]),
   details[open] > .briefings-source-content {
-    animation: civic-enter 190ms ease-out;
+    animation: civic-enter 260ms var(--civic-ease);
   }
-  .site-header nav a, .button, .civic-widget-launcher,
+  .site-header nav a::after {
+    transition: transform 200ms var(--civic-ease);
+  }
+  .button, .briefings-desk-nav a,
   .landing-source-card, .briefings-meeting-card, .briefings-public-card,
-  .record-card, .briefings-desk-nav a {
-    transition: color 150ms ease, background-color 150ms ease,
-      border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  .record-card:has(a) {
+    transition: color 180ms ease, background-color 180ms ease,
+      border-color 180ms ease, box-shadow 220ms ease, translate 220ms var(--civic-ease);
   }
-  .button:active:not(:disabled), .civic-widget-launcher:active { transform: translateY(1px); }
+  .button:active:not(:disabled) { translate: 0 1px; }
   @media (hover: hover) {
     .landing-source-card:hover, .briefings-meeting-card:hover,
-    .briefings-public-card:hover, .record-card:hover {
+    .briefings-public-card:hover, .record-card:has(a):hover {
       border-color: var(--accent);
-      box-shadow: 0 4px 12px #20262212;
-      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ink) 28%, transparent);
+      translate: 0 -3px;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .live-dashboard > .section-heading::before,
+    .research-section > .section-heading::before,
+    .briefings-section > .briefings-section-heading::before {
+      animation: civic-rule-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
     }
   }
 }

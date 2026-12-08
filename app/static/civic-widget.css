@@ -36,6 +36,12 @@
   stroke-linejoin: round;
 }
 
+.civic-widget-launcher[aria-expanded="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
 .civic-widget-dialog {
   position: fixed;
   z-index: 70;
@@ -133,6 +139,32 @@
 .civic-widget summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+@keyframes civic-chat-open {
+  from { opacity: .55; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .civic-widget-dialog:not([hidden]) {
+    transform-origin: right bottom;
+    animation: civic-chat-open 220ms var(--civic-ease);
+  }
+  .civic-widget-launcher {
+    transition: translate 190ms var(--civic-ease), box-shadow 190ms ease,
+      background-color 190ms ease, color 190ms ease, border-color 190ms ease;
+  }
+  .civic-widget-launcher svg {
+    transition: rotate 190ms var(--civic-ease);
+  }
+  @media (hover: hover) {
+    .civic-widget-launcher:hover {
+      translate: 0 -2px;
+      box-shadow: 0 8px 22px -5px color-mix(in srgb, var(--ink) 32%, transparent);
+    }
+    .civic-widget-launcher[aria-expanded="false"]:hover svg { rotate: -8deg; }
+  }
+  .civic-widget-launcher:active { translate: 0 1px; }
 }
 
 @media (max-width: 600px) {

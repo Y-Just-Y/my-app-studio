@@ -25,20 +25,20 @@
     <a class="wordmark" href="/" aria-label="{{ brand.name }} home"><img src="{{ asset_url('logo.svg') }}" alt="" width="36" height="36">{{ brand.name }}</a>
     <nav aria-label="Main navigation">
       <a href="/#idea">Explore</a>
-      <a href="/ask">Ask Newark</a>
+      <a href="/ask"{% if request.url.path == '/ask' %} aria-current="page"{% endif %}>Ask Newark</a>
       <a href="/briefings"{% if request.url.path == '/briefings' %} aria-current="page"{% elif request.url.path.startswith('/briefings/') %} aria-current="location"{% endif %}>Briefing desk</a>
-      <a href="/research">Research</a>
+      <a href="/research"{% if request.url.path == '/research' %} aria-current="page"{% endif %}>Research</a>
       <a href="/#sources">Our approach</a>
       {% if features.accounts %}
-        <a href="/dashboard">Member space</a>
-        {% if current_user %}<a href="/settings/dashboard">Dashboard settings</a>{% endif %}
-        {% if not current_user %}<a href="/login">Log in</a>{% endif %}
+        <a href="/dashboard"{% if request.url.path == '/dashboard' %} aria-current="page"{% endif %}>Member space</a>
+        {% if current_user %}<a href="/settings/dashboard"{% if request.url.path == '/settings/dashboard' %} aria-current="page"{% endif %}>Dashboard settings</a>{% endif %}
+        {% if not current_user %}<a href="/login"{% if request.url.path == '/login' %} aria-current="page"{% endif %}>Log in</a>{% endif %}
       {% else %}<a href="/#next">Member space · soon</a>{% endif %}
-      {% if features.roles and current_user and current_user.role == "admin" %}<a href="/admin">Admin</a>{% endif %}
+      {% if features.roles and current_user and current_user.role == "admin" %}<a href="/admin"{% if request.url.path == '/admin' %} aria-current="page"{% endif %}>Admin</a>{% endif %}
     </nav>
   </header>
   <main id="main" class="wrap" tabindex="-1">{% block content %}{% endblock %}</main>
-  <footer class="site-footer wrap"><span>{{ brand.name }}</span><span>Independent student project · Newark, NJ</span></footer>
+  <footer class="site-footer wrap"><span>{{ brand.name }}</span><span>Newark, NJ</span></footer>
   {% if request.url.path != '/ask' %}
   {% include 'civic_widget.html' %}
   <script src="{{ asset_url('civic-sources.js') }}" defer></script>

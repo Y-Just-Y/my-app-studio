@@ -2,20 +2,23 @@
 {% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}"><link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}"><link rel="stylesheet" href="{{ asset_url('civic-landing.css') }}">{% endblock %}
 {% block content %}
 {% set landing = landing|default({}) %}
+{% set server_reading = (live|default({})).get('server_now') %}
 <div class="civic-home civic-landing">
-  <div class="edition"><span>NEWARK, NEW JERSEY</span><span>Independent student project</span><strong>PUBLIC RECORDS. CLEAR DATES.</strong></div>
+  <div class="edition"><span>Newark, New Jersey</span><span data-landing-date>{{ (server_reading|civic_time).split(' · ')[0] if server_reading else 'Date unavailable' }}</span></div>
   <section class="hero landing-hero" aria-labelledby="hero-title">
     <div class="landing-hero-copy">
-      <p class="eyebrow">A closer look at your city</p>
-      <h1 id="hero-title">{{ brand.headline }}</h1>
-      <p class="lede">{{ brand.summary }}</p>
-      <div class="landing-hero-actions"><a class="button" href="#idea">Explore dashboard</a><a class="landing-hero-chat" href="/ask" data-ask-newark-question="">Open Ask Newark</a></div>
-      <p class="landing-hero-note">Selected official records. Free saved-source answers. Every reading keeps its date.</p>
+      <picture class="landing-city-photo"><img src="{{ asset_url('newark-city-hall.webp') }}" srcset="{{ asset_url('newark-city-hall-small.webp') }} 660w, {{ asset_url('newark-city-hall.webp') }} 1440w" sizes="(max-width: 760px) 100vw, (max-width: 1240px) 54vw, 650px" width="1440" height="960" alt="" fetchpriority="high"></picture>
+      <a class="landing-photo-credit" href="https://commons.wikimedia.org/wiki/File:City_hall_of_Newark,_New_Jersey.jpg" aria-label="Newark City Hall photograph by SussexBrancher on Wikimedia Commons" title="Photograph by SussexBrancher">Newark City Hall</a>
+      <div class="landing-hero-caption">
+        <h1 id="hero-title">{{ brand.headline }}</h1>
+        <p class="lede">{{ brand.summary }}</p>
+        <div class="landing-hero-actions"><a class="button" href="#idea">Explore dashboard</a><a class="landing-hero-chat" href="/ask" data-ask-newark-question="">Open Ask Newark</a></div>
+      </div>
     </div>
     {% include "civic_landing_readings.html" %}
   </section>
   <section class="landing-spotlights" aria-labelledby="spotlights-title">
-    <div class="landing-section-heading"><div><p class="eyebrow">Worth a closer look</p><h2 id="spotlights-title">Start with a source.</h2></div><p>Open the record, or bring a focused question to Ask Newark.</p></div>
+    <div class="landing-section-heading"><h2 id="spotlights-title">Featured public records</h2></div>
     <div class="landing-source-grid">
       {% for spotlight in landing.get('spotlights', [])[:3] %}
       <article class="landing-source-card"><p class="eyebrow">{{ spotlight.label }}</p><h3><a href="{{ spotlight.href }}">{{ spotlight.title }}</a></h3><p>{{ spotlight.summary }}</p><div class="landing-source-actions">{% if spotlight.question %}<a href="/ask" class="landing-source-ask" data-ask-newark-question="{{ spotlight.question }}" aria-label="Ask Newark about {{ spotlight.title }}">Ask Newark</a>{% endif %}{% if spotlight.source_href %}<a href="{{ spotlight.source_href }}" target="_blank" rel="noopener noreferrer">Original source</a>{% endif %}</div></article>

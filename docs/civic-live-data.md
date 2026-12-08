@@ -7,12 +7,20 @@ teammate contributions and coursework submission remain separate.
 
 ## Homepage briefing
 
+The masthead features Newark City Hall on Broad Street. Civic serves two
+optimized sizes of the August 2024 photograph locally. The credit links to
+SussexBrancher's original and its CC0 dedication. [Photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:City_hall_of_Newark,_New_Jersey.jpg)
+
 The opening panel shows the Newark clock, the latest saved weather model reading
 and the council's webcast or schedule status. A fresh explicit live marker on
 [Newark's Granicus listing](https://newark.granicus.com/ViewPublisher.php?view_id=2)
 is required for the live state. The public-data worker checks that listing on the
 existing five-minute schedule. The separate local cache expires after 12 minutes.
 The date and time of a meeting never establish whether it is in progress.
+
+A confirmed live meeting briefly pulses its status dot. Scheduled meetings
+keep a steady marker. Visitors who enable Reduce Motion see the photo, status
+and section rules in their final positions, and Ask Newark opens immediately.
 
 The [Legistar status checker](https://civic.lwdgyasteri.com/#legistar-status) at the
 bottom of the homepage shows whether Civic’s worker could open Newark’s public

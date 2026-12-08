@@ -169,7 +169,6 @@
   letter-spacing: .075em;
 }
 .civic-masthead img { display: block; flex: none; }
-.civic-masthead-subtitle { display: block; color: var(--muted); font-size: .7rem; margin-top: 5px; }
 .civic-case-copy h1 { font-size: clamp(3.25rem, 6.4vw, 5.5rem); letter-spacing: -.075em; line-height: .94; margin: 0 0 20px; }
 .civic-case-copy .civic-case-name { display: block; color: inherit; font: inherit; letter-spacing: inherit; }
 .civic-case-dot { color: #a63e19; }

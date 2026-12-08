@@ -1,46 +1,115 @@
 /* The landing page keeps Civic's architectural mark and newsroom palette. */
-.civic-landing { --landing-soft: #eee9df; --landing-shadow: #2426220a; }
-.civic-landing .edition { padding-block: 16px; letter-spacing: .065em; font-size: .875rem; }
-.civic-landing .edition strong { font-size: .875rem; }
-.civic-landing .landing-hero { grid-template-columns: minmax(0, 1.06fr) minmax(340px, .94fr); gap: 60px; padding-block: 54px 48px; align-items: stretch; }
-.landing-hero-copy { display: flex; flex-direction: column; align-items: start; min-width: 0; padding-block: 10px 0; border-bottom: 1px solid var(--line); }
-.civic-landing .landing-hero h1 { max-width: 11.5ch; font-size: clamp(3.25rem, 5.6vw, 5rem); line-height: .99; letter-spacing: -.06em; margin: 6px 0 24px; }
-.civic-landing .landing-hero .lede { max-width: 42ch; margin: 0 0 24px; font-size: 1.0625rem; line-height: 1.7; }
-.landing-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
-.civic-landing .landing-hero .button, .landing-hero-chat { min-height: 48px; font-size: .9375rem; padding: 12px 18px; }
-.landing-hero-chat { display: inline-flex; align-items: center; border: 1px solid var(--line); text-decoration: none; font-weight: 750; }
-.landing-hero-chat:hover { border-color: var(--accent); color: var(--accent); }
-.landing-hero-note { max-width: 45ch; font-size: .875rem; color: var(--muted); margin: 20px 0 26px; }
-.landing-readings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; min-width: 0; }
-.landing-now { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 5px 18px var(--landing-shadow); }
-.landing-time, .landing-weather { min-width: 0; padding: 22px; }
-.landing-time { border-right: 1px solid var(--line); }
-.landing-label { margin: 0 0 13px; font-size: .875rem; font-weight: 750; color: var(--muted); }
-.landing-time time { display: block; font-size: clamp(1.75rem, 2.7vw, 2.45rem); letter-spacing: -.055em; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; }
-.landing-time [data-landing-date] { margin: 13px 0 0; font-size: .875rem; color: var(--muted); }
-.landing-weather strong { display: block; font-size: 2.45rem; font-weight: 800; letter-spacing: -.06em; line-height: 1.1; }
-.landing-weather > p:not(.landing-label) { margin: 8px 0 0; font-size: .9375rem; }
-.landing-weather a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 7px; font-size: .875rem; color: var(--muted); }
-.landing-weather-stale { display: block; margin-top: 9px; font-size: .875rem; font-weight: 650; color: var(--accent); }
-.landing-meeting { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--landing-soft); padding: 22px 24px; min-width: 0; }
-.landing-meeting-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 13px; }
-.landing-meeting-top .landing-label { margin: 0; }
-.landing-meeting-status { font-size: .875rem; font-weight: 750; color: var(--accent); }
-.landing-meeting[data-meeting-state="live"] .landing-meeting-status { color: #23613d; }
-.landing-meeting h2 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.035em; }
-.landing-meeting-time { margin: 14px 0 3px; font-size: 1rem; font-weight: 750; }
+.civic-landing {
+  --landing-soft: #eee9df;
+  --meeting-paper: #f4eadb;
+  --meeting-chip: #fae3c7;
+  --meeting-live: #23613d;
+}
+.civic-landing .edition {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 24px;
+  padding-block: 13px;
+  font-size: .8125rem;
+  border-bottom: 0;
+}
+.edition > :first-child { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; letter-spacing: .055em; text-transform: uppercase; }
+.edition > :first-child::before { content: ""; width: 16px; height: 3px; background: var(--accent); }
+.civic-landing .edition [data-landing-date] { display: block; color: var(--muted); letter-spacing: .015em; text-align: right; }
+.civic-landing .landing-hero {
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 26px);
+  padding: 0 0 30px;
+  align-items: stretch;
+}
+.landing-hero-copy {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(430px, 39vw, 535px);
+  min-width: 0;
+  background: #252823;
+  color: #fffaf1;
+}
+.landing-city-photo, .landing-city-photo img, .landing-hero-copy::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+.landing-city-photo { z-index: -2; }
+.landing-city-photo img { object-fit: cover; object-position: 50% 42%; }
+.landing-hero-copy::before {
+  z-index: -1;
+  content: "";
+  background: linear-gradient(180deg, transparent 8%, #171b1826 28%, #171b18ba 57%, #171b18fa 100%),
+    linear-gradient(90deg, #171b183b, transparent 85%);
+}
+.landing-photo-credit {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px 9px;
+  background: #191d1ae8;
+  color: #fffaf1;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.landing-photo-credit:is(:hover, :focus-visible) { text-decoration: underline; }
+.landing-photo-credit::after { content: "↗" / ""; margin-inline-start: 5px; }
+.landing-hero-caption { padding: clamp(24px, 3vw, 42px); }
+.civic-landing .landing-hero h1 { max-width: 12ch; font-size: clamp(3.35rem, 5.5vw, 5rem); line-height: .94; letter-spacing: -.066em; text-wrap: balance; }
+.civic-landing .landing-hero .lede { max-width: 43ch; margin: 16px 0 22px; color: #f3f0e8; font-size: 1rem; line-height: 1.55; }
+.landing-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.civic-landing .landing-hero .button, .landing-hero-chat { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 16px; font-size: .9375rem; font-weight: 750; text-decoration: none; }
+.civic-landing .landing-hero .button { gap: 13px; background: #ffc193; color: #282119; }
+.civic-landing .landing-hero .button::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.civic-landing .landing-hero .button:is(:hover, :focus-visible) { background: #ffcca7; }
+.landing-hero-chat { border: 1px solid #fff6e6ad; background: #191d1aa1; color: #fffaf1; }
+.landing-hero-chat:is(:hover, :focus-visible) { background: #383b32; border-color: #fff6e6; }
+.civic-landing .landing-hero-copy a:focus-visible { outline-color: #fff6e6; }
+.landing-readings { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.landing-label { margin: 0 0 10px; font-size: .8125rem; font-weight: 750; color: var(--muted); }
+.landing-meeting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(20px, 2vw, 28px);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  background: var(--meeting-paper);
+}
+.landing-meeting-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; width: 100%; gap: 8px; margin-bottom: 16px; }
+.landing-meeting-top .landing-label { margin: 0; color: var(--ink); letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; }
+.landing-meeting-status { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; line-height: 1.2; font-weight: 750; color: var(--accent); background: var(--meeting-chip); border-radius: 30px; padding: 6px 10px; }
+.landing-meeting-status::before { content: ""; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; }
+.landing-meeting[data-meeting-state="live"] .landing-meeting-status { color: var(--meeting-live); background: var(--surface); }
+.landing-meeting[data-meeting-state="live"] .landing-meeting-status::before { background: currentColor; }
+.landing-meeting[data-meeting-state="unknown"] .landing-meeting-status { background: var(--surface); color: var(--muted); }
+.landing-meeting h2 { font-size: clamp(1.45rem, 2.45vw, 2rem); line-height: 1.08; letter-spacing: -.047em; text-wrap: balance; }
+.landing-meeting-time { margin: 12px 0 2px; font-size: 1.0625rem; line-height: 1.4; font-weight: 750; }
 .landing-meeting-location { margin: 0; font-size: .9375rem; color: var(--muted); }
-.landing-meeting-note { margin: 13px 0 8px; font-size: .875rem; line-height: 1.65; color: var(--muted); }
-.landing-meeting-actions { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
-.landing-meeting-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; }
-.landing-meeting-link { font-weight: 750; }
+.landing-meeting-note { margin: 12px 0 8px; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+.landing-meeting-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0 20px; align-items: center; }
+.landing-meeting-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 650; }
+.landing-meeting-link { color: var(--accent); }
+.landing-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line); background: var(--surface); }
+.landing-time, .landing-weather { min-width: 0; padding: 16px clamp(14px, 1.4vw, 22px); }
+.landing-time { border-right: 1px solid var(--line); }
+.landing-time time, .landing-weather strong { display: block; font-size: clamp(1.2rem, 2.1vw, 1.85rem); line-height: 1.16; letter-spacing: -.045em; font-weight: 800; }
+.landing-time time { font-variant-numeric: tabular-nums; }
+.landing-weather > p:not(.landing-label) { margin: 4px 0 0; font-size: .9rem; line-height: 1.4; }
+.landing-weather a { display: inline-block; align-content: center; min-height: 44px; margin-top: 2px; font-size: .8rem; color: var(--muted); }
+.landing-weather-stale { display: block; margin-top: 6px; font-size: .8125rem; font-weight: 650; color: var(--accent); }
 .landing-spotlights { padding: 24px 0 44px; }
 .landing-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 22px; }
 .landing-section-heading h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); }
-.landing-section-heading .eyebrow { margin-bottom: 8px; }
-.landing-section-heading > p { max-width: 38ch; margin: 0; font-size: .9375rem; color: var(--muted); }
+.landing-section-heading::after { flex: 1; align-self: center; content: ""; height: 1px; background: var(--line); }
 .landing-source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.landing-source-card { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--line); background: var(--surface); }
+.landing-source-card { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--surface); }
+.landing-source-card:first-child { border-top-color: var(--accent); background: var(--landing-soft); }
 .landing-source-card h3 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.03em; }
 .landing-source-card h3 a { text-decoration: none; }
 .landing-source-card h3 a:hover { text-decoration: underline; }
@@ -75,35 +144,25 @@
 .civic-landing .independent { font-size: .875rem; }
 .civic-landing a:focus-visible, .civic-landing button:focus-visible, .civic-landing summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 @media (max-width: 1000px) {
-  .civic-landing .landing-hero { gap: 30px; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); }
-  .landing-time, .landing-weather { padding: 18px; }
-  .landing-now { grid-template-columns: minmax(0, 1fr); }
-  .landing-time { border-right: 0; border-bottom: 1px solid var(--line); }
-  .landing-weather { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
-  .landing-weather .landing-label { grid-column: 1; margin-bottom: 4px; }
-  .landing-weather strong { grid-column: 2; grid-row: 1 / 3; align-self: center; }
-  .landing-weather a, .landing-weather-stale { grid-column: 1 / -1; }
+  .civic-landing .landing-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .landing-hero-caption { padding: 24px; }
+  .civic-landing .landing-hero h1 { font-size: clamp(3rem, 6.5vw, 4.25rem); }
   .landing-source-grid { gap: 14px; }
   .landing-source-card { padding: 20px; }
 }
-@media (max-width: 720px) {
-  .civic-landing .edition { padding-block: 10px; }
-  .civic-landing .edition strong { font-size: .875rem; text-align: left; }
-  .civic-landing .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 22px 24px; }
-  .landing-hero-copy { padding-top: 0; }
-  .civic-landing .landing-hero-copy > .eyebrow { display: none; }
-  .civic-landing .landing-hero h1 { max-width: 12.5ch; font-size: clamp(2.8rem, 10vw, 4.2rem); margin: 4px 0 16px; }
-  .civic-landing .landing-hero .lede { font-size: 1rem; line-height: 1.6; margin-bottom: 20px; }
-  .landing-hero-actions { width: 100%; gap: 10px; margin-bottom: 20px; }
-  .civic-landing .landing-hero .button, .landing-hero-chat { flex: 1 1 auto; justify-content: center; font-size: .875rem; padding: 12px; }
-  .landing-hero-note { display: none; }
-  .landing-now { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); }
-  .landing-time { border-right: 1px solid var(--line); border-bottom: 0; }
-  .landing-time time { font-size: clamp(1.6rem, 6vw, 2.1rem); }
-  .landing-weather { display: block; }
-  .landing-weather strong { font-size: 2rem; }
-  .landing-meeting { padding: 20px; }
-  .landing-section-heading { flex-direction: column; align-items: start; gap: 12px; }
+@media (max-width: 760px) {
+  .civic-landing .edition { display: flex; padding-block: 12px; }
+  .civic-landing .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-block: 0 18px; }
+  .landing-hero-copy { min-height: clamp(350px, 74vw, 420px); }
+  .landing-hero-copy::before { background: linear-gradient(180deg, transparent 8%, #171b181a 17%, #171b18ad 34%, #171b18dc 65%, #171b18fa); }
+  .landing-hero-caption { padding: 100px clamp(18px, 5vw, 30px) clamp(18px, 5vw, 30px); }
+  .civic-landing .landing-hero h1 { font-size: clamp(2.35rem, 11.4vw, 4rem); }
+  .civic-landing .landing-hero .lede { margin: 12px 0 16px; font-size: .9375rem; line-height: 1.5; }
+  .civic-landing .landing-hero .button, .landing-hero-chat { font-size: .875rem; padding-inline: 13px; }
+  .landing-photo-credit { top: 10px; left: 10px; right: auto; }
+  .landing-weather strong, .landing-time time { font-size: clamp(1.3rem, 5vw, 1.8rem); }
+  .landing-meeting { padding: 18px 20px 12px; }
+  .landing-section-heading { gap: 12px; }
   .landing-source-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .landing-spotlights { padding-bottom: 30px; }
   .civic-landing .dashboard-widget > .lead-story { padding: 22px; }
@@ -112,8 +171,18 @@
   .civic-landing .membership { padding: 22px; gap: 22px; }
   .legistar-status { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+@media (max-width: 500px) {
+  .landing-hero-actions { display: grid; grid-template-columns: max-content max-content; gap: 8px; }
+  .civic-landing .landing-hero .button, .landing-hero-chat { font-size: .8125rem; padding: 10px; }
+  .civic-landing .landing-hero .button::after { display: none; }
+}
+@media (max-width: 369px) {
+  .civic-landing .edition { display: grid; grid-template-columns: 1fr auto; column-gap: 7px; }
+  .civic-landing .landing-hero h1 { max-width: none; font-size: clamp(2rem, 10.2vw, 2.35rem); }
+  .landing-hero-actions { grid-template-columns: 1fr; }
+}
 @media (prefers-color-scheme: dark) {
-  .civic-landing { --landing-soft: #273033; --landing-shadow: #00000016; }
+  .civic-landing { --landing-soft: #273033; --meeting-paper: #302c26; --meeting-chip: #47382d; --meeting-live: #b9e0c4; }
   .civic-landing .live-snapshot { background: #28352f; color: #f1f3ec; }
   .civic-landing .live-snapshot .button { background: #edf0e9; color: #202622; }
   .civic-landing .live-snapshot p { color: #d9e0d7; }
@@ -122,9 +191,23 @@
   .civic-landing .feed-state:not([data-feed-state="ok"]) { background: #48372c; color: #ffd0ad; }
   .civic-landing .feed-notice { background: #473729; color: #f7d8b7; }
   .civic-landing .civic-art { background: #ad4a2a; }
-  .civic-landing .landing-meeting[data-meeting-state="live"] .landing-meeting-status { color: #b9e0c4; }
   .legistar-state[data-state="available"]::before { background: #85bd90; }
   .legistar-state:is([data-state="restricted"], [data-state="overdue"])::before { background: #e1b066; }
+}
+@keyframes city-photo-settle {
+  from { transform: scale(1.035); }
+  to { transform: scale(1); }
+}
+@keyframes meeting-on-air {
+  55% { box-shadow: 0 0 0 4px transparent; }
+  from, to { box-shadow: 0 0 0 0 currentColor; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-city-photo img { animation: city-photo-settle 950ms cubic-bezier(.18,.7,.22,1) both; }
+  .landing-hero-chat { transition: background-color 160ms ease, border-color 160ms ease; }
+  .landing-hero-actions .button::after { transition: transform 180ms ease; }
+  .landing-hero-actions .button:is(:hover, :focus-visible)::after { transform: translateY(1px) rotate(45deg); }
+  .landing-meeting[data-meeting-state="live"] .landing-meeting-status::before { animation: meeting-on-air 1450ms ease-out 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .civic-landing { scroll-behavior: auto; }

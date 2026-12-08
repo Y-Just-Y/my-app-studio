@@ -220,6 +220,25 @@ def test_layout_controls_follow_all_seven_sections_and_preview_still_reorders(
     assert not network.errors and not network.csp
 
 
+def test_reduced_motion_keeps_photo_meeting_and_chat_usable(page, client, monkeypatch):
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 390, "height": 844})
+    _mount(page, client, monkeypatch)
+    expect(page.locator("body")).not_to_contain_text("Independent student project")
+    expect(page.locator("[data-landing-date]")).to_be_visible()
+    photo = page.locator(".landing-city-photo img")
+    expect(photo).to_be_visible()
+    assert photo.evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
+    expect(photo).to_have_css("animation-name", "none")
+    expect(page.get_by_role("link", name="Official calendar").first).to_be_visible()
+    page.get_by_role("link", name="Open Ask Newark", exact=True).click()
+    dialog = page.locator("[data-widget-dialog]")
+    expect(dialog).to_be_visible()
+    assert dialog.evaluate("el => el.getAnimations().length === 0")
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+
 def test_legistar_status_refresh_keeps_calendar_link_focused(page, client, monkeypatch):
     """Update the footer from a saved observation without starting a check."""
     snapshot = civic_live.snapshot
