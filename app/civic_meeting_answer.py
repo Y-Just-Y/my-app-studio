@@ -9,21 +9,41 @@ LIMIT = "The saved listing does not confirm what happened or whether any item pa
 _OUTCOME = re.compile(
     r"\b(?:decisions?|decided|actions?|attendance|attendees|roll\s*call|votes?|"
     r"voted|approved|passed|adopted|rejected)\b"
-    r"|\bwho\s+(?:attended|spoke|was\s+present)\b"
+    r"|\bwho\s+(?:attended|was\s+present)\b"
     r"|\b(?:did|was|were|has|have)\b.{0,100}\b(?:pass|approve|adopt|reject|"
     r"decide|occur|happen|held|meet|take\s+place)\b",
     re.I,
+)
+_OVERVIEW = re.compile(
+    r"\b(?:summari[sz]e|summary|overview|recap|rundown|brief(?:ing)?|gist|highlights|"
+    r"key\s+(?:details|points|takeaways)|short\s+version|"
+    r"what(?:'s|\s+is|\s+was)\s+on\s+the\s+agenda)\b",
+    re.I,
+)
+_SPEAKER_QUESTION = re.compile(
+    r"\bwho\b[^?!.]{0,80}\b(?:spoke|speak|spoken|speaking|talked|said|testified|"
+    r"addressed|"
+    r"(?:gave|made)\s+(?:public\s+)?(?:remarks?|comments?))\b"
+    r"|\b(?:who|which|what|list|show|name|identify)\b[^?!.]{0,80}\bspeakers?\b",
+    re.I,
+)
+_SPEAKER_TERMS = set(
+    "speak spoke spoken speaking said speaker name names identify during people "
+    "addressed testified".split()
 )
 _GENERIC = set(
     "a an the and or to of for from in on at by with about it its this that these "
     "those i we you your me my our can could would should do does did is are was "
     "were be been have has had how what when where which who why please tell "
-    "show give find know information data city newark civic municipal council "
+    "show give get find know information data city newark civic municipal council "
     "meeting meetings agenda agendas event events most recent latest last previous "
     "next upcoming one ones happened happen discussed discuss talked came up covered "
     "overview summary summarize summarise main point points highlight highlights "
     "topic topics list cover covers "
     "more details detail some context content contents recap brief briefly key "
+    "quick short version briefing gist rundown takeaways takeaway few sentences share "
+    "week weeks month months year years monday tuesday wednesday thursday friday "
+    "saturday sunday today tomorrow yesterday "
     "important explain explanation saved record records item items matter listed "
     "reported "
     "status stage stages file number type s january february march april may june "
@@ -64,8 +84,25 @@ def _words(value):
         for word in re.findall(r"[\w]+(?:-[\w]+)*", value.lower())
         if word not in _GENERIC
         and not word.isdecimal()
-        and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", word)
+        and not re.fullmatch(r"\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)", word)
     }
+
+
+def overview_question(question):
+    """Recognize a request for a brief without relying on a particular phrase."""
+    return bool(_OVERVIEW.search(question)) and (
+        not _words(question) or speaker_list_question(question)
+    )
+
+
+def speaker_question(question):
+    """Distinguish asking who spoke from attendance and agenda-topic requests."""
+    return bool(_SPEAKER_QUESTION.search(question))
+
+
+def speaker_list_question(question):
+    """A meeting-wide list cannot identify who spoke on a particular topic."""
+    return speaker_question(question) and _words(question) <= _SPEAKER_TERMS
 
 
 def _window(text, keywords, maximum, *, purpose=False):
@@ -141,7 +178,7 @@ def _matching(cards, source_id, version, kind, event_id=None):
     return result[:3]
 
 
-def _header(card, profile):
+def _header(card, profile, *, defaulted=False):
     metadata = card["metadata"]
     facts = [
         _clean(metadata.get(key), size)
@@ -153,7 +190,7 @@ def _header(card, profile):
         )
     ]
     text = (
-        "Saved meeting listing"
+        ("Latest past saved council listing" if defaulted else "Saved meeting listing")
         + (": " + " · ".join(filter(None, facts)) if any(facts) else "")
         + "."
     )
@@ -387,7 +424,50 @@ def _missing(text):
     }
 
 
-def compose(context, question):
+def compose_speakers(profile, meeting, question, *, defaulted=False, evidence=None):
+    """Use verified meeting-wide speaker labels or explain their absence."""
+    day = _clean(meeting["metadata"].get("meeting_date"), 32)
+    label = f"the {day} meeting" if day else "this meeting"
+    lead = (
+        f"The latest past saved council listing is {day}. " if defaulted and day else ""
+    )
+    if evidence and speaker_list_question(question):
+        names = [_clean(name, 100) for name in evidence["speakers"][:12]]
+        used = [row["chunk_id"] for row in evidence["source_passages"]]
+        if names and all(names) and used:
+            text = lead + f"The saved evidence names these speakers for {label}: "
+            text += ", ".join(names) + "."
+            if evidence["partial"] or len(evidence["speakers"]) > len(names):
+                text += " The saved speaker coverage is partial."
+            return {
+                "text": text,
+                "used": used,
+                "missing": False,
+                "method": "speaker_records",
+            }
+    media = profile.get("media") or {}
+    text = (
+        lead
+        + f"I don’t have verified speaker information for that question about {label}."
+    )
+    if isinstance(media, dict) and media.get("video"):
+        text += " The meeting profile links to the official recording."
+    return _missing(text)
+
+
+def _claim_answer(profile, meeting, question, *, defaulted, speaker_evidence):
+    if _OUTCOME.search(question):
+        return _missing(
+            "These saved records do not verify decisions, who voted, attendance "
+            "or final passage at this meeting. A reported status or media link "
+            "alone cannot establish those outcomes."
+        )
+    return compose_speakers(
+        profile, meeting, question, defaulted=defaulted, evidence=speaker_evidence
+    )
+
+
+def compose(context, question, *, defaulted=False, speaker_evidence=None):
     """Compose public saved context; this function performs no retrieval or actions."""
     context = context if isinstance(context, dict) else {}
     profile, cards = context.get("profile"), context.get("cards")
@@ -405,13 +485,17 @@ def compose(context, question):
             "The current meeting passage is unavailable; "
             "a profile summary alone is not evidence."
         )
-    if _OUTCOME.search(question[:1000]):
-        return _missing(
-            "These saved records do not verify decisions, who voted, attendance "
-            "or final passage at this meeting. A reported status or media link "
-            "alone cannot establish those outcomes."
+    question = question[:1000]
+    speaker = speaker_question(question)
+    if _OUTCOME.search(question) or (speaker and not overview_question(question)):
+        return _claim_answer(
+            profile,
+            matches[0],
+            question,
+            defaulted=defaulted,
+            speaker_evidence=speaker_evidence,
         )
-    meeting, keywords = matches[0], _words(question[:1000])
+    meeting, keywords = matches[0], set() if speaker else _words(question)
     stage_requested = bool(_STAGE_QUESTION.search(question))
     if re.search(
         r"\b(?:video|recording|minutes|documents?|links?)\b", question, re.I
@@ -429,7 +513,18 @@ def compose(context, question):
             "meeting. The collection is partial; this does not establish that "
             "the topic was absent."
         )
-    parts = [] if keywords else [(_header(meeting, profile), [meeting["chunk_id"]], "")]
+    parts = (
+        []
+        if keywords
+        else [
+            (_header(meeting, profile, defaulted=defaulted), [meeting["chunk_id"]], "")
+        ]
+    )
+    if speaker:
+        verified = compose_speakers(
+            profile, meeting, question, evidence=speaker_evidence
+        )
+        parts.append((verified["text"], verified["used"], ""))
     parts.extend(
         _dated_item(
             card,

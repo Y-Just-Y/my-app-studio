@@ -17,6 +17,7 @@
   const login = root.querySelector("[data-ai-login]");
   const refresh = root.querySelector("[data-refresh-allowance]");
   const examples = [...root.querySelectorAll("[data-question]")];
+  const meetingTools = [...root.querySelectorAll("[data-meeting-tool]")];
   const meetingPanel = root.querySelector("[data-meeting-context]");
   const meetingLink = root.querySelector("[data-meeting-context-link]");
   const clearMeeting = root.querySelector("[data-clear-meeting-context]");
@@ -31,6 +32,8 @@
   let draftRevision = 0;
   let retryAttempt = null;
   let meetingContext = null;
+  let pendingReply = null;
+  let pendingMode = null;
   class RequestProblem extends Error {}
 
   function count(value) {
@@ -89,7 +92,7 @@
   }
 
   function renderMeetingContext() {
-    meetingPanel.hidden = !meetingContext || mode.value !== "search";
+    meetingPanel.hidden = !meetingContext;
     meetingLink.textContent = meetingContext ? meetingContext.title : "";
     if (meetingContext) meetingLink.setAttribute("href", meetingContext.profile_url);
     else meetingLink.removeAttribute("href");
@@ -108,13 +111,16 @@
   }
 
   function isRetry() {
-    return retryAttempt && mode.value === "ai" && question.value.trim() === retryAttempt.text;
+    return retryAttempt && mode.value === "ai" && question.value.trim() === retryAttempt.text
+      && (meetingContext?.source_id || null) === (retryAttempt.meeting?.source_id || null)
+      && (meetingContext?.version || null) === (retryAttempt.meeting?.version || null);
   }
 
   function updateControls() {
     aiOption.disabled = access.state !== "available";
     mode.disabled = inFlight;
     examples.forEach((button) => { button.disabled = inFlight; });
+    meetingTools.forEach((button) => { button.disabled = inFlight || refreshing; });
     refresh.disabled = inFlight || refreshing;
     submit.disabled = inFlight || refreshing || (mode.value === "ai" && access.state !== "available");
     submit.textContent = inFlight
@@ -181,6 +187,30 @@
     transcript.append(item);
     return item;
   }
+
+  function clearPending() {
+    if (pendingReply) pendingReply.remove();
+    pendingReply = null;
+  }
+
+  function showPending() {
+    clearPending();
+    if (!inFlight || root.closest("[data-widget-dialog]")?.hidden) return;
+    pendingReply = document.createElement("li");
+    pendingReply.className = "chat-message assistant chat-pending";
+    pendingReply.setAttribute("data-chat-pending", "");
+    // The existing live status announces this once; the dots are decorative.
+    pendingReply.setAttribute("aria-hidden", "true");
+    paragraph(pendingReply, pendingMode === "ai"
+      ? "Generating an answer…" : "Searching saved records…", "message-text");
+    const dots = document.createElement("span");
+    dots.className = "typing-dots";
+    for (let index = 0; index < 3; index += 1) dots.append(document.createElement("span"));
+    pendingReply.append(dots);
+    transcript.append(pendingReply);
+  }
+
+  root.addEventListener("civic:chat-view-changed", showPending);
 
   function sourceDate(parent, label, value, marker) {
     const line = paragraph(parent, label + ": " + dateLabel(value), "source-line");
@@ -310,7 +340,7 @@
   clearMeeting.addEventListener("click", () => {
     if (inFlight || refreshing) return;
     meetingContext = null;
-    renderMeetingContext();
+    updateControls();
     status.textContent = "Meeting selection cleared. Ask about another record.";
     question.focus();
   });
@@ -328,6 +358,22 @@
       question.value = button.dataset.question;
       draftRevision += 1;
       updateControls();
+      question.focus();
+    });
+  });
+  const toolPrompts = {
+    summary: ["Can you summarize this meeting?", "Can you summarize the latest council meeting?"],
+    details: ["Give me just the key details about this meeting", "Give me just the key details about the latest council meeting"],
+    speakers: ["Who spoke at this meeting?", "Who spoke at the latest council meeting?"],
+  };
+  meetingTools.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (inFlight || refreshing || !toolPrompts[button.dataset.meetingTool]) return;
+      question.value = toolPrompts[button.dataset.meetingTool][meetingContext ? 0 : 1];
+      draftRevision += 1;
+      updateControls();
+      status.textContent = "Question ready. Review it, then choose "
+        + (mode.value === "ai" ? "Generate AI answer." : "Ask the records.");
       question.focus();
     });
   });
@@ -378,13 +424,15 @@
       text: value, mode: mode.value, revision: draftRevision,
       request_token: requestToken,
       reader: repeat ? retryAttempt.reader : null,
-      meeting: mode.value === "search" ? meetingContext : null,
+      meeting: meetingContext,
     };
     inFlight = true;
     updateControls();
     status.textContent = attempt.mode === "ai"
-      ? "Preparing an answer from public evidence…" : "Checking the saved records…";
+      ? "Generating an answer…" : "Searching saved records…";
     if (!attempt.reader) attempt.reader = message("reader", attempt.text);
+    pendingMode = attempt.mode;
+    showPending();
     let sent = false;
     let confirmed = false;
     const controller = new AbortController();
@@ -397,7 +445,7 @@
       const token = await tokenResponse.json();
       const body = { question: attempt.text, mode: attempt.mode };
       if (attempt.request_token) body.request_token = attempt.request_token;
-      if (attempt.mode === "search" && attempt.meeting) {
+      if (attempt.meeting) {
         body.context_source_id = attempt.meeting.source_id;
         body.context_source_version = attempt.meeting.version;
       }
@@ -424,18 +472,19 @@
         throw new RequestProblem(repeat && response.status === 409
           ? detail + " Submit again only if you want to start a new AI request." : detail);
       }
-      meetingContext = attempt.mode === "search"
-        ? checkedMeetingContext(result.meeting_context) : null;
+      meetingContext = checkedMeetingContext(result.meeting_context);
       renderMeetingContext();
+      clearPending();
       const item = message("assistant", text(result.answer, "No supported answer was returned."));
+      const generated = attempt.mode === "ai" && Boolean(text(result.model));
       const modeLabel = result.insufficient_evidence
         ? "Insufficient evidence · no supported answer"
-        : attempt.mode === "ai"
+        : generated
           ? "AI-generated" + (text(result.model) ? " · " + result.model : "")
         : "From saved records · no AI call";
       paragraph(item, modeLabel, "message-mode");
       const detailsText = text(result.answer_details);
-      evidence(item, result.sources, attempt.mode !== "ai" && !detailsText);
+      evidence(item, result.sources, !generated && !detailsText);
       savedExcerpts(item, detailsText);
       if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
       if (draftRevision === attempt.revision && question.value.trim() === attempt.text && mode.value === attempt.mode) {
@@ -444,6 +493,7 @@
       }
       status.textContent = "Evidence checked against saved sources. Each source keeps its own period and fetch date.";
     } catch (error) {
+      clearPending();
       const uncertain = attempt.mode === "ai" && sent && !confirmed;
       if (attempt.mode === "ai" && !confirmed) retryAttempt = attempt;
       const detail = uncertain
@@ -458,6 +508,8 @@
     } finally {
       window.clearTimeout(timeout);
       inFlight = false;
+      pendingMode = null;
+      clearPending();
       updateControls();
     }
   });

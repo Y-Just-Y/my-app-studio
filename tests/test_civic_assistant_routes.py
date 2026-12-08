@@ -144,13 +144,21 @@ def guarded(settings, monkeypatch):
         yield observed
 
 
-def ask(client, *, nonce=None, question="Where was the council meeting?", mode="ai"):
+def ask(
+    client,
+    *,
+    nonce=None,
+    question="Where was the council meeting?",
+    mode="ai",
+    context=None,
+):
     return client.post(
         "/api/civic/chat",
         json={
             "question": question,
             "mode": mode,
             "request_token": nonce or str(uuid4()),
+            **(context or {}),
         },
         headers={"X-CSRF-Token": csrf(client)},
     )
@@ -198,6 +206,34 @@ def test_actual_two_round_gateway_accounts_usage_and_blocks_replay(guarded):
     assert FAKE_KEY not in serialized and "guarded_member" not in serialized
     assert client.app.state.settings.secret not in serialized
     assert FAKE_KEY not in response.text
+
+
+def test_paid_meeting_context_is_versioned_and_bound_to_the_nonce(guarded):
+    client = guarded.client
+    login(client)
+    context = {"context_source_id": "newark-meeting-42", "context_source_version": 1}
+    nonce = str(uuid4())
+    question = "Can you summarize?"
+    first = ask(client, nonce=nonce, question=question, context=context)
+    assert first.status_code == 200
+    assert first.json()["meeting_context"] == {
+        "source_id": "newark-meeting-42",
+        "version": 1,
+        "title": "Controlled Newark meeting",
+        "profile_url": "/meetings/newark-meeting-42",
+    }
+    assert first.json()["citation_ids"] == ["newark-meeting-42-v1-001"]
+    assert (
+        ask(client, nonce=nonce, question=question, context=context).status_code == 409
+    )
+    changed = ask(
+        client,
+        nonce=nonce,
+        question=question,
+        context={**context, "context_source_version": 2},
+    )
+    assert changed.status_code == 409 and "different input" in changed.json()["detail"]
+    assert len(guarded.payloads) == 2
 
 
 def test_summary_is_explicit_cited_and_never_creates_or_shares_draft(guarded):

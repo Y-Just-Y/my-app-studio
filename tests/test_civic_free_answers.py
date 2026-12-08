@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 from app import civic_ai, civic_documents, civic_etl, civic_free_answers as free
-from app import civic_live, civic_store
+from app import civic_live, civic_meeting_speakers, civic_store
 from app.main import create_app
 from test_civic_assistant import _cache
 
@@ -229,6 +229,109 @@ def test_past_meeting_context_uses_saved_profile_and_actual_item_citations(
     for fact in ("Park accessibility improvements", "26-411", "Draft"):
         assert fact in page.text and fact in result["answer"]
     assert "Adopted" in page.text and "Adopted" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Can you summarize?", "Give me the key details.", "Could I get a quick brief?"],
+)
+def test_bare_brief_uses_selected_meeting_or_identifies_latest_past(saved, question):
+    _past_context(saved)
+    latest = _answer(saved, question)
+    assert latest["answer_method"] == "meeting_context"
+    assert latest["meeting_context"]["source_id"] == "newark-meeting-71"
+    assert "Latest past saved council listing" in latest["answer"]
+    assert "Park accessibility" in latest["answer"] and "12:30 PM" in latest["answer"]
+
+    older = _answer(
+        saved, question, context_source_id="newark-meeting-75", context_source_version=1
+    )
+    assert older["meeting_context"]["source_id"] == "newark-meeting-75"
+    assert "2026-11-05" in older["answer"]
+    assert "Latest past saved council listing" not in older["answer"]
+
+
+def test_natural_brief_keeps_explicit_date_and_unrelated_intent_boundaries(saved):
+    dated = _answer(saved, "Can you summarize November 5th, 2026?")
+    assert dated["meeting_context"]["source_id"] == "newark-meeting-75"
+    assert "2026-11-05" in dated["answer"]
+    for question in (
+        "Can you summarize December 2, 2026?",
+        "Can you summarize November 5?",
+        "Can you summarize last Monday?",
+    ):
+        unsupported = _answer(saved, question)
+        assert (
+            unsupported["insufficient_evidence"]
+            and "meeting_context" not in unsupported
+        )
+    budget = _answer(saved, "Can you summarize the introduced 2026 budget?")
+    assert "meeting_context" not in budget and "$100.00" in budget["answer"]
+
+
+def test_free_speaker_intent_needs_separate_versioned_evidence(saved, monkeypatch):
+    _past_context(saved)
+    meeting = civic_store.get_source(saved.database, "newark-meeting-71")
+    source_id = "controlled-speaker-evidence-71"
+    civic_store.upsert_documents(
+        saved.database,
+        [
+            {
+                "source_id": source_id,
+                "title": "Controlled final minutes speaker entries",
+                "heading": "Verified labels fixture",
+                "text": "Speaker labels in this controlled fixture: Avery Example and Bailey Example.",
+                "url": "https://newark.legistar.com/View.ashx?M=M&ID=71",
+                "fetched_at": NOW.isoformat(),
+                "metadata": {"kind": "meeting_speakers", "meeting_date": "2026-12-02"},
+            }
+        ],
+    )
+    calls = []
+
+    def verified(database, meeting_id, *, version):
+        calls.append((meeting_id, version))
+        if (meeting_id, version) != (meeting["source_id"], meeting["version"]):
+            return None
+        return {
+            "speakers": ["Avery Example", "Bailey Example"],
+            "source_passages": civic_store.get_chunks(
+                database, [source_id + "-v1-001"]
+            ),
+            "partial": True,
+        }
+
+    monkeypatch.setattr(civic_meeting_speakers, "read", verified)
+    positive = _answer(saved, "Who spoke?")
+    assert (
+        positive["answer_method"] == "speaker_records"
+        and not positive["insufficient_evidence"]
+    )
+    assert "Avery Example, Bailey Example" in positive["answer"]
+    assert "latest past saved council listing" in positive["answer"]
+    assert "speaker coverage is partial" in positive["answer"]
+    assert positive["citation_ids"] == [source_id + "-v1-001"]
+    assert calls == [(meeting["source_id"], meeting["version"])] * 2
+
+    mixed = _answer(saved, "Can you summarize and tell me who spoke?")
+    assert (
+        "Avery Example" in mixed["answer"] and "Park accessibility" in mixed["answer"]
+    )
+    assert source_id + "-v1-001" in mixed["citation_ids"]
+    assert positive["meeting_context"]["source_id"] == meeting["source_id"]
+
+    partial = _answer(saved, "Who spoke at the November 5, 2026 meeting?")
+    assert partial["insufficient_evidence"] and not partial["citation_ids"]
+    assert "2026-11-05" in partial["answer"]
+    assert "verified speaker information" in partial["answer"]
+    assert "Avery Example" not in partial["answer"]
+
+    calls.clear()
+    for query in ("Who spoke about towing?", "Who spoke and who voted?"):
+        unsupported = _answer(saved, query)
+        assert unsupported["insufficient_evidence"] and not unsupported["citation_ids"]
+        assert "Avery Example" not in unsupported["answer"]
+    assert not calls
 
 
 def test_free_followup_is_scoped_to_its_public_meeting_and_new_selector_overrides(
@@ -555,8 +658,8 @@ def test_context_source_change_during_composition_never_relabels_old_citations(
     documents = _past_context(saved)
     original = civic_meeting_answer.compose
 
-    def changed(context, question):
-        result = original(context, question)
+    def changed(context, question, **kwargs):
+        result = original(context, question, **kwargs)
         amended = deepcopy(documents[1])
         amended["text"] = "Replacement source after the answer was composed."
         civic_store.upsert_documents(saved.database, [amended])
@@ -591,13 +694,16 @@ def test_http_free_context_validation_and_version_conflict(saved):
         {"context_source_version": 0},
         {"context_source_version": "2"},
         {"context_source_version": None},
-        {"mode": "ai"},
         {"context_url": "https://evil.invalid"},
     ):
         invalid = saved.client.post(
             "/api/civic/chat", json={**baseline, **amendment}, headers=headers
         )
         assert invalid.status_code == 422
+    anonymous_ai = saved.client.post(
+        "/api/civic/chat", json={**baseline, "mode": "ai"}, headers=headers
+    )
+    assert anonymous_ai.status_code == 401
     stale = saved.client.post(
         "/api/civic/chat",
         json={**baseline, "context_source_version": 1},

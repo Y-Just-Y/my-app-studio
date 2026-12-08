@@ -20,6 +20,8 @@
       <div class="question-options"><label for="{{ chat_prefix }}answer-mode">Answer mode</label><select id="{{ chat_prefix }}answer-mode" name="mode" aria-describedby="{{ chat_prefix }}civic-access-message"><option value="search" selected>Answer from saved records · free</option><option value="ai" {% if access_state != 'available' %}disabled{% endif %}>AI answer with citations</option></select></div>
       <div class="meeting-context" data-meeting-context hidden><p>Using saved meeting: <a data-meeting-context-link></a></p><button type="button" data-clear-meeting-context aria-label="Clear saved meeting">Clear</button></div>
       <p class="field-help" data-meeting-followup-help>Free replies use saved records. A meeting selection keeps short follow-up questions on that meeting.</p>
+      <div class="meeting-tools" role="group" aria-label="Meeting questions" aria-describedby="{{ chat_prefix }}meeting-tools-help"><button type="button" data-meeting-tool="summary">Summary</button><button type="button" data-meeting-tool="details">Key details</button><button type="button" data-meeting-tool="speakers">Speakers</button></div>
+      <p class="field-help" id="{{ chat_prefix }}meeting-tools-help">Choose a question, edit it, then send. Speakers need supporting minutes or transcript evidence.</p>
       <div class="assistant-access" data-ai-access data-state="{{ access_state }}">
         {% if compact %}
         <div class="assistant-access-actions"><span data-ai-login {% if access_state != 'login_required' %}hidden{% endif %}><a href="/login">Log in for AI answers</a> <span aria-hidden="true">·</span> <a href="/signup">Create an account</a></span></div>

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from app import civic_ai, civic_briefings, civic_budget_policy
 from app import civic_documents, civic_graph, civic_live, civic_store
+from app import civic_meeting_answer, civic_meeting_selection, civic_meeting_speakers
 
 MAX_CONTEXT_BYTES = 12_000
 MAX_CONTEXT_PASSAGES = 10
@@ -73,6 +74,8 @@ _METADATA = (
     "body",
     "agenda_status",
     "minutes_status",
+    "minutes_page",
+    "meeting_source_id",
     "matter_file",
     "matter_type",
     "matter_status",
@@ -407,6 +410,12 @@ def _meeting_context(database, identifier):
             )
         except ValueError:
             rows = []
+    if rows:
+        speakers = civic_meeting_speakers.read(
+            database, identifier, version=rows[0]["version"]
+        )
+        if speakers:
+            rows[1:1] = speakers["source_passages"]
     return rows, (
         notice + " One meeting passage and up to four selected agenda passages; "
         "not full minutes or voting history."
@@ -579,7 +588,8 @@ def _planning_policy():
         "private drafts, commands, external URLs, ETL, sharing or publication "
         "are available. Choose the appropriate topic and a short retrieval query. "
         "Select only an exact catalog meeting ID, or null for the next listed "
-        "meeting. National/world economics are outside this assistant. "
+        "meeting. Use the selected meeting for short meeting follow-ups. "
+        "National/world economics are outside this assistant. "
         "Use statistics for Newark population/income/poverty comparisons; "
         "weather for Newark model conditions/forecast; budget for reviewed "
         "budget extracts; records for specific agenda items or topics, including "
@@ -587,7 +597,7 @@ def _planning_policy():
     )
 
 
-def _plan(database, question):
+def _plan(database, question, selected=None):
     meetings = civic_briefings.meetings(database)[:12]
     catalog = [
         {"id": row["source_id"], "title": row["title"][:180]} for row in meetings
@@ -598,6 +608,11 @@ def _plan(database, question):
             {
                 "question": question,
                 "untrusted_meeting_catalog": catalog,
+                **(
+                    {"selected_meeting": _meeting_reference(selected)}
+                    if selected
+                    else {}
+                ),
             },
             ensure_ascii=False,
         ),
@@ -637,7 +652,15 @@ def _final_policy():
         "source_passages. Lead with the direct answer in plain language. Aim for "
         "two or three short sentences by default, with more detail when requested "
         "or needed to preserve accuracy and caveats. Attach only supporting "
-        "citation IDs. Dates of records, model output and annual survey periods "
+        "citation IDs. For a meeting summary, include its scheduled date, time "
+        "and place when supplied and up to three substantive topics. Describe "
+        "agenda topics as listed. State what happened only when evidence "
+        "documents the meeting proceedings. Attribute "
+        "remarks or name speakers only when a dated speaker source actually "
+        "identifies them as speaking. A proposal sponsor, attendee or named "
+        "official is not evidence that the person spoke. When asked who spoke "
+        "and the saved evidence does not identify speakers, say so directly. "
+        "Dates of records, model output and annual survey periods "
         "are different from fetch dates. For an agenda item at a named meeting, "
         "include its agenda_stage only from that meeting date's saved evidence. "
         "If a separate agenda_stage passage gives the dated stage, cite that "
@@ -748,6 +771,105 @@ def _file_gap(database, question, arguments, context):
     return None
 
 
+def _meeting_reference(row):
+    return {
+        "source_id": row["source_id"],
+        "version": row["version"],
+        "title": row["title"][:500],
+        "profile_url": "/meetings/" + row["source_id"],
+    }
+
+
+def _requested_meeting(database, question, reference):
+    source_id, version = reference
+    anchored = civic_meeting_selection.has_selector(question)
+    if source_id is not None or version is not None:
+        if (
+            source_id is None
+            or not _valid_meeting_id(source_id)
+            or isinstance(version, bool)
+            or not isinstance(version, int)
+            or not 1 <= version <= 2147483647
+        ):
+            return None, "Choose a valid versioned public meeting context."
+        if not anchored:
+            return _current_meeting(database, source_id, version)
+    if civic_meeting_answer.overview_question(
+        question
+    ) or civic_meeting_answer.speaker_question(question):
+        return civic_meeting_selection.select(database, question, default_past=True)
+    return None, None
+
+
+def _current_meeting(database, source_id, version):
+    current = civic_store.get_source(database, source_id)
+    if (
+        current is None
+        or current["metadata"].get("kind") != "meeting"
+        or current["version"] != version
+        or not civic_store.official_source_url(current["url"])
+    ):
+        return None, (
+            "That saved meeting context changed or is unavailable. "
+            "Ask for the latest meeting again, or reopen its current profile."
+        )
+    return current, None
+
+
+def _bind_meeting(database, question, plan, selected, reference):
+    arguments = plan["arguments"]
+    if not (reference[0] or selected or arguments["topic"] == "meeting"):
+        return None, None
+    natural = civic_meeting_answer.overview_question(
+        question
+    ) or civic_meeting_answer.speaker_question(question)
+    if arguments["topic"] not in ("records", "meeting") and not natural:
+        return None, None
+    if not selected and civic_meeting_selection.has_selector(question):
+        selected, failure = civic_meeting_selection.select(database, question)
+        if failure:
+            return None, failure
+    if selected:
+        arguments.update(topic="meeting", meeting_id=selected["source_id"])
+    return selected, None
+
+
+def _packet_meeting(context):
+    rows = context["source_passages"]
+    return rows[0] if rows and rows[0]["kind"] == "meeting" else None
+
+
+def _speaker_reply(database, question, selected, *, defaulted):
+    identifier, version = selected["source_id"], selected["version"]
+    evidence = civic_meeting_speakers.read(database, identifier, version=version)
+    current, _ = _current_meeting(database, identifier, version)
+    if not current:
+        raise EvidenceChanged("The saved meeting changed while answering.")
+    composed = civic_meeting_answer.compose_speakers(
+        {}, current, question, defaulted=defaulted, evidence=evidence
+    )
+    if composed["missing"]:
+        reply = declined(
+            composed["text"],
+            reason="speaker_evidence_unavailable",
+        )
+    else:
+        cited = set(composed["used"])
+        cards = answer_source_cards(
+            row for row in evidence["source_passages"] if row["chunk_id"] in cited
+        )
+        reply = {
+            "answer": composed["text"],
+            "citation_ids": [row["chunk_id"] for row in cards],
+            "sources": cards,
+            "insufficient_evidence": False,
+            "model": None,
+            "mode": "meeting_speakers",
+            "retrieval": "verified_speaker_evidence",
+        }
+    return {**reply, "meeting_context": _meeting_reference(current)}
+
+
 def _complete_answer(database, question, turn, response):
     context = turn["context"]
     identifiers = [row["chunk_id"] for row in context["source_passages"]]
@@ -765,36 +887,68 @@ def _complete_answer(database, question, turn, response):
     sources = fresh["source_passages"]
     result = civic_budget_policy.guard_answer(question, result, sources)
     cited = set(result["citation_ids"])
-    return {
+    reply = {
         **result,
         "model": civic_ai.configuration_status()["chat_model"],
         "mode": "ai",
         "retrieval": "bounded_read_tool",
         "sources": [row for row in sources if row["chunk_id"] in cited],
     }
+    if arguments["topic"] == "meeting" and (meeting := _packet_meeting(fresh)):
+        reply["meeting_context"] = _meeting_reference(meeting)
+    return reply
 
 
-def answer(database, question, *, retriever=None):
+def answer(
+    database,
+    question,
+    *,
+    retriever=None,
+    context_source_id=None,
+    context_source_version=None,
+):
     """One planning response, one local read, one final response with tools disabled."""
     started = time.monotonic()
     _validate_question(question)
     refusal = preflight(database, question)
     if refusal:
         return refusal
-    plan = _plan(database, question)
+    reference = (context_source_id, context_source_version)
+    selected, failure = _requested_meeting(database, question, reference)
+    if failure:
+        return declined(failure, reason="meeting_context_unavailable")
+    if (
+        selected
+        and civic_meeting_answer.speaker_question(question)
+        and not civic_meeting_answer.overview_question(question)
+    ):
+        return _speaker_reply(
+            database,
+            question,
+            selected,
+            defaulted=context_source_id is None
+            and not civic_meeting_selection.has_selector(question),
+        )
+    plan = _plan(database, question, selected)
     _check_stage_time(started)
+    selected, failure = _bind_meeting(database, question, plan, selected, reference)
+    if failure:
+        return declined(failure, reason="meeting_context_unavailable")
     context = read_context(
         database, plan["arguments"], retriever=retriever, question=question
     )
+    if selected:
+        meeting = _packet_meeting(context)
+        if not meeting or meeting["version"] != selected["version"]:
+            raise EvidenceChanged("The saved meeting changed while answering.")
     gap = _file_gap(database, question, plan["arguments"], context)
-    if gap:
-        return declined(gap, reason="unverified_file")
-    if not context["source_passages"]:
+    if gap or not context["source_passages"]:
         return declined(
-            "The selected saved Newark sources do not provide enough evidence. "
-            "Check the official source for information outside this collection."
+            gap
+            or "The selected saved Newark sources do not provide enough evidence. "
+            "Check the official source for information outside this collection.",
+            reason="unverified_file" if gap else "insufficient_evidence",
         )
     turn = {"plan": plan, "context": context, "signature": _signature(context)}
     _check_stage_time(started)
-    final = _final_response(plan, context)
-    return _complete_answer(database, question, turn, final)
+    return _complete_answer(database, question, turn, _final_response(plan, context))

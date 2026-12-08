@@ -459,8 +459,8 @@ def test_invalid_response_meeting_context_clears_prior_selection(page, invalid_f
     _assert_clean(network)
 
 
-def test_paid_mode_and_same_nonce_retry_never_send_free_meeting_context(page):
-    """Free context is hidden for AI and excluded even from an uncertain retry."""
+def test_paid_context_and_same_nonce_retry_bind_the_selected_source_version(page):
+    """Both modes show their meeting; changing it cannot reuse a paid nonce."""
     network = _mount(page)
     network.handler = lambda route, _payload: _finish(
         route, _meeting_answer(_meeting())
@@ -472,33 +472,189 @@ def test_paid_mode_and_same_nonce_retry_never_send_free_meeting_context(page):
     question.press("Enter")
     expect(context).to_be_visible()
     mode.select_option("ai")
-    expect(context).to_be_hidden()
-    mode.select_option("search")
     expect(context).to_be_visible()
-    mode.select_option("ai")
     network.handler = lambda route, _payload: route.abort("failed")
     question.fill("Give a supported Newark meeting answer")
     page.get_by_role("button", name="Generate AI answer", exact=True).click()
     expect(page.get_by_role("button", name="Retry this AI request")).to_be_enabled()
+    expect(page.locator("[data-chat-pending]")).to_have_count(0)
     first = network.posts[-1]
-    assert set(first) == {"question", "mode", "request_token"}
-    network.handler = lambda route, _payload: _finish(
-        route, {"detail": "That request cannot be replayed."}, status=409
-    )
+    assert first["context_source_id"] == "newark-meeting-71"
+    assert first["context_source_version"] == 3
     page.get_by_role("button", name="Retry this AI request", exact=True).click()
-    expect(page.locator(".chat-error").last).to_contain_text("cannot be replayed")
+    expect(page.locator(".chat-error")).to_have_count(2)
     assert network.posts[-1] == first
-    mode.select_option("search")
-    expect(context).to_be_visible()
-    mode.select_option("ai")
-    network.handler = lambda route, _payload: _finish(route, _answer("ai"))
+    assert page.locator(".chat-message.reader").count() == 2  # Selection + one AI turn.
+    page.get_by_role("button", name="Clear saved meeting", exact=True).click()
+    expect(context).to_be_hidden()
+    expect(page.get_by_role("button", name="Generate AI answer")).to_be_enabled()
+    result = _answer("ai")
+    result["meeting_context"] = _meeting("newark-meeting-72", 5, "A new selection")
+    network.handler = lambda route, _payload: _finish(route, result)
     page.get_by_role("button", name="Generate AI answer", exact=True).click()
     expect(page.locator(".message-mode").last).to_contain_text("AI-generated")
     assert set(network.posts[-1]) == {"question", "mode", "request_token"}
+    assert network.posts[-1]["request_token"] != first["request_token"]
+    expect(context).to_contain_text("A new selection")
     mode.select_option("search")
-    expect(context).to_be_hidden()
+    expect(context).to_be_visible()
     assert network.allowance_checks == 0
     assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+    _assert_clean(network)
+
+
+@pytest.mark.parametrize("mode_value", ["search", "ai"])
+def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_value):
+    """Expansion keeps the original live DOM and requires no handoff storage."""
+    network = _mount(page, path="/")
+    _open_chat(page, "/")
+    network.handler = lambda route, _payload: _finish(
+        route, _meeting_answer(_meeting())
+    )
+    question = page.get_by_label("What would you like to know?")
+    question.fill("Find the latest council meeting")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(1)
+    question.fill("Keep my unsent follow-up exactly here")
+    mode = page.get_by_label("Answer mode", exact=True)
+    mode.select_option(mode_value)
+    page.get_by_role("link", name="Full view", exact=True).click()
+    dialog = page.locator("[data-widget-dialog]")
+    expect(dialog).to_have_attribute("aria-modal", "true")
+    expect(page).to_have_url(ORIGIN + "/")
+    expect(question).to_have_value("Keep my unsent follow-up exactly here")
+    expect(mode).to_have_value(mode_value)
+    expect(page.locator(".chat-message.reader")).to_have_count(1)
+    expect(page.locator(".message-mode")).to_have_count(1)
+    expect(page.locator("[data-meeting-context-link]")).to_have_text(
+        "Controlled meeting"
+    )
+    assert page.locator("main").evaluate("node => node.inert")
+    expand = page.get_by_role("link", name="Compact view", exact=True)
+    expand.focus()
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator("[data-chat-submit]")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(expand).to_be_focused()
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        bounds = dialog.bounding_box()
+        assert 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= width
+        assert 0 <= bounds["y"] and bounds["y"] + bounds["height"] <= 844
+        assert dialog.evaluate("node => node.scrollWidth <= node.clientWidth")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_attribute("aria-modal", "false")
+    expect(page.get_by_role("link", name="Full view", exact=True)).to_be_focused()
+    assert not page.locator("main").evaluate("node => node.inert")
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    _open_chat(page, "/")
+    expect(question).to_have_value("Keep my unsent follow-up exactly here")
+    expect(mode).to_have_value(mode_value)
+    assert len(network.posts) == 1 and network.allowance_checks == 0
+    assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+    _assert_clean(network)
+
+
+@pytest.mark.parametrize("mode_value", ["search", "ai"])
+def test_pending_dots_survive_view_changes_without_repeating_request(page, mode_value):
+    """Real CSS motion reflects one pending operation, with a reduced-motion path."""
+    network = _mount(page, path="/")
+    _open_chat(page, "/")
+    question = page.get_by_label("What would you like to know?")
+    page.get_by_label("Answer mode", exact=True).select_option(mode_value)
+    question.fill("Can you summarize the latest council meeting?")
+    with page.expect_request(ORIGIN + "/api/civic/chat"):
+        question.press("Enter")
+    pending = page.locator("[data-chat-pending]")
+    expect(pending).to_be_visible()
+    expect(page.locator("[data-chat-status]")).to_have_text(
+        "Generating an answer…" if mode_value == "ai" else "Searching saved records…"
+    )
+    expect(pending).to_have_attribute("aria-hidden", "true")
+    expect(pending.locator(".typing-dots span")).to_have_count(3)
+    dot = pending.locator(".typing-dots span").first
+    expect(dot).to_have_css("animation-name", "civic-typing")
+    initial = dot.evaluate("node => getComputedStyle(node).transform")
+    page.wait_for_function(
+        "initial => getComputedStyle(document.querySelector('.typing-dots span'))"
+        ".transform !== initial",
+        arg=initial,
+    )
+    for button in page.locator("[data-meeting-tool]").all():
+        expect(button).to_be_disabled()
+    page.get_by_role("link", name="Full view", exact=True).click()
+    expect(pending).to_have_count(1)
+    page.get_by_role("button", name="Close chat", exact=True).click()
+    expect(pending).to_have_count(0)
+    _open_chat(page, "/")
+    expect(pending).to_have_count(1)
+    page.get_by_role("link", name="Full view", exact=True).click()
+    page.emulate_media(reduced_motion="reduce")
+    expect(dot).to_have_css("animation-name", "none")
+    question.fill("This next draft must survive the pending reply")
+    assert len(network.posts) == 1
+    if mode_value == "ai":
+        assert str(uuid.UUID(network.posts[0]["request_token"], version=4))
+    _finish(network.held.pop(), _answer(mode_value))
+    expect(pending).to_have_count(0)
+    expect(page.locator(".message-mode")).to_have_count(1)
+    expect(question).to_have_value("This next draft must survive the pending reply")
+    expect(page.locator("[data-question-form]")).to_have_attribute("aria-busy", "false")
+    assert len(network.posts) == 1
+    _assert_clean(network)
+
+
+@pytest.mark.parametrize("path", ["/ask", "/"])
+@pytest.mark.parametrize("selected", [False, True])
+def test_meeting_tools_fill_scoped_questions_without_submitting(page, path, selected):
+    """Tool prompts stay explicit, editable and bound to the visible selection."""
+    network = _mount(page, path=path)
+    _open_chat(page, path)
+    question = page.get_by_label("What would you like to know?")
+    if selected:
+        network.handler = lambda route, _payload: _finish(
+            route, _meeting_answer(_meeting())
+        )
+        question.fill("Find the latest meeting")
+        question.press("Enter")
+        expect(page.locator("[data-meeting-context]")).to_be_visible()
+    mode = page.get_by_label("Answer mode", exact=True)
+    mode.select_option("ai")
+    reference = "this meeting" if selected else "the latest council meeting"
+    for label, prompt in (
+        ("Summary", f"Can you summarize {reference}?"),
+        ("Key details", f"Give me just the key details about {reference}"),
+        ("Speakers", f"Who spoke at {reference}?"),
+    ):
+        button = page.get_by_role("button", name=label, exact=True)
+        button.focus()
+        page.keyboard.press("Enter")
+        expect(question).to_have_value(prompt)
+        expect(question).to_be_focused()
+        expect(mode).to_have_value("ai")
+        expect(page.locator("[data-chat-status]")).to_contain_text("Question ready")
+        expect(page.locator("[data-chat-pending]")).to_have_count(0)
+        assert len(network.posts) == int(selected)
+    assert network.allowance_checks == 0
+    _assert_clean(network)
+
+
+def test_deterministic_ai_mode_reply_is_labeled_saved_evidence(page):
+    """A supported deterministic answer cannot be presented as model synthesis."""
+    network = _mount(page)
+    result = _meeting_answer(_meeting())
+    result["answer"] = "Controlled saved speaker evidence, not model generation."
+    network.handler = lambda route, _payload: _finish(route, result)
+    page.get_by_label("Answer mode", exact=True).select_option("ai")
+    page.get_by_label("What would you like to know?").fill("Who spoke at this meeting?")
+    page.get_by_role("button", name="Generate AI answer", exact=True).click()
+    expect(page.locator(".message-mode")).to_have_text(
+        "From saved records · no AI call"
+    )
+    expect(page.locator("[data-meeting-context]")).to_be_visible()
+    expect(page.locator("[data-chat-pending]")).to_have_count(0)
+    assert len(network.posts) == 1
     _assert_clean(network)
 
 

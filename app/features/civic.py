@@ -70,11 +70,9 @@ class Question(BaseModel):
 
     @model_validator(mode="after")
     def valid_context(self):
-        """A free follow-up may select one versioned public meeting, never a URL."""
+        """A follow-up may select one versioned public meeting, never a URL."""
         if (self.context_source_id is None) != (self.context_source_version is None):
             raise ValueError("Supply both saved meeting reference fields.")
-        if self.mode != "search" and self.context_source_id is not None:
-            raise ValueError("Saved meeting context is available in free mode only.")
         return self
 
     @field_validator("question")
@@ -238,6 +236,9 @@ def _answer(request, question, user=None):
     refusal = civic_assistant.preflight(database, question.question)
     if refusal:
         return refusal
+    context = question.model_dump(
+        include={"context_source_id", "context_source_version"}, exclude_none=True
+    )
     try:
         with (
             civic_access.operation(
@@ -245,7 +246,11 @@ def _answer(request, question, user=None):
                 user,
                 question.request_token,
                 purpose="assistant",
-                values={"question": question.question, "mode": question.mode},
+                values={
+                    "question": question.question,
+                    "mode": question.mode,
+                    **context,
+                },
             ),
             civic_limits.one_request(),
         ):
@@ -253,6 +258,7 @@ def _answer(request, question, user=None):
                 database,
                 question.question,
                 retriever=lambda query: _retrieval(request, query, provider)[0],
+                **context,
             )
     except civic_assistant.EvidenceChanged:
         raise HTTPException(

@@ -43,11 +43,38 @@ An ambiguous or missing date asks for clarification instead of repeating the old
 meeting. Supported unrelated
 weather, Census or explicit introduced-budget questions use their own saved data.
 
-The request sends only the question and, for a free follow-up, the public meeting
-ID and positive source version. This reference stays in page memory; there is no
-localStorage, sessionStorage or server conversation history. It clears on reload
-except for a current profile's explicit seed. The paid AI path does not receive
-these optional fields.
+Both modes can send the question with a public meeting ID and positive source
+version. This reference stays in page memory. A reload clears it except for a
+current profile’s explicit seed. Paid requests bind the selected meeting version
+to the request token, so changing the meeting cannot replay a previous charge
+or use a previous request’s evidence.
+
+## Full view and conversation tools · December 8
+
+**Full view** expands the same widget in the current page. The conversation,
+unsent text, answer mode, selected meeting and pending request stay together.
+Returning to Compact view returns to the same conversation. **Summary**,
+**Key details** and **Speakers** fill the editable question. The visitor sends
+it explicitly. While waiting, animated dots and a status distinguish saved
+record search from paid generation. Reduced-motion settings keep the dots still.
+
+“Can you summarize?” follows the selected meeting. With no selection, the
+answer identifies the latest past saved meeting and summarizes its agenda.
+“Just the key details” uses a shorter format. A different explicit date
+selects a different saved meeting when the date is clear.
+
+“Who spoke at the November 16, 2026 council meeting?” uses selected statements
+from the final public minutes. The notes identify Business Administrator
+Eric S. Pennington on page 5 and the City Clerk and six public commenters on
+page 9. These entries establish who is documented speaking. They do not quote
+those remarks or list everyone who may have spoken. [Official final minutes](https://legistar1.granicus.com/Newark/meetings/2026/11/302234_M_Municipal_Council_26-11-16_Meeting_Minutes.pdf)
+
+Reviewed minutes excerpts are imported by `civic_meeting_speakers.import_reviewed_minutes`.
+The import verifies the complete PDF SHA-256, exact event and meeting date and
+independently versions each reviewed page. The read path checks the current
+meeting version and the linked page before using names. A meeting with no
+verified speaker evidence gets an explicit gap. An agenda, attendance list
+or recording link alone cannot establish who spoke.
 
 ## How the free answer is built
 
@@ -128,8 +155,10 @@ resubmit coursework or claim that all feeds are current.
 | Shared public reader and bounded current chunks | `app/civic_sources.py`, `app/civic_store.py` |
 | Date/meeting selection and answer dispatch | `app/civic_free_answers.py`, `app/civic_briefings.py` |
 | Pure context/excerpt composer | `app/civic_meeting_answer.py` |
-| Strict free-only public reference fields | `app/features/civic.py` |
+| Versioned public reference fields and request identity | `app/features/civic.py` |
 | Visible selection, Clear and ephemeral follow-ups | `app/static/civic.js`, `app/templates/civic_chat_panel.html` |
+| Full/Compact view and live pending status | `app/static/civic-widget.js`, `app/static/civic-chat.css` |
+| Reviewed speaker citations | `app/civic_meeting_speakers.py`, `app/data/newark-nov16-speakers.json` |
 | Synthetic data, privacy and actual browser checks | `tests/test_civic_meeting_answer.py`, `tests/test_civic_free_answers.py`, `tests/browser/test_civic_chat_ui.py` |
 
 ## Verification and release

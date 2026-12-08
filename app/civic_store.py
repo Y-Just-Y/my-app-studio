@@ -125,7 +125,7 @@ def _hash(value):
 
 
 def official_source_url(url):
-    """Recognize the existing publishers and Newark's own Granicus agenda PDFs."""
+    """Recognize the existing publishers and Newark agenda and minutes PDFs."""
     if not isinstance(url, str) or not url or any(char.isspace() for char in url):
         return False
     try:
@@ -144,7 +144,8 @@ def official_source_url(url):
     return bool(
         parsed.hostname == "legistar1.granicus.com"
         and re.fullmatch(
-            r"/Newark/meetings/[0-9]{4}/[0-9]{2}/[1-9][0-9]*_A_[A-Za-z0-9_-]+\.pdf",
+            r"/Newark/meetings/[0-9]{4}/[0-9]{1,2}/"
+            r"[1-9][0-9]*_[AM]_[A-Za-z0-9_-]+\.pdf",
             parsed.path,
         )
         and not parsed.query

@@ -1,10 +1,8 @@
 """Bounded saved-fact templates and extractive answers; no model or network calls."""
 
-import calendar
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 import re
-from zoneinfo import ZoneInfo
 
 from app import (
     civic_assistant,
@@ -14,20 +12,12 @@ from app import (
     civic_graph_answer,
     civic_live,
     civic_meeting_answer,
+    civic_meeting_selection,
+    civic_meeting_speakers,
     civic_sources,
     civic_store,
 )
 
-_MONTHS = {
-    name.lower(): number
-    for number in range(1, 13)
-    for name in (calendar.month_name[number], calendar.month_abbr[number])
-}
-_MONTH_PATTERN = "|".join(sorted(_MONTHS, key=len, reverse=True))
-_DATE = re.compile(
-    rf"\b({_MONTH_PATTERN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:,?\s+(\d{{4}}))?\b", re.I
-)
-_YEARS = re.compile(r"\b(?:19|20|21)\d{2}\b")
 _WEATHER = re.compile(
     r"\b(?:weather|forecast|temperature|raining|rain|snow|cloudy|sunny|wind)\b", re.I
 )
@@ -46,7 +36,6 @@ _MEETING_TERMS = set(
     "discussed last previous latest next upcoming recent before after month months "
     "today tomorrow yesterday".split()
 )
-_MEETING_ANCHOR = re.compile(r"\b(?:next|upcoming|last|previous|latest|recent)\b", re.I)
 _ORDINANCE_LINK = re.compile(
     r"\b(?:which|what|list|show|find)\s+"
     r"(?:(?:me|the|all|newark|city|municipal|council|official|saved|related|linked)"
@@ -87,11 +76,7 @@ _CENSUS_TERMS = set(
 )
 
 
-def _now(value=None):
-    moment = value or datetime.now(ZoneInfo("America/New_York"))
-    if moment.tzinfo is None:
-        raise ValueError("Use an aware current time.")
-    return moment.astimezone(ZoneInfo("America/New_York"))
+_now = civic_meeting_selection.current_time
 
 
 def _terms(question):
@@ -103,7 +88,7 @@ def _terms(question):
         }
         - civic_store.STOP_WORDS
         - _FILLER
-        - set(_MONTHS)
+        - set(civic_meeting_selection.MONTHS)
     )
 
 
@@ -153,79 +138,16 @@ def _money(value):
     return f"${number:,.2f}" if number.is_finite() else None
 
 
-def _explicit_date(question):
-    """Resolve explicit calendar fields only; do not guess an omitted year."""
-    if len(set(_YEARS.findall(question))) > 1 or (
-        len(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", question))
-        + len(_DATE.findall(question))
-        > 1
-    ):
-        return {"invalid": True}
-    iso = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", question)
-    if iso:
-        try:
-            day = date.fromisoformat(iso[1])
-        except ValueError:
-            return {"invalid": True}
-        return {"year": day.year, "month": day.month, "day": day.day}
-    match = _DATE.search(question)
-    if not match:
-        month = re.search(rf"\b({_MONTH_PATTERN})\b", question, re.I)
-        years = _YEARS.findall(question)
-        return {
-            **({"year": int(years[0])} if years else {}),
-            **({"month": _MONTHS[month[1].lower()]} if month else {}),
-        }
-    month, day = _MONTHS[match[1].lower()], int(match[2])
-    year = int(match[3]) if match[3] else None
-    try:
-        date(year or 2000, month, day)
-    except ValueError:
-        return {"invalid": True}
-    return {"month": month, "day": day, **({"year": year} if year else {})}
-
-
-def _date_constraint(question, moment=None):
-    constraint = _explicit_date(question)
-    relative = [
-        offset
-        for label, offset in (("today", 0), ("tomorrow", 1), ("yesterday", -1))
-        if re.search(rf"\b{label}\b", question, re.I)
-    ]
-    if constraint.get("invalid") or len(relative) > 1:
-        return {"invalid": True}
-    if relative:
-        day = _now(moment).date() + timedelta(days=relative[0])
-        if not _matches(day, constraint):
-            return {"invalid": True}
-        return {"year": day.year, "month": day.month, "day": day.day}
-    return constraint
-
-
-def _record_date(row):
-    try:
-        return date.fromisoformat(row["metadata"]["meeting_date"])
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
-def _matches(day, constraint):
-    return not constraint.get("invalid") and all(
-        getattr(day, field) == value for field, value in constraint.items()
-    )
-
-
-def _starts(row):
-    try:
-        moment = datetime.fromisoformat(row["metadata"]["meeting_starts_at"])
-    except (KeyError, TypeError, ValueError):
-        return None
-    return moment.astimezone(ZoneInfo("America/New_York")) if moment.tzinfo else None
-
-
 def _meeting_intent(question):
+    if civic_meeting_answer.overview_question(
+        question
+    ) or civic_meeting_answer.speaker_question(question):
+        return True
     reference = re.search(r"\b(?:meetings?|council|agenda)\b", question, re.I)
-    if reference and (_MEETING_ANCHOR.search(question) or _date_constraint(question)):
+    if reference and (
+        civic_meeting_selection.DIRECTION.search(question)
+        or civic_meeting_selection.date_constraint(question)
+    ):
         return True
     intent = re.search(
         r"\b(?:when|where|time|date|location|scheduled?|next|upcoming|last|previous|"
@@ -236,91 +158,6 @@ def _meeting_intent(question):
     )
     return bool(reference and intent) and not (
         _terms(question) - _MEETING_TERMS - {"happened", "main", "points"}
-    )
-
-
-def _context_selector(question):
-    return bool(
-        _MEETING_ANCHOR.search(question)
-        or _DATE.search(question)
-        or re.search(
-            r"\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tomorrow|yesterday)\b", question, re.I
-        )
-    )
-
-
-def _select_meeting(database, question, moment):
-    constraint = _date_constraint(question, moment)
-    if constraint.get("invalid"):
-        return None, "Please choose one valid saved meeting date."
-    directions = {
-        match[0].lower() in {"next", "upcoming"}
-        for match in _MEETING_ANCHOR.finditer(question)
-    }
-    if len(directions) > 1:
-        return None, "Please ask about one past or upcoming meeting at a time."
-    future = next(iter(directions), None)
-    if (
-        future is None
-        and not constraint
-        and re.search(
-            r"\b(?:happened|summary|summarize|summarise|overview|discussed|was)\b",
-            question,
-            re.I,
-        )
-    ):
-        future = False
-
-    def keep(row):
-        day, starts = _record_date(row), _starts(row)
-        if not day or not _matches(day, constraint):
-            return False
-        if future is None:
-            return True
-        if str(row["metadata"].get("status", "")).lower() in {"canceled", "cancelled"}:
-            return False
-        if starts:
-            return (starts.timestamp() > moment.timestamp()) == future
-        return day > moment.date() if future else day < moment.date()
-
-    dated = [
-        (row, _record_date(row))
-        for row in civic_briefings.meetings(
-            database, keep=keep, oldest_first=future is True
-        )
-    ]
-    if future is not None:
-        dated.sort(
-            key=lambda pair: (
-                pair[1],
-                (
-                    _starts(pair[0]).timestamp()
-                    if _starts(pair[0])
-                    else datetime.combine(
-                        pair[1], datetime.min.time(), tzinfo=moment.tzinfo
-                    ).timestamp()
-                ),
-            ),
-            reverse=not future,
-        )
-    else:
-        dated.sort(key=lambda pair: pair[1], reverse=True)
-    if constraint and len(dated) > 1:
-        return None, (
-            "More than one saved meeting matches. Please include a complete date "
-            "and year; this answer cannot choose between those listings."
-        )
-    return (
-        (dated[0][0], None)
-        if dated
-        else (
-            None,
-            (
-                "I don’t have a matching verified schedule in this selected "
-                "collection. Missing records in this partial calendar do not "
-                "mean no meeting exists."
-            ),
-        )
     )
 
 
@@ -336,7 +173,8 @@ def _unlinked_meeting_packet(database, chosen):
         not packet
         or current is None
         or current["version"] != chosen["version"]
-        or _record_date(current) != _record_date(chosen)
+        or civic_meeting_selection.record_date(current)
+        != civic_meeting_selection.record_date(chosen)
         or any(row["source_hash"] != current["content_hash"] for row in packet)
     ):
         return []
@@ -352,14 +190,38 @@ def _meeting_packet(database, chosen):
         return _unlinked_meeting_packet(database, chosen), False
 
 
-def _context_reply(database, question, context):
-    composed = civic_meeting_answer.compose(context, question)
-    fresh = civic_sources.meeting_context(database, context["profile"]["source_id"])
+def _speaker_evidence(database, question, profile):
+    if not civic_meeting_answer.speaker_list_question(question):
+        return None
+    return civic_meeting_speakers.read(
+        database, profile["source_id"], version=profile["source_version"]
+    )
+
+
+def _context_reply(database, question, context, *, defaulted=False):
+    profile = context["profile"]
+    speakers = _speaker_evidence(database, question, profile)
+    composed = civic_meeting_answer.compose(
+        context, question, defaulted=defaulted, speaker_evidence=speakers
+    )
+    fresh = civic_sources.meeting_context(database, profile["source_id"])
     if fresh is None or fresh["signature"] != context["signature"]:
         return _missing("The selected listing changed during lookup. Please ask again.")
-    by_id = {card["chunk_id"]: card for card in context["cards"]}
+    if speakers and speakers != _speaker_evidence(database, question, profile):
+        return _missing(
+            "The selected evidence changed during lookup. Please ask again."
+        )
+    speaker_cards = (
+        civic_assistant.answer_source_cards(speakers["source_passages"])
+        if speakers
+        else []
+    )
+    by_id = {card["chunk_id"]: card for card in [*context["cards"], *speaker_cards]}
     used = [by_id[identifier] for identifier in composed["used"] if identifier in by_id]
-    alternatives = [card for card in context["cards"] if card not in used][:3]
+    alternative_limit = 1 if civic_meeting_answer.speaker_question(question) else 3
+    alternatives = [card for card in context["cards"] if card not in used][
+        :alternative_limit
+    ]
     result = _reply(
         composed["text"],
         [*used, *alternatives],
@@ -399,9 +261,10 @@ def _schedule(database, question, chosen):
     if not cards or packet[0]["version"] != chosen["version"]:
         return _missing("The selected listing changed during lookup. Please ask again.")
     metadata = packet[0]["metadata"]
-    parts = [
-        f"The council meeting was listed for {_record_date(packet[0]).isoformat()}"
-    ]
+    day = civic_meeting_selection.record_date(packet[0])
+    if day is None:
+        return _missing("There is no verified date in this saved meeting record.")
+    parts = [f"The council meeting was listed for {day.isoformat()}"]
     if metadata.get("meeting_time"):
         parts.append("at " + metadata["meeting_time"])
         if metadata.get("timezone"):
@@ -427,8 +290,15 @@ def _schedule(database, question, chosen):
 
 
 def _meeting(database, question, moment, *, selected=None):
+    conversational = civic_meeting_answer.overview_question(
+        question
+    ) or civic_meeting_answer.speaker_question(question)
     chosen, failure = (
-        (selected, None) if selected else _select_meeting(database, question, moment)
+        (selected, None)
+        if selected
+        else civic_meeting_selection.select(
+            database, question, moment, default_past=conversational
+        )
     )
     if failure:
         return _missing(failure)
@@ -440,7 +310,14 @@ def _meeting(database, question, moment, *, selected=None):
             return _missing(
                 "No current public meeting context is saved for that listing."
             )
-        return _remember_meeting(_context_reply(database, question, context), context)
+        defaulted = (
+            conversational
+            and not selected
+            and not civic_meeting_selection.has_selector(question)
+        )
+        return _remember_meeting(
+            _context_reply(database, question, context, defaulted=defaulted), context
+        )
     result = _schedule(database, question, chosen)
     if context:
         fresh = civic_sources.meeting_context(database, chosen["source_id"])
@@ -452,7 +329,9 @@ def _meeting(database, question, moment, *, selected=None):
 
 
 def _requested_years(question, moment):
-    years = {int(year) for year in _YEARS.findall(question)}
+    years = {
+        int(year) for year in civic_meeting_selection.YEAR_PATTERN.findall(question)
+    }
     for label, offset in (
         ("this", 0),
         ("current", 0),
@@ -536,7 +415,9 @@ def _budget(database, question, moment):
             "it does not support the requested budget year."
         )
     field = _budget_field(question)
-    if field is None or re.search(rf"\b(?:{_MONTH_PATTERN})\b", question, re.I):
+    if field is None or re.search(
+        rf"\b(?:{civic_meeting_selection.MONTH_PATTERN})\b", question, re.I
+    ):
         return _missing(
             "The reviewed extract covers annual general appropriation totals, "
             "the uncollected-tax reserve and municipal budget taxation. "
@@ -575,7 +456,7 @@ def _forecast_text(days):
 
 
 def _weather_period(question, moment, data):
-    constraint = _date_constraint(question, moment)
+    constraint = civic_meeting_selection.date_constraint(question, moment)
     if constraint.get("invalid") or (constraint and "day" not in constraint):
         return None
     if re.search(
@@ -598,7 +479,9 @@ def _weather_period(question, moment, data):
     current_day = (
         datetime.fromisoformat(current["as_of"]).astimezone(moment.tzinfo).date()
     )
-    if not forecast and (not constraint or _matches(current_day, constraint)):
+    if not forecast and (
+        not constraint or civic_meeting_selection.matches(current_day, constraint)
+    ):
         return (
             f"Saved Newark model reading at {current['as_of']}: "
             f"{current['condition']}, "
@@ -609,7 +492,7 @@ def _weather_period(question, moment, data):
     days = [
         item
         for item in data.get("forecast", [])[:3]
-        if _matches(date.fromisoformat(item["date"]), constraint)
+        if civic_meeting_selection.matches(date.fromisoformat(item["date"]), constraint)
         and date.fromisoformat(item["date"]) >= moment.date()
         and (
             not re.search(r"\bnext\b", question, re.I)
@@ -714,7 +597,9 @@ def _statistics(database, question, moment):
     )
     if (
         _terms(question) - _CENSUS_TERMS
-        or re.search(rf"\b(?:{_MONTH_PATTERN})\b", question, re.I)
+        or re.search(
+            rf"\b(?:{civic_meeting_selection.MONTH_PATTERN})\b", question, re.I
+        )
         or re.search(r"\b(?:average|per capita|density|unemployment)\b", question, re.I)
         or poverty_count
     ):
@@ -795,8 +680,8 @@ def _relationship_reply(packet, question):
 def _relationship_scope(database, question, moment, reference):
     if _SELECTED_LINK.search(question):
         return _selected_meeting(database, reference)
-    if _MEETING_ANCHOR.search(question):
-        return _select_meeting(database, question, moment)
+    if civic_meeting_selection.DIRECTION.search(question):
+        return civic_meeting_selection.select(database, question, moment)
     return None, None
 
 
@@ -847,7 +732,7 @@ def _relationship_answer(database, question, moment, reference):
     selected, failure = _relationship_scope(
         database, question_without_file, moment, reference
     )
-    constraint = _date_constraint(question_without_file, moment)
+    constraint = civic_meeting_selection.date_constraint(question_without_file, moment)
     if failure or constraint.get("invalid"):
         return _missing(failure or "Choose one valid date or saved meeting.")
     return _lookup_relationship(database, files[0], question, constraint, selected)
@@ -954,7 +839,7 @@ def _saved_answer(database, question, moment, reference):
         r"\b(?:ordinance|agenda|council|meetings?|proposal|resolution)\b",
         question,
         re.I,
-    )
+    ) or civic_meeting_answer.speaker_question(question)
     if _WEATHER.search(question) and not record_context:
         return _weather(database, question, moment)
     if (
@@ -976,7 +861,9 @@ def _saved_answer(database, question, moment, reference):
         and not record_context
     )
     if (not reference[0] and _meeting_intent(question)) or (
-        reference[0] and not global_budget and _context_selector(question)
+        reference[0]
+        and not global_budget
+        and civic_meeting_selection.has_selector(question)
     ):
         return _meeting(database, question, moment)
     if reference[0] and not global_budget:

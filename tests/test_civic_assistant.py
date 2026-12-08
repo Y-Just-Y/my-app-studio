@@ -462,6 +462,148 @@ def test_meeting_packet_is_one_meeting_plus_four_matching_event_passages(corpus)
     assert next_context["source_passages"][0]["source_id"] == "newark-meeting-71"
 
 
+def test_paid_summary_uses_the_selected_meeting_even_if_planner_searches_records(
+    corpus, monkeypatch
+):
+    calls = _protocol(monkeypatch, _arguments("records"))
+
+    def forbidden(_query):
+        raise AssertionError("A pinned meeting summary must not use semantic search.")
+
+    reply = civic_assistant.answer(
+        corpus.database,
+        "Can you summarize?",
+        context_source_id="newark-meeting-72",
+        context_source_version=1,
+        retriever=forbidden,
+    )
+
+    assert len(calls) == 2
+    selected = json.loads(calls[0]["input"][0]["content"])["selected_meeting"]
+    assert selected["source_id"] == "newark-meeting-72" and selected["version"] == 1
+    evidence = json.loads(calls[1]["input"][-1]["output"])
+    assert [row["source_id"] for row in evidence["source_passages"]] == [
+        "newark-meeting-72"
+    ]
+    assert reply["meeting_context"] == selected
+    assert "up to three substantive topics" in calls[1]["instructions"]
+
+
+def test_paid_summary_stale_context_stops_before_provider(corpus, monkeypatch):
+    calls = _protocol(monkeypatch, _arguments("records"))
+    reply = civic_assistant.answer(
+        corpus.database,
+        "Can you summarize?",
+        context_source_id="newark-meeting-72",
+        context_source_version=99,
+    )
+
+    assert calls == [] and reply["insufficient_evidence"]
+    assert reply["status_guard"] == "meeting_context_unavailable"
+    assert "changed or is unavailable" in reply["answer"]
+
+
+def test_paid_summary_explicit_date_replaces_the_previous_meeting(corpus, monkeypatch):
+    calls = _protocol(monkeypatch, _arguments("records"))
+    date = corpus.documents[1]["metadata"]["meeting_date"]
+
+    reply = civic_assistant.answer(
+        corpus.database,
+        f"Can you summarize the meeting on {date}?",
+        context_source_id="newark-meeting-71",
+        context_source_version=1,
+    )
+
+    assert len(calls) == 2
+    assert reply["sources"][0]["source_id"] == "newark-meeting-72"
+    assert reply["sources"][0]["metadata"]["meeting_date"] == date
+    assert reply["meeting_context"]["source_id"] == "newark-meeting-72"
+
+
+def test_paid_key_details_default_to_latest_past_saved_meeting(corpus, monkeypatch):
+    meeting = deepcopy(corpus.documents[0])
+    time = corpus.now.astimezone(ZoneInfo("America/New_York")) - timedelta(days=2)
+    meeting["metadata"].update(
+        meeting_date=time.date().isoformat(), meeting_starts_at=time.isoformat()
+    )
+    civic_store.upsert_documents(corpus.database, [meeting])
+    calls = _protocol(monkeypatch, _arguments("records"))
+
+    reply = civic_assistant.answer(corpus.database, "Give me the key details.")
+
+    assert len(calls) == 2
+    assert reply["meeting_context"]["source_id"] == meeting["source_id"]
+    assert reply["meeting_context"]["version"] == 2
+
+
+def test_paid_speakers_report_missing_named_evidence_without_a_provider_call(
+    corpus, monkeypatch
+):
+    calls = _protocol(monkeypatch, _arguments("records"))
+    reply = civic_assistant.answer(
+        corpus.database,
+        "Who spoke?",
+        context_source_id="newark-meeting-71",
+        context_source_version=1,
+    )
+
+    assert calls == []
+    assert reply["insufficient_evidence"] and reply["model"] is None
+    assert reply["status_guard"] == "speaker_evidence_unavailable"
+    assert reply["meeting_context"]["source_id"] == "newark-meeting-71"
+    assert "verified speaker information" in reply["answer"]
+
+
+@pytest.mark.parametrize("overview", [False, True])
+def test_paid_speakers_use_dated_independently_citeable_records(
+    corpus, monkeypatch, overview
+):
+    meeting = corpus.documents[0]
+    document = {
+        **meeting,
+        "source_id": "fixture-speaker-evidence-71",
+        "title": "Synthetic named public comments",
+        "text": "Synthetic final minutes name Alex Example in public comments.",
+        "metadata": {**meeting["metadata"], "kind": "meeting_speakers"},
+    }
+    civic_store.upsert_documents(corpus.database, [document])
+    speaker_id = document["source_id"] + "-v1-001"
+
+    def read(database, source_id, *, version):
+        assert source_id == meeting["source_id"] and version == 1
+        return {
+            "speakers": ["Alex Example"],
+            "source_passages": civic_store.get_chunks(database, [speaker_id]),
+            "partial": True,
+        }
+
+    monkeypatch.setattr(civic_assistant.civic_meeting_speakers, "read", read)
+    calls = _protocol(
+        monkeypatch,
+        _arguments("records"),
+        final_body={
+            "answer": "This overview cites Alex Example.",
+            "citation_ids": [speaker_id],
+        },
+    )
+    reply = civic_assistant.answer(
+        corpus.database,
+        "Can you summarize it and tell me who spoke?" if overview else "Who spoke?",
+        context_source_id=meeting["source_id"],
+        context_source_version=1,
+    )
+
+    assert len(calls) == (2 if overview else 0)
+    assert reply["citation_ids"] == [speaker_id]
+    assert (
+        reply["sources"][0]["metadata"]["meeting_date"]
+        == meeting["metadata"]["meeting_date"]
+    )
+    assert "Alex Example" in reply["answer"]
+    if not overview:
+        assert reply["model"] is None and "partial" in reply["answer"]
+
+
 def _connected_occurrences(corpus):
     items = []
     for index, stage in enumerate(("First Reading", "Second Reading")):

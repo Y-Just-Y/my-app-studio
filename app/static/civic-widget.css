@@ -145,6 +145,25 @@
   outline-offset: 3px;
 }
 
+.civic-widget-backdrop { position: fixed; inset: 0; z-index: 80; background: #151a1b66; }
+body.civic-chat-expanded { overflow: hidden; }
+.civic-widget.is-expanded .civic-widget-dialog {
+  z-index: 81;
+  top: max(12px, env(safe-area-inset-top));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  width: auto;
+  height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.civic-widget.is-expanded .civic-widget-body { flex: 1; }
+.civic-widget.is-expanded .chat-panel { max-width: 58rem; margin-inline: auto; padding: clamp(16px, 3vw, 32px); }
+.civic-widget.is-expanded .chat-transcript { max-height: none; overflow: visible; }
+.civic-widget.is-expanded .question-form textarea { min-height: 96px; }
+
 @media (max-width: 600px) {
   .civic-widget-dialog {
     left: 8px;

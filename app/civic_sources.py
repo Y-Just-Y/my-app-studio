@@ -158,6 +158,7 @@ def _facts(metadata):
         ("agenda_status", "Agenda publication status"),
         ("agenda_stage", "Agenda stage for the meeting date"),
         ("agenda_number", "Agenda number"),
+        ("minutes_page", "Final minutes PDF page"),
         ("matter_file", "Agenda file"),
         ("matter_type", "Record type"),
         ("matter_status", "Reported matter status"),
@@ -425,6 +426,10 @@ def record_view(database, source_id, *, version=None, chunk=None):
                 "This saved agenda stage applies to the listed meeting date. "
                 "The agenda listing alone does not prove a vote or final passage."
             ),
+            "meeting_speakers": (
+                "These are selected speaker identifications explicitly recorded in "
+                "the final minutes for this meeting."
+            ),
             "budget": (
                 "A selected saved budget extract with its source year, document status "
                 "and PDF page preserved. An introduced budget "
@@ -444,6 +449,7 @@ def record_view(database, source_id, *, version=None, chunk=None):
             "meeting": "Council record",
             "agenda_item": "Council record",
             "agenda_stage": "Council record",
+            "meeting_speakers": "Council minutes evidence",
         }.get(kind, "Saved public record"),
         "title": source["title"],
         "overview": overview,
