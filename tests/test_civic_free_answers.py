@@ -777,7 +777,9 @@ def test_free_preserves_paid_preflight_without_provider_work(saved, question, re
 def test_next_meeting_excludes_past_time_today_and_explicit_cancellation(saved):
     result = _answer(saved, "When and where is the next council meeting?")
     assert result["insufficient_evidence"] is False
-    assert "07:00 PM" in result["answer"] and "Council Chamber" in result["answer"]
+    assert (
+        "7:00 PM Eastern" in result["answer"] and "Council Chamber" in result["answer"]
+    )
     assert result["sources"][0]["source_id"] == "newark-meeting-72"
     assert "calendar is partial" in result["answer"]
     previous = _answer(saved, "When was the previous council meeting?")
@@ -1264,3 +1266,60 @@ def test_first_budget_source_is_a_passage_actually_used_in_the_answer(saved):
     assert result["insufficient_evidence"] is False and len(result["sources"]) > 1
     assert result["sources"][0]["chunk_id"] in result["citation_ids"]
     assert "$100.00" in result["sources"][0]["text"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What's the next meeting?",
+        "When’s the next city council meeting taking place?",
+        "Can you tell me when Newark NJ council meets next?",
+        "When is the next counsil meating?",
+    ],
+)
+def test_calendar_fallback_distinguishes_conference_and_regular(saved, question):
+    today = datetime(2026, 12, 8, 14, 30, tzinfo=NY)
+    result = _answer(
+        saved,
+        question,
+        now=today,
+        context_source_id="newark-meeting-71",
+        context_source_version=1,
+    )
+    assert result["retrieval"] == "council_schedule"
+    assert (
+        "pre-meeting conference is scheduled for Tuesday, December 15, 2026 at 10:00 AM Eastern"
+        in result["answer"]
+    )
+    assert (
+        "Wednesday, December 16, 2026 at 6:30 PM Eastern in the Council Chamber"
+        in result["answer"]
+    )
+    assert len(result["citation_ids"]) == 3
+    for source in result["sources"]:
+        page = saved.client.get(
+            f"/sources/records/{source['source_id']}",
+            params={"version": source["version"], "chunk": source["chunk_id"]},
+        )
+        assert page.status_code == 200 and "data-citation-matched" in page.text
+        assert source["url"] in page.text
+
+
+def test_schedule_types_limits_and_unrelated_questions(saved):
+    today = datetime(2026, 12, 8, 14, 30, tzinfo=NY)
+    regular = _answer(saved, "When is the next regular meeting?", now=today)
+    assert "December 16" in regular["answer"] and "December 15" not in regular["answer"]
+    pre = _answer(saved, "What time is the next pre-meeting?", now=today)
+    assert "December 15" in pre["answer"] and "December 16" not in pre["answer"]
+    unknown = _answer(
+        saved, "What is the next council meeting?", now=today.replace(year=2030)
+    )
+    assert unknown["insufficient_evidence"] and not unknown["citation_ids"]
+    assert unknown["sources"][0]["url"].endswith("Office-of-the-City-Clerk")
+    for question in (
+        "What's the next school board meeting?",
+        "What is the next meeting about?",
+        "Who is the next meeting with?",
+        "What happened in the last meeting?",
+    ):
+        assert not free.civic_schedule_answer.requested(question)

@@ -5,20 +5,17 @@ import hashlib
 import json
 from zoneinfo import ZoneInfo
 
-from app import civic_landing_webcast, civic_live_format, civic_sources, civic_store
+from app import (
+    civic_landing_webcast,
+    civic_live_format,
+    civic_schedule,
+    civic_sources,
+    civic_store,
+)
 
 NEWARK = ZoneInfo("America/New_York")
-CALENDAR = (
-    "https://www.newarknj.gov/DocumentCenter/View/2682/"
-    "2026-Municipal-Council-Meeting-CalendarPDF"
-)
-CLERK = "https://www.newarknj.gov/166/Office-of-the-City-Clerk"
-# Dates and standard start times from the Clerk's published December 2026 calendar.
-PUBLISHED_SCHEDULE = (
-    (datetime(2026, 12, 8, 10, tzinfo=NEWARK), "Special council meeting"),
-    (datetime(2026, 12, 15, 10, tzinfo=NEWARK), "Pre-meeting conference"),
-    (datetime(2026, 12, 16, 18, 30, tzinfo=NEWARK), "Regular council meeting"),
-)
+CLERK = civic_schedule.CLERK
+CALENDAR = civic_schedule.CALENDAR
 SPOTLIGHTS = (
     (
         "newark-agenda-517743-v1-001",
@@ -80,34 +77,37 @@ def _meeting(database, live, now):
         if check
         else "Live webcast status is unverified."
     )
-    upcoming = live["coverage"]["next_meeting"]
-    if upcoming and live["sources"]["council"]["status"] == "ok":
-        metadata = upcoming["metadata"]
-        if start := metadata.get("meeting_starts_at"):
-            return {
-                "status": "scheduled",
-                "label": upcoming["title"],
-                "time_label": _scheduled_at(
-                    datetime.fromisoformat(start).astimezone(NEWARK)
-                ),
-                "location": metadata.get("location"),
-                "url": civic_sources.source_page_url(upcoming),
-                "calendar_url": CLERK,
-                "note": note,
-            }
-    for start, name in PUBLISHED_SCHEDULE:
-        if start > now:
-            return {
-                "status": "scheduled",
-                "label": name,
-                "time_label": _scheduled_at(start),
-                "location": "Council Chamber, City Hall",
-                "note": (
-                    "Annual calendar and standard start time. "
-                    "Check for schedule changes. " + note
-                ),
-                "calendar_url": CALENDAR,
-            }
+    upcoming = civic_schedule.next_event(database, live)
+    if upcoming:
+        start = upcoming["meeting_starts_at"]
+        day = datetime.fromisoformat(upcoming["meeting_date"])
+        result = {
+            "status": "scheduled",
+            "label": upcoming["label"],
+            "starts_at": start,
+            "time_label": (
+                _scheduled_at(datetime.fromisoformat(start).astimezone(NEWARK))
+                if start
+                else f"{day:%A, %B} {day.day} · Time not confirmed"
+            ),
+            "location": upcoming["location"],
+            "calendar_url": upcoming["url"] if upcoming["calendar"] else CLERK,
+            "note": note,
+        }
+        if upcoming["calendar"]:
+            qualifier = (
+                "Annual calendar and standard start time."
+                if start
+                else "Annual calendar date."
+            )
+            result["note"] = qualifier + " Check for schedule changes. " + note
+        else:
+            result["url"] = civic_sources.source_page_url(upcoming)
+            if upcoming.get("stale"):
+                result["note"] = (
+                    "Saved meeting notice. Reconfirm with the City Clerk. " + note
+                )
+        return result
     return {
         "status": "unknown",
         "label": "Check the council schedule",

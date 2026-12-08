@@ -436,3 +436,52 @@ def test_followup_with_no_previous_answer_asks_for_context(guarded):
         assert response.status_code == 200
         assert response.json()["status_guard"] == "no_previous_answer"
     assert not guarded.payloads
+
+
+def test_calendar_lookup_and_context_across_modes_use_no_provider(guarded, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app import civic_live
+    from app import civic_schedule_answer
+
+    instant = datetime(2026, 12, 8, 15, tzinfo=ZoneInfo("America/New_York"))
+    snapshot = civic_live.snapshot
+    monkeypatch.setattr(
+        civic_schedule_answer.civic_live,
+        "snapshot",
+        lambda db, **_kwargs: snapshot(db, now=instant),
+    )
+    client = guarded.client
+    login(client)
+    first = ask(client, question="When's the next meeting?", mode="search").json()
+    assert first["retrieval"] == "council_schedule" and "December 15" in first["answer"]
+    nonce = str(uuid4())
+    reply = ask(
+        client,
+        nonce=nonce,
+        question="When's the next regular one?",
+        context={"reply_to": first["turn_id"]},
+    )
+    assert reply.status_code == 200
+    result = reply.json()
+    assert "December 16" in result["answer"] and "December 15" not in result["answer"]
+    assert result["model"] is None and result["citation_ids"]
+    assert (
+        ask(
+            client,
+            nonce=nonce,
+            question="When's the next regular one?",
+            context={"reply_to": first["turn_id"]},
+        ).status_code
+        == 409
+    )
+    summary_reply = ask(
+        client,
+        mode="search",
+        question="Can you summarize that?",
+        context={"reply_to": result["turn_id"]},
+    ).json()
+    assert "December 16" in summary_reply["answer"]
+    assert "Check for changes" in summary_reply["answer"]
+    assert summary_reply["citation_ids"] == result["citation_ids"]
+    assert guarded.payloads == []

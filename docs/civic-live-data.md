@@ -14,11 +14,18 @@ is required for the live state. The public-data worker checks that listing on th
 existing five-minute schedule. The separate local cache expires after 12 minutes.
 The date and time of a meeting never establish whether it is in progress.
 
-The next dated Legistar listing takes precedence when the feed is healthy. If
-the listing is unavailable, the reviewed December dates and standard start
-times from the [City Clerk's 2026 calendar](https://www.newarknj.gov/DocumentCenter/View/2682/2026-Municipal-Council-Meeting-CalendarPDF)
-are labeled as annual-calendar entries subject to changes. That fallback ends
-with the final date reviewed.
+Ask Newark and the dashboard use the same council schedule. They select the earliest
+upcoming event across saved meeting listings and the reviewed annual calendar. A
+date-specific change or cancellation overrides a matching annual slot. Requests
+for the next regular meeting skip pre-meeting conferences. Calendar coverage begins
+with the Clerk’s December 2026 dates and continues through the last listed 2027 event.
+[2026 municipal calendar](https://www.newarknj.gov/DocumentCenter/View/2682/2026-Municipal-Council-Meeting-CalendarPDF) ·
+[Adopted 2027 schedule](https://newark.legistar.com/LegislationDetail.aspx?ID=8327201&GUID=D52D2652-E7E7-45CB-AEB8-4BC55E78E9F4)
+
+Times from the annual calendar follow the council’s standard start times where the
+rules apply. An exceptional date with an unconfirmed time stays visible on the day
+of the event. A pre-meeting conference defaults to City Hall unless a meeting-specific
+listing identifies its room. [Municipal Council Rules, sections II–IV](https://www.newarknj.gov/DocumentCenter/View/882/Municipal-Council-Rules-PDF)
 
 The opening source cards cover New Street housing, Clinton Heights and towing.
 Each uses an exact saved record version and links to the original publisher.

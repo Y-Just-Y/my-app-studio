@@ -20,7 +20,7 @@
     <p class="eyebrow">Know what’s in the collection</p><h2 id="evidence-title">{{ civic.sources }} source records.<br>{{ civic.chunks }} searchable passages.</h2>
     <dl class="snapshot-facts">
       <dt>Latest successful fetch of a saved record</dt><dd>{{ civic.last_fetched_at or 'No import yet' }}. Individual records keep their own dates.</dd>
-      <dt>Record coverage</dt><dd>{{ civic.coverage }} Missing records do not mean no meetings or decisions exist.</dd>
+      <dt>Record coverage</dt><dd>{{ civic.coverage }} Upcoming meeting dates also use the Clerk’s annual schedule. A newer meeting notice can change the time or location.</dd>
       <dt>Record search method</dt><dd>{% if civic.vectors.complete %}Keyword + current vector index{% elif civic.vectors.indexed_chunks %}Keyword search covers current passages; vectors cover {{ civic.vectors.indexed_chunks }} of {{ civic.vectors.total_chunks }}. Semantic refresh is pending.{% else %}Keyword baseline; vector indexing pending{% endif %}</dd>
       <dt>Newark source checks</dt>
       <dd>{% if live is defined and live.schedule_configured %}A scheduled worker checks due sources. Target intervals:

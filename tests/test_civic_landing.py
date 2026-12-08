@@ -7,7 +7,13 @@ import json
 import httpx
 import pytest
 
-from app import civic_landing, civic_landing_webcast, civic_sources, civic_store
+from app import (
+    civic_landing,
+    civic_landing_webcast,
+    civic_schedule,
+    civic_sources,
+    civic_store,
+)
 
 NOW = datetime(2026, 12, 8, 15, 7, tzinfo=timezone.utc)
 TITLE = "Municipal Council on 2026-12-08 10:00 AM - SPECIAL MEETING"
@@ -130,7 +136,7 @@ def test_no_verified_live_uses_dated_calendar_fallback(tmp_path, cache, note):
 def test_no_upcoming_calendar_entry_reports_unknown(tmp_path):
     """After the last retained date, defer to the official Clerk schedule."""
     database = tmp_path / "civic.sqlite3"
-    later = datetime(2026, 12, 17, 15, tzinfo=timezone.utc)
+    later = datetime(2028, 1, 1, 15, tzinfo=timezone.utc)
     meeting = civic_landing.readings(database, _snapshot(now=later))["meeting"]
     assert meeting["status"] == "unknown" and "time_label" not in meeting
     assert meeting["calendar_url"] == civic_landing.CLERK
@@ -240,3 +246,98 @@ def test_failed_refresh_preserves_last_dated_webcast_check(tmp_path, monkeypatch
     assert attempts == [True]
     assert cache.read_bytes() == before
     assert civic_landing_webcast.read(database, now + timedelta(minutes=8)) is None
+
+
+def test_clerk_schedule_rolls_over_and_keeps_a_same_day_unconfirmed_time(tmp_path):
+    """The first 2027 date and summer meetings come from the adopted 2027 source."""
+    database = tmp_path / "civic.sqlite3"
+    for instant, label in (
+        ("2026-11-30T22:00:00-05:00", "Tuesday, December 1 · 10:00 AM EST"),
+        ("2026-12-17T20:30:00-05:00", "Tuesday, January 5 · 10:00 AM EST"),
+        ("2027-07-14T11:05:00-04:00", "Wednesday, July 14 · Time not confirmed"),
+    ):
+        live = _snapshot(now=datetime.fromisoformat(instant))
+        meeting = civic_landing.readings(database, live)["meeting"]
+        assert meeting["time_label"] == label
+        if instant.startswith("2027"):
+            assert meeting["starts_at"] is None
+            assert "ID=8327201" in meeting["calendar_url"]
+
+
+def test_explicit_cancellations_override_only_the_matching_annual_event(tmp_path):
+    """Canceling a conference leaves a separate regular meeting on the same day."""
+    database = tmp_path / "civic.sqlite3"
+    identifier = "newark-meeting-31"
+    civic_store.upsert_documents(
+        database,
+        [
+            {
+                "source_id": identifier,
+                "title": "November 23 Municipal Council",
+                "heading": "Saved date-specific listing",
+                "text": "The pre-meeting conference is canceled.",
+                "url": "https://webapi.legistar.com/v1/newark/events/31",
+                "fetched_at": "2027-11-22T14:00:00-05:00",
+                "metadata": {
+                    "kind": "meeting",
+                    "meeting_date": "2027-11-23",
+                    "presentation": {"comment": "Pre-meeting conference - Canceled"},
+                },
+            }
+        ],
+    )
+    live = _snapshot(
+        now=datetime.fromisoformat("2027-11-22T16:00:00-05:00"), council="stale"
+    )
+    event = civic_schedule.next_event(database, live)
+    assert event["kind"] == "regular" and event["meeting_date"] == "2027-11-23"
+    assert event["meeting_starts_at"] is None
+    assert (
+        civic_schedule.next_event(database, live, kind="conference")["meeting_date"]
+        > "2027-11-23"
+    )
+
+
+def test_later_feed_listing_cannot_displace_an_earlier_calendar_event(tmp_path):
+    """Regular-only and all-meeting queries share the same dated evidence."""
+    database = tmp_path / "civic.sqlite3"
+    later = {
+        "source_id": "newark-meeting-88",
+        "version": 2,
+        "title": "Regular council meeting (new time)",
+        "url": "https://webapi.legistar.com/v1/newark/events/88",
+        "metadata": {
+            "kind": "meeting",
+            "meeting_date": "2026-12-16",
+            "meeting_starts_at": "2026-12-16T17:00:00-05:00",
+            "location": "Council Chamber",
+        },
+    }
+    live = _snapshot(next_meeting=later)
+    first = civic_schedule.next_event(database, live)
+    assert first["kind"] == "conference" and first["meeting_date"] == "2026-12-15"
+    assert first["location"] == "City Hall"
+    regular = civic_schedule.next_event(database, live, kind="regular")
+    assert regular["source_id"] == later["source_id"] and regular["version"] == 2
+    assert regular["meeting_starts_at"] == "2026-12-16T17:00:00-05:00"
+
+
+def test_stale_saved_time_change_still_supersedes_the_standard_time(tmp_path):
+    """A failed check cannot revert a known regular-meeting time change."""
+    record = {
+        "source_id": "newark-meeting-72",
+        "version": 1,
+        "title": "Regular meeting",
+        "url": "https://webapi.legistar.com/v1/newark/events/72",
+        "metadata": {
+            "meeting_date": "2026-12-16",
+            "meeting_starts_at": "2026-12-16T17:00:00-05:00",
+        },
+    }
+    live = _snapshot(next_meeting=record, council="stale")
+    database = tmp_path / "civic.sqlite3"
+    result = civic_schedule.next_event(database, live, kind="regular")
+    assert result["meeting_starts_at"] == "2026-12-16T17:00:00-05:00"
+    assert result["stale"] and not result["calendar"]
+    record["metadata"]["meeting_date"] = "2026-12-1g"
+    assert civic_schedule.next_event(database, live, kind="regular")["calendar"]

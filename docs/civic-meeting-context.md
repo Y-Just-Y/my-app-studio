@@ -46,6 +46,26 @@ weather, Census or explicit introduced-budget questions use their own saved data
 Both modes can send the question with a public meeting ID and positive source
 version. Paid requests bind their meeting reference to the request token.
 
+## Upcoming council meetings
+
+Ask **“When is the next council meeting?”** for the next scheduled council event.
+If a pre-meeting conference or special meeting comes first, the reply also gives
+the next regular meeting when a source supports it. Ask **“When is the next
+regular council meeting?”** to go straight to that session.
+
+Ask Newark and the homepage use the same schedule lookup. An empty upcoming
+agenda feed can still have a corresponding date in the Clerk’s adopted calendar.
+The lookup compares scheduled starts in Newark local time and cites the source
+for the date. The council rules supply standard times where applicable. A
+meeting listing can establish a schedule before an agenda, recording or minutes
+are available. Either chat mode can answer a schedule lookup without calling
+a model.
+
+The reviewed annual dates cover December 2026 and the adopted 2027 schedule.
+The Clerk can issue changes. [2026 calendar](https://www.newarknj.gov/DocumentCenter/View/2682/2026-Municipal-Council-Meeting-CalendarPDF)
+· [2027 resolution](https://newark.legistar.com/LegislationDetail.aspx?ID=8327201&GUID=D52D2652-E7E7-45CB-AEB8-4BC55E78E9F4)
+· [Council rules](https://www.newarknj.gov/DocumentCenter/View/882/Municipal-Council-Rules-PDF)
+
 ## Full view and follow-up questions
 
 **Full view** opens the dedicated Ask Newark page at `/ask`. A private browser

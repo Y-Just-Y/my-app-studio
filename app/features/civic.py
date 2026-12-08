@@ -34,6 +34,7 @@ from app import (
     civic_limits,
     civic_live,
     civic_refresh,
+    civic_schedule_answer,
     civic_store,
     civic_vectors,
     security,
@@ -217,6 +218,21 @@ def _current_chunks(database, chunks):
     return current
 
 
+def _schedule_prompt(request, question):
+    text = question.question
+    if (
+        len(text) > 960
+        or question.context_source_id
+        or civic_schedule_answer.requested(text)
+    ):
+        return text, None
+    if civic_schedule_answer.requested(text, meeting_context=True):
+        turn = civic_conversation.previous(request, question.reply_to)
+        if turn and turn["result"].get("retrieval") == "council_schedule":
+            return text + " (council meeting)", turn["id"]
+    return text, None
+
+
 def _answer(request, question, user=None):
     """Explicit paid requests are authenticated, nonce-bound and quota-scoped."""
     database = request.app.state.civic_database
@@ -229,12 +245,15 @@ def _answer(request, question, user=None):
                 "record first, then ask me to shorten or explain my reply.",
                 reason="no_previous_answer",
             )
+    prompt, referenced_turn = _schedule_prompt(request, question)
+    if prior:
+        referenced_turn = prior["id"]
     if question.mode == "search":
         if prior:
             return civic_followup.answer(question.question, prior)
         return civic_free_answers.answer(
             database,
-            question.question,
+            prompt,
             context_source_id=question.context_source_id,
             context_source_version=question.context_source_version,
         )
@@ -265,7 +284,7 @@ def _answer(request, question, user=None):
                     "question": question.question,
                     "mode": question.mode,
                     **context,
-                    **({"reply_to": prior["id"]} if prior else {}),
+                    **({"reply_to": referenced_turn} if referenced_turn else {}),
                 },
             ),
             civic_limits.one_request(),
@@ -274,7 +293,7 @@ def _answer(request, question, user=None):
                 return civic_followup.answer(question.question, prior, use_ai=True)
             result = civic_assistant.answer(
                 database,
-                question.question,
+                prompt,
                 retriever=lambda query: _retrieval(request, query, provider)[0],
                 **context,
             )

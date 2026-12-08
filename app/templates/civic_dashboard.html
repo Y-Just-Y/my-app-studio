@@ -8,6 +8,9 @@
 {% set council = source_map.get('council', empty_source) %}
 {% set coverage = dashboard.get('coverage', {}) %}
 {% set next_meeting = coverage.get('next_meeting') %}
+{% set landing_readings = landing|default({}) %}
+{% set council_schedule = landing_readings.get('meeting', {}) %}
+{% set feed_revision = dashboard.get('revision', '') ~ ':' ~ landing_readings.get('revision', '') %}
 {% set current_weather = weather.get('data', {}).get('current', {}) %}
 {% macro state(source) -%}
 <span class="badge feed-state" data-feed-state="{{ source.status }}">{% if source.status == 'ok' %}Latest available{% elif source.status == 'stale' %}Check overdue{% elif source.status == 'error' %}Check failed{% elif source.status == 'not_configured' %}Setup needed{% else %}No saved reading{% endif %}</span>
@@ -65,7 +68,12 @@
 <article class="news-card deadlines" aria-labelledby="next-meeting-title">
           <div class="card-top"><span class="eyebrow">02 / Dates that matter</span><span class="badge">Scheduled records</span></div>
           <h3 id="next-meeting-title">The next listed meeting.</h3>
-          {% if next_meeting %}
+          {% if council_schedule.get('status') == 'scheduled' %}
+          <p>{{ council_schedule.label }}</p>
+          <dl class="next-meeting-facts"><dt>Scheduled for</dt><dd>{{ council_schedule.time_label }}</dd>{% if council_schedule.location %}<dt>Location</dt><dd>{{ council_schedule.location }}</dd>{% endif %}</dl>
+          {% if council_schedule.get('starts_at') %}<div class="deadline-display"><div><span>Scheduled start in</span><strong data-meeting-countdown="{{ council_schedule.starts_at }}">Calculating…</strong></div></div>{% endif %}
+          <a class="text-link" href="{{ council_schedule.get('url') or council_schedule.calendar_url }}">View the schedule source</a>
+          {% elif next_meeting %}
           {% set meeting_meta = next_meeting.metadata|default({}) %}
           <p>{{ next_meeting.title }}</p>
           <dl class="next-meeting-facts"><dt>Scheduled date</dt><dd>{{ meeting_meta.get('meeting_date_display') or meeting_meta.get('meeting_date') or 'Not supplied' }}</dd><dt>Scheduled time</dt><dd>{{ meeting_meta.get('meeting_time') or 'Not supplied' }} · America/New_York</dd><dt>Location</dt><dd>{{ meeting_meta.get('location') or 'Not supplied' }}</dd></dl>
@@ -171,7 +179,7 @@
 {% set labels = {'snapshot': 'Source snapshot', 'council': 'Council agenda', 'meeting': 'Next listed meeting', 'budget': 'Introduced city budget', 'census': 'Census city comparisons', 'economy': 'Wider economy', 'weather': 'Weather and clock'} %}
 {% set editable = dashboard_editable|default(false) %}
 {% set owner_marker = dashboard_owner_marker|default('anonymous') %}
-<div class="live-dashboard civic-home" data-live-dashboard data-server-now="{{ dashboard.get('server_now', '') }}" data-feed-revision="{{ dashboard.get('revision', '') }}" data-revision="{{ dashboard.get('revision', '') }}:{{ layout.revision }}:{{ owner_marker }}" data-layout-revision="{{ layout.revision }}" data-layout-owner="{{ owner_marker }}" data-layout-editable="{{ 'true' if editable else 'false' }}" data-layout-editing="false">
+<div class="live-dashboard civic-home" data-live-dashboard data-server-now="{{ dashboard.get('server_now', '') }}" data-feed-revision="{{ feed_revision }}" data-revision="{{ feed_revision }}:{{ layout.revision }}:{{ owner_marker }}" data-layout-revision="{{ layout.revision }}" data-layout-owner="{{ owner_marker }}" data-layout-editable="{{ 'true' if editable else 'false' }}" data-layout-editing="false">
   <div class="section-heading" id="idea"><h2 id="overview-title">The local picture</h2><span class="section-note">Your decisions. Your dates. Your public money.</span></div>
   <div class="dashboard-grid" data-dashboard-grid aria-labelledby="overview-title">
     {% for widget in layout.widgets %}

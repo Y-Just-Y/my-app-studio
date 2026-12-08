@@ -373,3 +373,14 @@ def test_past_time_is_skipped_and_missing_storage_reads_do_not_create_files(tmp_
         council.coverage(path, result["data"], now=NOW)["next_meeting"]["source_id"]
         == "newark-meeting-21"
     )
+
+
+def test_recent_import_retains_explicit_cancellation_after_upcoming_feed_drops_event(
+    tmp_path,
+):
+    """A recent listing can retain cancellation even after leaving the upcoming feed."""
+    path = tmp_path / "civic.sqlite3"
+    canceled_event = {**_event(20, DAY), "EventCancelled": True}
+    result, _requests = _import(path, recent=[canceled_event], upcoming=[])
+    assert result["data"]["upcoming_ids"] == []
+    assert civic_store.get_source(path, "newark-meeting-20")["metadata"]["cancelled"]

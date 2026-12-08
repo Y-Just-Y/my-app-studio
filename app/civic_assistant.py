@@ -9,7 +9,13 @@ import time
 from zoneinfo import ZoneInfo
 
 from app import civic_ai, civic_briefings, civic_budget_policy
-from app import civic_documents, civic_graph, civic_live, civic_store
+from app import (
+    civic_documents,
+    civic_graph,
+    civic_live,
+    civic_schedule_answer,
+    civic_store,
+)
 from app import civic_meeting_answer, civic_meeting_selection, civic_meeting_speakers
 
 MAX_CONTEXT_BYTES = 12_000
@@ -915,9 +921,13 @@ def answer(
     """One planning response, one local read, one final response with tools disabled."""
     started = time.monotonic()
     _validate_question(question)
-    refusal = preflight(database, question)
-    if refusal:
-        return refusal
+    direct = preflight(database, question)
+    if not direct and civic_schedule_answer.requested(
+        question, meeting_context=bool(context_source_id)
+    ):
+        direct = civic_schedule_answer.answer(database, question)
+    if direct:
+        return direct
     reference = (context_source_id, context_source_version)
     selected, failure = _requested_meeting(database, question, reference)
     if failure:

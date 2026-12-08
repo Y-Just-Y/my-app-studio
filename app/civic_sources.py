@@ -7,7 +7,7 @@ import sqlite3
 from urllib.parse import urlencode, urlsplit
 
 from app import civic_assistant, civic_live, civic_live_format, civic_meeting_media
-from app import civic_store
+from app import civic_schedule_answer, civic_store
 from app.civic_store import source_row
 
 SOURCE_ID = re.compile(r"[A-Za-z0-9._-]{1,100}")
@@ -284,6 +284,10 @@ def _read_stages(connection, items):
 
 
 def _read_record(database, source_id, *, with_evidence=False):
+    if not with_evidence and (
+        schedule := civic_schedule_answer.document_cards(source_id)
+    ):
+        return schedule[0], schedule, [], {}
     try:
         with civic_store.read_snapshot(database) as connection:
             if connection is None:
@@ -293,9 +297,7 @@ def _read_record(database, source_id, *, with_evidence=False):
                     "SELECT * FROM civic_sources WHERE source_id=?", (source_id,)
                 ).fetchone()
             )
-            if source is None:
-                return None
-            if not isinstance(source["metadata"], dict):
+            if source is None or not isinstance(source["metadata"], dict):
                 return None
             chunks = [
                 dict(item)
@@ -418,6 +420,11 @@ def record_view(database, source_id, *, version=None, chunk=None):
         meeting["summary"]
         if meeting
         else {
+            "council_schedule": (
+                "Published meeting dates and standing rules help identify the next "
+                "scheduled session. A newer notice from the City Clerk can change "
+                "a date, time or location."
+            ),
             "agenda_item": (
                 "A selected council agenda item. The reported matter status may "
                 "reflect a later update. Consult the dated agenda for the stage."
@@ -449,6 +456,7 @@ def record_view(database, source_id, *, version=None, chunk=None):
             "meeting": "Council record",
             "agenda_item": "Council record",
             "agenda_stage": "Council record",
+            "council_schedule": "Council schedule",
             "meeting_speakers": "Council minutes evidence",
         }.get(kind, "Saved public record"),
         "title": source["title"],

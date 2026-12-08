@@ -28,7 +28,8 @@ _REQUEST = re.compile(
 )
 _QUALIFIER = re.compile(
     r"\b(?:unverified|unconfirmed|stale|partial|proposed|introduced|"
-    r"not confirm|cannot establish|could not confirm|first reading)\b",
+    r"not confirm|cannot establish|could not confirm|first reading|"
+    r"check for changes|reconfirm)\b",
     re.I,
 )
 

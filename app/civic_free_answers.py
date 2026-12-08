@@ -14,6 +14,7 @@ from app import (
     civic_meeting_answer,
     civic_meeting_selection,
     civic_meeting_speakers,
+    civic_schedule_answer,
     civic_sources,
     civic_store,
 )
@@ -796,6 +797,10 @@ def answer(
             **_missing(refusal["answer"]),
             "status_guard": refusal.get("status_guard"),
         }
+    if civic_schedule_answer.requested(
+        question, meeting_context=bool(context_source_id)
+    ):
+        return civic_schedule_answer.answer(database, question, now=moment)
     reference = (context_source_id, context_source_version)
     return _relationship_answer(database, question, moment, reference) or _saved_answer(
         database, question, moment, reference

@@ -202,6 +202,13 @@ def _time_metadata(meeting_day, displayed_time):
     return {"meeting_starts_at": starts.isoformat()}
 
 
+def _cancellation(event):
+    flags = [event[key] for key in ("EventCancelled", "EventCanceled") if key in event]
+    if any(not isinstance(value, bool) for value in flags):
+        raise CivicImportError("The source contained an invalid cancellation flag.")
+    return {"cancelled": any(flags)} if flags else {}
+
+
 def _meeting_document(event, fetched_at, api_url, response_hash):
     identifier = _positive_id(event.get("EventId"))
     day = _meeting_date(event)
@@ -240,6 +247,7 @@ def _meeting_document(event, fetched_at, api_url, response_hash):
         "source_access": "Public official API metadata; attribution retained.",
         "presentation": civic_meeting_media.presentation_metadata(event),
         **_time_metadata(day, meeting_time),
+        **_cancellation(event),
     }
     return {
         "source_id": f"newark-meeting-{identifier}",
@@ -554,15 +562,6 @@ def _upcoming_meeting(client, event, fetched_at, api_url, response_hash):
     document = _meeting_document(event, fetched_at, api_url, response_hash)
     document["url"], link_metadata = _verified_meeting_link(client, event, fetched_at)
     document["metadata"].update(link_metadata)
-    for field in ("EventCancelled", "EventCanceled"):
-        if field in event:
-            if not isinstance(event[field], bool):
-                raise CivicImportError(
-                    "The source contained an invalid cancellation flag."
-                )
-            document["metadata"]["cancelled"] = (
-                document["metadata"].get("cancelled", False) or event[field]
-            )
     return document
 
 

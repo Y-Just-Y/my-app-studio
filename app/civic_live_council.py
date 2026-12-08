@@ -86,9 +86,18 @@ def _active_documents(database, source_data):
     )
 
 
-def _canceled(metadata):
+def canceled(metadata):
+    """Recognize explicit cancellation markers in public meeting metadata."""
+    comment = (metadata.get("presentation") or {}).get("comment") or ""
+    explicit_notice = re.fullmatch(
+        r"(?:(?:pre[- ]?meeting conference|regular meeting|special meeting|meeting)"
+        r"\s*(?:[-:]\s*)?(?:is\s+)?)?cancell?ed[.!]?",
+        comment.strip(),
+        re.I,
+    )
     return (
-        metadata.get("cancelled") is True
+        explicit_notice is not None
+        or metadata.get("cancelled") is True
         or metadata.get("canceled") is True
         or any(
             str(metadata.get(key, "")).strip().casefold()
@@ -102,7 +111,7 @@ def _next(meetings, upcoming_ids, instant):
     candidates = []
     for meeting in meetings:
         metadata = meeting["metadata"]
-        if meeting["source_id"] not in upcoming_ids or _canceled(metadata):
+        if meeting["source_id"] not in upcoming_ids or canceled(metadata):
             continue
         try:
             day = date.fromisoformat(metadata["meeting_date"])
