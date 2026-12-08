@@ -146,6 +146,7 @@
         bindClock();
         document.dispatchEvent(new CustomEvent("civic:dashboard-updated"));
       }
+      renderClock(serverBase + performance.now() - monotonicBase);
       refreshMessage("The page checks for refreshed readings every minute while open. Source publication schedules vary.", false);
     } catch (_error) {
       refreshMessage("The page update could not be checked. Saved readings and their source dates remain visible.", true);
