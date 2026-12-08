@@ -11,7 +11,7 @@ def test_home_and_health_are_real_routes(client):
     """The starting page runs through FastAPI and references real local assets."""
     page = client.get("/")
     assert page.status_code == 200
-    assert '<html lang="en">' in page.text
+    assert '<html lang="en"' in page.text
     assert f'href="{assets.asset_url("site.css")}"' in page.text
     assert client.get(assets.asset_url("site.css")).status_code == 200
     assert client.get("/static/logo.svg").status_code == 200
