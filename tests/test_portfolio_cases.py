@@ -61,7 +61,6 @@ class PageLinks(HTMLParser):
         "/portfolio/projects/rag",
         "/portfolio/projects/group",
         "/portfolio/projects/asteri",
-        "/portfolio/projects/store-bot",
     ],
 )
 def test_portfolio_pages_are_public_readonly_and_keep_valid_local_anchors(
@@ -104,7 +103,6 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
         "/portfolio/projects/rag",
         "/portfolio/projects/group",
         "/portfolio/projects/asteri",
-        "/portfolio/projects/store-bot",
     ):
         assert f'href="{destination}"' in response.text
     assert "Group project case study" not in response.text
@@ -120,14 +118,27 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
     assert "the release was not rerun for the page" in asteri.text
     assert "I owned LWDGY ASTERI end to end" in asteri.text
     assert 'href="https://lwdgyasteri.store/"' in asteri.text
-    bot = client.get("/portfolio/projects/store-bot")
-    assert bot.status_code == 200 and "LWDGY Store Bot" in bot.text
-    assert "In development" in bot.text
-    assert 'href="https://lwdgyasteri.store/"' in bot.text
     assert (
         'href="https://civic.lwdgyasteri.com/"'
         in client.get("/portfolio/projects/rag").text
     )
+
+
+def test_old_store_bot_link_points_to_the_asteri_section(client):
+    """Existing bookmarks continue to lead to the embedded Store Bot note."""
+    old_url = "/portfolio/projects/store-bot"
+    home = client.get("/portfolio").text
+    assert old_url not in home and "LWDGY Store Bot" not in home
+    response = client.get(old_url, follow_redirects=False)
+    assert response.status_code == 308
+    target = urlsplit(response.headers["location"])
+    assert (
+        target.path == "/portfolio/projects/asteri" and target.fragment == "store-bot"
+    )
+    asteri = client.get(target.path)
+    assert asteri.status_code == 200
+    assert 'id="store-bot"' in asteri.text
+    assert "LWDGY Store Bot" in asteri.text and "In development" in asteri.text
 
 
 def test_group_case_distinguishes_ai_work_human_evidence_and_release_contract(client):

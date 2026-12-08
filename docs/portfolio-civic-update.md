@@ -100,5 +100,6 @@ to the dashboard and chatbot. Newark Briefing Desk uses the same Civic palette.
 The ASTERI case uses the storefront source’s warm cream, clay and blush palette
 and its original landing photograph. The storefront request timed out during the
 update, so the checked-out project supplied the visual reference. The case links
-to `https://lwdgyasteri.store/` with the upcoming public launch noted. LWDGY Store
-Bot has its own in-development page with a link to the related storefront.
+to `https://lwdgyasteri.store/` with the upcoming public launch noted. Its
+LWDGY Store Bot section identifies the project as in development. The earlier
+standalone URL redirects to that section.

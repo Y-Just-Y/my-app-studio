@@ -1,7 +1,7 @@
 """A public professional portfolio, separate from the civic product's identity."""
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from app.assets import STATIC_ROOT
 
@@ -39,11 +39,9 @@ def asteri_case_study(request: Request):
 
 
 @router.get("/portfolio/projects/store-bot", include_in_schema=False)
-def store_bot_project(request: Request):
-    """Introduce the user's in-progress storefront bot project."""
-    return request.app.state.templates.TemplateResponse(
-        request=request, name="portfolio_store_bot.html", context={}
-    )
+def store_bot_project():
+    """Keep existing project links working after moving the note into ASTERI."""
+    return RedirectResponse("/portfolio/projects/asteri#store-bot", status_code=308)
 
 
 @router.get("/portfolio/projects/rag", include_in_schema=False)

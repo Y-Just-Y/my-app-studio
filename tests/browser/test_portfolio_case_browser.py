@@ -139,9 +139,10 @@ def test_civic_case_shows_unchanged_dated_images_and_keyboard_history(page, clie
 
 
 def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, client):
-    """All three branded cards lead to readable project pages with store CTAs."""
+    """Both project cards lead to readable cases and the ASTERI Store Bot note."""
     page.set_viewport_size({"width": 390, "height": 844})
     _visit(page, client, "/portfolio")
+    expect(page.locator(".brand-grid .brand-card")).to_have_count(2)
     for project, action, destination in (
         (
             "Newark Civic Pulse",
@@ -149,7 +150,6 @@ def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, clie
             "https://civic.lwdgyasteri.com/",
         ),
         ("LWDGY ASTERI", "Visit the ASTERI storefront", "https://lwdgyasteri.store/"),
-        ("LWDGY Store Bot", "Visit the LWDGY storefront", "https://lwdgyasteri.store/"),
     ):
         page.goto(str(client.base_url).rstrip("/") + "/portfolio")
         page.get_by_role("link", name=project).click()
@@ -158,3 +158,7 @@ def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, clie
             "href", destination
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="Store Bot", exact=True).click()
+    note = page.get_by_role("region", name="LWDGY Store Bot")
+    expect(note).to_be_in_viewport()
+    expect(note).to_contain_text("In development")
