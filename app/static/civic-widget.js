@@ -55,6 +55,17 @@
 
   launcher.hidden = false;
   launcher.addEventListener("click", () => setOpen(dialog.hidden));
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-ask-newark-question]");
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey
+        || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    if (question && !question.value.trim() && link.dataset.askNewarkQuestion) {
+      question.value = link.dataset.askNewarkQuestion;
+      question.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    setOpen(true);
+  });
   close.addEventListener("click", () => setOpen(false));
   expand.addEventListener("click", (event) => {
     // Modifier clicks retain the normal link to a separate, empty /ask page.

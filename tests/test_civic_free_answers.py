@@ -251,6 +251,48 @@ def test_bare_brief_uses_selected_meeting_or_identifies_latest_past(saved, quest
     assert "Latest past saved council listing" not in older["answer"]
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Just the key details, please",
+        "key details please",
+        "Give me just the key details about this meeting",
+    ],
+)
+def test_key_details_are_shorter_and_cite_only_the_displayed_facts(saved, question):
+    _past_context(saved)
+    ref = {"context_source_id": "newark-meeting-71", "context_source_version": 2}
+    full = _answer(saved, "Give me a full summary", **ref)
+    brief = _answer(saved, question, **ref)
+    assert brief["meeting_context"] == full["meeting_context"]
+    assert (
+        brief["answer_method"] == "meeting_context"
+        and not brief["insufficient_evidence"]
+    )
+    assert "12:30 PM" in brief["answer"] and "Park accessibility" in brief["answer"]
+    assert "School traffic safety" in full["answer"]
+    assert "School traffic safety" not in brief["answer"]
+    assert len(brief["answer"]) < len(full["answer"])
+    assert "does not confirm" in brief["answer"]
+    assert brief["citation_ids"] == [
+        "newark-meeting-71-v2-001",
+        "newark-agenda-411-v1-001",
+    ]
+
+
+def test_just_the_key_details_preserves_topic_specific_evidence(saved):
+    _past_context(saved)
+    ref = {"context_source_id": "newark-meeting-71", "context_source_version": 2}
+    topic = _answer(
+        saved, "Just the key details about school traffic safety, please", **ref
+    )
+    assert topic["answer_method"] == "extractive"
+    assert "crossing signs near schools" in topic["answer"]
+    assert topic["citation_ids"] == ["newark-agenda-412-v1-001"]
+    missing = _answer(saved, "Just the key details about quantum pineapples", **ref)
+    assert missing["insufficient_evidence"] and not missing["citation_ids"]
+
+
 def test_natural_brief_keeps_explicit_date_and_unrelated_intent_boundaries(saved):
     dated = _answer(saved, "Can you summarize November 5th, 2026?")
     assert dated["meeting_context"]["source_id"] == "newark-meeting-75"

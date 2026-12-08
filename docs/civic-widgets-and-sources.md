@@ -11,8 +11,9 @@ Verification receipts below distinguish implementation from hosted results.
 
 1. Open [Civic](https://civic.lwdgyasteri.com/) and choose **Ask Newark** in the
    lower corner. Press **Enter** to send; **Shift+Enter** starts a new line.
-   **Full view** opens the same chat on its own page. Escape or
-   **Close** closes the widget; conversations clear when leaving the page.
+   **Full view** expands the conversation in place. Escape returns the expanded
+   widget to Compact view and closes the compact widget. **Close** dismisses
+   either view. Conversations clear when leaving the page.
 2. **Answer from saved records · free** is the default. Try “When and where is
    the next council meeting?”, “What is Newark's population?” or “What is the
    introduced Newark budget for 2026?” These requests do not call a model.

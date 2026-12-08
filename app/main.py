@@ -19,6 +19,7 @@ from app import (
     branding,
     civic_access,
     civic_briefings,
+    civic_landing,
     civic_live,
     civic_live_format,
     civic_preferences,
@@ -152,12 +153,18 @@ def create_app(settings=None):
 
     @application.get("/", include_in_schema=False)
     def home(request: Request):
+        civic_database = application.state.civic_database
+        live = civic_live.snapshot(civic_database)
         return application.state.templates.TemplateResponse(
             request=request,
             name="home.html",
             context={
                 "civic": civic.status(request),
-                "live": civic_live.snapshot(application.state.civic_database),
+                "live": live,
+                "landing": {
+                    **civic_landing.readings(civic_database, live),
+                    "spotlights": civic_landing.spotlights(civic_database),
+                },
                 **civic_preferences.page_context(request),
             },
         )
@@ -170,12 +177,15 @@ def create_app(settings=None):
     @application.get("/live-dashboard", include_in_schema=False)
     def live_dashboard(request: Request):
         """Refresh the public cards without reloading a form or requesting a model."""
+        civic_database = application.state.civic_database
+        live = civic_live.snapshot(civic_database)
         return application.state.templates.TemplateResponse(
             request=request,
-            name="civic_dashboard.html",
+            name="civic_dashboard_refresh.html",
             context={
                 "civic": civic.status(request),
-                "live": civic_live.snapshot(application.state.civic_database),
+                "live": live,
+                "landing": civic_landing.readings(civic_database, live),
                 **civic_preferences.page_context(request),
             },
         )

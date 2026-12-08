@@ -1,0 +1,19 @@
+{% set landing = landing|default({}) %}
+{% set priority_meeting = landing.get('meeting', {}) %}
+{% set local_weather = landing.get('weather', {}) %}
+{% set server_reading = (live|default({})).get('server_now') %}
+{% set local_stamp = server_reading|civic_time if server_reading else 'Clock unavailable' %}
+<div class="landing-readings" data-landing-readings data-readings-revision="{{ landing.get('revision', '') }}" aria-label="Newark time, saved weather and meeting schedule">
+  <div class="landing-now">
+    <div class="landing-time"><p class="landing-label">Newark local time</p><time data-landing-clock datetime="{{ server_reading or '' }}">{{ local_stamp.split(' · ')[-1] }}</time><p data-landing-date>{{ local_stamp.split(' · ')[0] }}</p></div>
+    <div class="landing-weather"><p class="landing-label">Saved model weather</p><strong>{{ local_weather.get('temperature') or 'Not available' }}</strong><p>{{ local_weather.get('condition') or 'No saved condition' }}</p>{% if local_weather.get('stale') %}<span class="landing-weather-stale">Saved reading · check its date</span>{% endif %}<a href="{{ local_weather.get('url') or '/sources/feeds/weather' }}">{{ local_weather.get('observed_label') or 'Source and forecast details' }}</a></div>
+  </div>
+  <article class="landing-meeting" data-meeting-state="{{ priority_meeting.get('status', 'unknown') }}" aria-labelledby="landing-meeting-title">
+    <div class="landing-meeting-top"><p class="landing-label">At the council</p><span class="landing-meeting-status">{% if priority_meeting.get('status') == 'live' %}Confirmed live{% elif priority_meeting.get('status') == 'scheduled' %}Next scheduled{% else %}Schedule check{% endif %}</span></div>
+    <h2 id="landing-meeting-title">{{ priority_meeting.get('label') or 'Keep the council in view.' }}</h2>
+    {% if priority_meeting.get('time_label') %}<p class="landing-meeting-time">{{ priority_meeting.time_label }}</p>{% endif %}
+    {% if priority_meeting.get('location') %}<p class="landing-meeting-location">{{ priority_meeting.location }}</p>{% endif %}
+    <p class="landing-meeting-note">{{ priority_meeting.get('note') or 'No confirmed live meeting or upcoming saved listing is available. Check the official calendar for changes.' }}</p>
+    <div class="landing-meeting-actions">{% if priority_meeting.get('url') %}<a class="landing-meeting-link" href="{{ priority_meeting.url }}">{{ priority_meeting.get('watch_label') or 'View meeting' }}</a>{% endif %}<a href="{{ priority_meeting.get('calendar_url') or 'https://www.newarknj.gov/166/Office-of-the-City-Clerk' }}" target="_blank" rel="noopener noreferrer">Official calendar</a></div>
+  </article>
+</div>

@@ -35,6 +35,8 @@
       second: dashboard.querySelector("[data-clock-second]"),
       digital: dashboard.querySelector("[data-newark-clock]"),
       date: dashboard.querySelector("[data-newark-date]"),
+      landingDigital: document.querySelector("[data-landing-clock]"),
+      landingDate: document.querySelector("[data-landing-date]"),
       countdown: dashboard.querySelector("[data-meeting-countdown]"),
     };
     dashboard.querySelectorAll("[data-forecast-date]").forEach((element) => {
@@ -66,7 +68,7 @@
   }
 
   function renderClock(now) {
-    if (!serverBase || !clockNodes.digital) return;
+    if (!serverBase || (!clockNodes.digital && !clockNodes.landingDigital)) return;
     const second = Math.floor(now / 1000);
     const parts = timeFormat.formatToParts(new Date(now));
     const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
@@ -80,9 +82,15 @@
     if (clockNodes.minute) clockNodes.minute.setAttribute("transform", `rotate(${minuteAngle} 100 100)`);
     if (clockNodes.second && !reducedMotion.matches) clockNodes.second.setAttribute("transform", `rotate(${seconds * 6} 100 100)`);
     if (lastSecond !== second) {
-      clockNodes.digital.textContent = timeFormat.format(new Date(now));
-      clockNodes.digital.setAttribute("datetime", new Date(now).toISOString());
-      if (clockNodes.date) clockNodes.date.textContent = dateFormat.format(new Date(now));
+      const instant = new Date(now);
+      for (const clock of [clockNodes.digital, clockNodes.landingDigital]) {
+        if (!clock) continue;
+        clock.textContent = timeFormat.format(instant);
+        clock.setAttribute("datetime", instant.toISOString());
+      }
+      for (const date of [clockNodes.date, clockNodes.landingDate]) {
+        if (date) date.textContent = dateFormat.format(instant);
+      }
       countdown(now);
       lastSecond = second;
     }
@@ -119,7 +127,15 @@
       const parsed = new DOMParser().parseFromString(html, "text/html");
       const incoming = parsed.querySelector("[data-live-dashboard]");
       if (!incoming || incoming.querySelector("script, iframe, object, embed")) throw new Error("Reading update could not be checked");
+      const currentReadings = document.querySelector("[data-landing-readings]");
+      const nextReadings = parsed.querySelector("[data-landing-readings]");
+      if (currentReadings && (!nextReadings || nextReadings.querySelector("script, iframe, object, embed"))) throw new Error("Homepage readings could not be checked");
       calibrate(incoming.dataset.serverNow);
+      if (currentReadings && !currentReadings.contains(document.activeElement)
+          && currentReadings.dataset.readingsRevision !== nextReadings.dataset.readingsRevision) {
+        currentReadings.replaceWith(nextReadings);
+        bindClock();
+      }
       const focusInside = document.activeElement && dashboard.contains(document.activeElement);
       const ownerChanged = incoming.dataset.layoutOwner !== dashboard.dataset.layoutOwner;
       const editing = dashboard.dataset.layoutEditing === "true";

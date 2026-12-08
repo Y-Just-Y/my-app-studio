@@ -15,9 +15,17 @@ _OUTCOME = re.compile(
     re.I,
 )
 _OVERVIEW = re.compile(
-    r"\b(?:summari[sz]e|summary|overview|recap|rundown|brief(?:ing)?|gist|highlights|"
-    r"key\s+(?:details|points|takeaways)|short\s+version|"
+    r"\b(?:summari[sz]e|summary|overview|recap|rundown|brief(?:ly|ing)?|"
+    r"gist|highlights|"
+    r"details|key\s+(?:points|takeaways)|short\s+version|"
     r"what(?:'s|\s+is|\s+was)\s+on\s+the\s+agenda)\b",
+    re.I,
+)
+_BRIEF_OVERVIEW = re.compile(
+    r"\b(?:key\s+(?:details|points|takeaways)|brief(?:ly|ing)?|gist|highlights|"
+    r"(?:quick|short|concise)\s+(?:meeting\s+)?"
+    r"(?:summary|recap|overview|rundown|version)|"
+    r"(?:just|only)\s+(?:the\s+)?details)\b",
     re.I,
 )
 _SPEAKER_QUESTION = re.compile(
@@ -42,6 +50,7 @@ _GENERIC = set(
     "topic topics list cover covers "
     "more details detail some context content contents recap brief briefly key "
     "quick short version briefing gist rundown takeaways takeaway few sentences share "
+    "just only simply kindly concise concisely full complete detailed whole entire "
     "week weeks month months year years monday tuesday wednesday thursday friday "
     "saturday sunday today tomorrow yesterday "
     "important explain explanation saved record records item items matter listed "
@@ -507,6 +516,8 @@ def compose(context, question, *, defaulted=False, speaker_evidence=None):
             media=True,
         )
     items = _ranked_items(profile, cards, meeting, keywords)
+    if not keywords and _BRIEF_OVERVIEW.search(question):
+        items = items[:1]
     if keywords and not items:
         return _missing(
             "No current selected linked passage supports that topic for this "

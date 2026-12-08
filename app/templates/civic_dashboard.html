@@ -172,14 +172,6 @@
 {% set editable = dashboard_editable|default(false) %}
 {% set owner_marker = dashboard_owner_marker|default('anonymous') %}
 <div class="live-dashboard civic-home" data-live-dashboard data-server-now="{{ dashboard.get('server_now', '') }}" data-feed-revision="{{ dashboard.get('revision', '') }}" data-revision="{{ dashboard.get('revision', '') }}:{{ layout.revision }}:{{ owner_marker }}" data-layout-revision="{{ layout.revision }}" data-layout-owner="{{ owner_marker }}" data-layout-editable="{{ 'true' if editable else 'false' }}" data-layout-editing="false">
-  <div class="dashboard-layout-tools">
-    {% if editable %}
-    <div class="layout-toolbar-actions"><button type="button" data-layout-edit hidden>Customize dashboard</button><button type="button" data-layout-save hidden>Save layout</button><button type="button" data-layout-cancel hidden>Cancel changes</button><a class="layout-link" href="/settings/dashboard">Dashboard settings</a></div>
-    <p class="layout-help">Move, resize or hide sections for your account. Use dashboard settings to show a hidden section or reset everything.</p>
-    {% elif current_user|default(none) %}<p class="layout-help">Dashboard customization is temporarily unavailable. Your source readings are still shown.</p>
-    {% else %}<p class="layout-help"><a class="layout-link" href="/login">Log in</a> to move, resize or hide dashboard sections. Visitors see the default layout.</p>{% endif %}
-    <p class="layout-status" data-layout-status role="status">{{ dashboard_layout_notice|default('') }}</p>
-  </div>
   <div class="section-heading" id="idea"><h2 id="overview-title">The local picture</h2><span class="section-note">Your decisions. Your dates. Your public money.</span></div>
   <div class="dashboard-grid" data-dashboard-grid aria-labelledby="overview-title">
     {% for widget in layout.widgets %}
@@ -190,4 +182,13 @@
     {% endfor %}
   </div>
   <p class="live-refresh-note" data-live-refresh-message role="status">The page checks for refreshed readings every minute while open. Source publication schedules vary.</p>
+  <div class="dashboard-layout-tools">
+    <h3>Make this dashboard yours.</h3>
+    {% if editable %}
+    <div class="layout-toolbar-actions"><button type="button" data-layout-edit hidden>Customize dashboard</button><button type="button" data-layout-save hidden>Save layout</button><button type="button" data-layout-cancel hidden>Cancel changes</button><a class="layout-link" href="/settings/dashboard">Dashboard settings</a></div>
+    <p class="layout-help">Move, resize or hide sections for your account. Use dashboard settings to show a hidden section or reset everything.</p>
+    {% elif current_user|default(none) %}<p class="layout-help">Dashboard customization is temporarily unavailable. Your source readings are still shown.</p>
+    {% else %}<p class="layout-help"><a class="layout-link" href="/login">Log in</a> to move, resize or hide dashboard sections. Visitors see the default layout.</p>{% endif %}
+    <p class="layout-status" data-layout-status role="status">{{ dashboard_layout_notice|default('') }}</p>
+  </div>
 </div>

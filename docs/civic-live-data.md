@@ -5,6 +5,27 @@ records, the next listed meeting and a Newark weather clock. This is AI-assisted
 implementation and verification requested by Derrick; human peer review,
 teammate contributions and coursework submission remain separate.
 
+## Homepage briefing
+
+The opening panel shows the Newark clock, the latest saved weather model reading
+and the council's webcast or schedule status. A fresh explicit live marker on
+[Newark's Granicus listing](https://newark.granicus.com/ViewPublisher.php?view_id=2)
+is required for the live state. The public-data worker checks that listing on the
+existing five-minute schedule. The separate local cache expires after 12 minutes.
+The date and time of a meeting never establish whether it is in progress.
+
+The next dated Legistar listing takes precedence when the feed is healthy. If
+the listing is unavailable, the reviewed December dates and standard start
+times from the [City Clerk's 2026 calendar](https://www.newarknj.gov/DocumentCenter/View/2682/2026-Municipal-Council-Meeting-CalendarPDF)
+are labeled as annual-calendar entries subject to changes. That fallback ends
+with the final date reviewed.
+
+The opening source cards cover New Street housing, Clinton Heights and towing.
+Each uses an exact saved record version and links to the original publisher.
+An Ask Newark shortcut opens the conversation with an editable suggested
+question. The visitor sends it separately. Existing unsent text is preserved.
+Signed-in users can arrange dashboard sections below the dashboard grid.
+
 ## Sources and update schedule
 
 | Card | Publisher and definition | Our check interval | Publisher timing |

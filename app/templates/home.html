@@ -1,24 +1,39 @@
 {% extends "base.html" %}
-{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}"><link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('civic-live.css') }}"><link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}"><link rel="stylesheet" href="{{ asset_url('civic-landing.css') }}">{% endblock %}
 {% block content %}
-<div class="civic-home">
-  <div class="edition"><span>NEWARK, NEW JERSEY</span><span>Independent student project</span><strong>PUBLIC SOURCES · DATED READINGS</strong></div>
-  <section class="hero" aria-labelledby="hero-title">
-    <div><p class="eyebrow">The civic briefing</p><h1 id="hero-title">{{ brand.headline }}</h1></div>
-    <div class="hero-intro"><p class="lede">{{ brand.summary }}</p><a class="button" href="#idea">Explore the local picture</a></div>
+{% set landing = landing|default({}) %}
+<div class="civic-home civic-landing">
+  <div class="edition"><span>NEWARK, NEW JERSEY</span><span>Independent student project</span><strong>PUBLIC RECORDS. CLEAR DATES.</strong></div>
+  <section class="hero landing-hero" aria-labelledby="hero-title">
+    <div class="landing-hero-copy">
+      <p class="eyebrow">A closer look at your city</p>
+      <h1 id="hero-title">{{ brand.headline }}</h1>
+      <p class="lede">{{ brand.summary }}</p>
+      <div class="landing-hero-actions"><a class="button" href="#idea">Explore dashboard</a><a class="landing-hero-chat" href="/ask" data-ask-newark-question="">Open Ask Newark</a></div>
+      <p class="landing-hero-note">Selected official records. Free saved-source answers. Every reading keeps its date.</p>
+    </div>
+    {% include "civic_landing_readings.html" %}
+  </section>
+  <section class="landing-spotlights" aria-labelledby="spotlights-title">
+    <div class="landing-section-heading"><div><p class="eyebrow">Worth a closer look</p><h2 id="spotlights-title">Start with a source.</h2></div><p>Open the record, or bring a focused question to Ask Newark.</p></div>
+    <div class="landing-source-grid">
+      {% for spotlight in landing.get('spotlights', [])[:3] %}
+      <article class="landing-source-card"><p class="eyebrow">{{ spotlight.label }}</p><h3><a href="{{ spotlight.href }}">{{ spotlight.title }}</a></h3><p>{{ spotlight.summary }}</p><div class="landing-source-actions">{% if spotlight.question %}<a href="/ask" class="landing-source-ask" data-ask-newark-question="{{ spotlight.question }}" aria-label="Ask Newark about {{ spotlight.title }}">Ask Newark</a>{% endif %}{% if spotlight.source_href %}<a href="{{ spotlight.source_href }}" target="_blank" rel="noopener noreferrer">Original source</a>{% endif %}</div></article>
+      {% else %}<p class="landing-empty">No featured record is saved yet. The dashboard below shows what is available and where each reading comes from.</p>{% endfor %}
+    </div>
   </section>
   {% include "civic_dashboard.html" %}
   <section id="sources" class="source-section" aria-labelledby="sources-title">
     <div><p class="eyebrow">Our editorial promise</p><h2 id="sources-title">Trust should<br>be traceable.</h2><p>{{ brand.promise }}</p><span class="independent">Not an official city service.</span></div>
     <div class="principles">
-      <div><span>01</span><p><strong>Show the source.</strong> Council records, financial figures, city estimates and weather have readable source pages with their original publisher links.</p></div>
-      <div><span>02</span><p><strong>Show the date.</strong> A reference period describes the data. A check date describes when we fetched it. Each source publishes on its own schedule.</p></div>
-      <div><span>03</span><p><strong>Show the limits.</strong> A listing does not establish a vote. An introduced budget does not establish adoption. Annual estimates and forecasts keep their labels; failed checks keep a visible warning.</p></div>
+      <div><p><strong>Show the source.</strong> Council records, financial figures, city estimates and weather have readable source pages with their original publisher links.</p></div>
+      <div><p><strong>Show the date.</strong> A reference period describes the data. A check date describes when we fetched it. Each source publishes on its own schedule.</p></div>
+      <div><p><strong>Show the limits.</strong> A listing does not establish a vote. An introduced budget does not establish adoption. Annual estimates and forecasts keep their labels; failed checks keep a visible warning.</p></div>
     </div>
   </section>
   <section id="next" class="membership" aria-labelledby="next-title">
     <div><p class="eyebrow">From a record to a draft</p><h2 id="next-title">Your city. Your starting point.</h2><p>Choose a saved council meeting, prepare a cited briefing and share your draft for a closer read.</p><a class="text-link" href="/briefings">Open the briefing desk</a></div>
-    <div class="account-preview">{% if features.accounts %}<h3>Your member space</h3><p>Use your own Civic account to save a draft and share read access.</p><a class="text-link" href="/signup">Create your account</a>{% else %}<span class="badge">Member access</span><h3>Your member space</h3><p>Account access is not available in this version.</p>{% endif %}</div>
+    <div class="account-preview">{% if features.accounts %}<h3>Your member space</h3><p>Use your own Civic account to save a draft and share read access.</p>{% if current_user %}<a class="text-link" href="/dashboard">Open your member space</a>{% else %}<a class="text-link" href="/signup">Create your account</a>{% endif %}{% else %}<span class="badge">Member access</span><h3>Your member space</h3><p>Account access is not available in this version.</p>{% endif %}</div>
   </section>
 </div>
 <script src="{{ asset_url('civic-live.js') }}" defer></script>

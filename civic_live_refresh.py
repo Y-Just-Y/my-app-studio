@@ -9,7 +9,7 @@ import sqlite3
 
 from dotenv import dotenv_values
 
-from app import civic_live, civic_store
+from app import civic_landing_webcast, civic_live, civic_store
 from app.private_files import private_file
 
 ROOT = Path(__file__).resolve().parent
@@ -46,6 +46,8 @@ def main(argv=None):
             source_ids=args.source,
             census_key=_census_key(args.database),
         )
+        if not args.source:
+            civic_landing_webcast.refresh(args.database)
         public = civic_live.snapshot(args.database)
         result = {
             "status": report["status"],
@@ -68,7 +70,10 @@ def main(argv=None):
             json.dumps(
                 {
                     "status": "error",
-                    "message": "The public-data refresh did not complete. Check the saved source status.",
+                    "message": (
+                        "The public-data refresh did not complete. "
+                        "Check the saved source status."
+                    ),
                 }
             )
         )
