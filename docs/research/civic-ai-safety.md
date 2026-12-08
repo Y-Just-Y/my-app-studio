@@ -88,6 +88,10 @@ choices, not limits prescribed by a source:
 | Application pilot reserved/consumed tokens | 1,000,000 across all days; operator review before increasing |
 | Provider requests per turn | At most 3: 2 Responses plus 1 optional legacy query embedding |
 
+The deployed policy now exempts signed-in admins from request counts and
+the personal token ceiling. Their paid usage counts toward both application
+token budgets. [Current limits](../civic-assistant.md#limits-and-failure-behavior)
+
 Reserve a conservative bounded allowance **before** provider work. Bound the
 serialized input, tool results, output and concurrency;
 avoid accumulating an unrestricted conversation history. Settle reservations

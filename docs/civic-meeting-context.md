@@ -99,8 +99,9 @@ or recording link alone cannot establish who spoke.
 
 ## How the free answer is built
 
-1. Keep the existing CSRF, body/question limits, free-search abuse ceiling and
-   scope/adoption/instruction guards.
+1. Validate CSRF, request size and question scope. Apply the public saved-record
+   limits to visitors and members. Signed-in admins can ask unlimited questions
+   in this mode.
 2. Resolve the date/direction in America/New_York. Latest/last/recent means a past
    saved listing; next/upcoming means a future one. Filter before retaining fifty
    candidate listings, exclude explicitly cancelled directional listings, and

@@ -26,7 +26,9 @@ def consume(database, client, *, now=None):
             "(bucket TEXT PRIMARY KEY, window INTEGER NOT NULL, count INTEGER NOT NULL)"
         )
         connection.execute("BEGIN IMMEDIATE")
-        limits = [("client:" + client, 300, 5), ("application", 86400, 30)]
+        # Both windows align to UTC midnight, so the daily window always resets
+        # at or after the five-minute window. Report it first if both are full.
+        limits = [("application", 86400, 30), ("client:" + client, 300, 5)]
         for bucket, period, maximum in limits:
             window = timestamp // period
             row = connection.execute(

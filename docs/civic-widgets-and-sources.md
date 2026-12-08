@@ -51,11 +51,13 @@ meeting occurred or that any item passed. Census units, release years, margins o
 error and population universes remain attached; a missing value is not zero.
 Weather keeps its model time, forecast date and stale/check-failure warning.
 
-The existing free-search abuse limit remains. Free requests do not consume the
+Signed-in admins have unlimited saved-record chat. Visitors and members use the
+shared public quota. Free requests do not consume the
 paid AI ledger, use an embedding, trigger upstream refreshes or read private
 accounts/drafts. Paid **AI answer with citations** and meeting **Summarize** remain
 explicit signed-in actions with existing CSRF, bounded evidence, token reservation,
-UUID replay protection and daily/pilot limits. See [AI safeguards](civic-assistant.md).
+UUID replay protection and shared daily and pilot token budgets. Admin AI
+requests use these budgets and have no personal quota. See [AI safeguards](civic-assistant.md).
 Showing a source does not prove every generated statement is entailed by it.
 
 ## Source readers and version gaps

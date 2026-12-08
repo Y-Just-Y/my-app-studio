@@ -29,6 +29,9 @@ GLOBAL_REQUESTS = 30
 ACCOUNT_TOKENS = 50_000
 GLOBAL_TOKENS = 200_000
 GLOBAL_PILOT_TOKENS = 1_000_000
+# Ordinary five-minute request buckets start at zero. Admin operations have no
+# request-count bucket, but retain their actual account, client, time and charges.
+NO_REQUEST_WINDOW = -1
 LEASE_SECONDS = 180
 MAX_CALLS = 3
 MAX_RESPONSES = 2
@@ -47,21 +50,19 @@ _ERRORS = {
     "client_limit": (429, "Too many AI requests. Wait before trying again."),
     "request_limit": (
         429,
-        "Your daily AI request allowance is used. Source search is available.",
+        "Your daily AI request allowance is used.",
     ),
     "token_limit": (
         429,
-        "Your daily AI token allowance cannot cover this request. "
-        "Source search is available.",
+        "Your daily AI token allowance cannot cover this request.",
     ),
     "site_limit": (
         429,
-        "The site's AI allowance is temporarily used. Source search is available.",
+        "The site has reached its daily AI allowance.",
     ),
     "pilot_limit": (
         503,
-        "AI assistance is unavailable pending an operator budget review. "
-        "Source search is available.",
+        "AI assistance is unavailable pending an operator budget review.",
     ),
     "busy": (429, "Another AI request is being prepared. Try again shortly."),
     "call_limit": (
@@ -74,8 +75,7 @@ _ERRORS = {
     ),
     "circuit_open": (
         503,
-        "AI assistance is unavailable pending an operator check. "
-        "Source search is available.",
+        "AI assistance is unavailable pending an operator check.",
     ),
     "unavailable": (
         503,
@@ -106,6 +106,7 @@ class RequestScope:
     request_id: str
     account_id: str
     fixed_now: float | None
+    is_admin: bool
 
 
 @dataclass(frozen=True)
@@ -222,11 +223,13 @@ def _pilot_tokens(connection):
 def _remaining(connection, account_id, timestamp, client_id=None):
     day = int(timestamp // 86400)
     account = connection.execute(
-        "SELECT COUNT(*) FROM ai_usage_requests WHERE day=? AND account_id=?",
-        (day, account_id),
+        "SELECT COUNT(*) FROM ai_usage_requests WHERE day=? AND account_id=? "
+        "AND client_window!=?",
+        (day, account_id, NO_REQUEST_WINDOW),
     ).fetchone()[0]
     global_count = connection.execute(
-        "SELECT COUNT(*) FROM ai_usage_requests WHERE day=?", (day,)
+        "SELECT COUNT(*) FROM ai_usage_requests WHERE day=? AND client_window!=?",
+        (day, NO_REQUEST_WINDOW),
     ).fetchone()[0]
     client = (
         connection.execute(
@@ -260,22 +263,35 @@ def _remaining(connection, account_id, timestamp, client_id=None):
     }
 
 
-def _reason(remaining):
+def _reason(remaining, is_admin):
     if remaining["tripped"] or not remaining["pilot_tokens"]:
         return "circuit_open" if remaining["tripped"] else "pilot_limit"
-    if not remaining["client_requests"]:
-        return "client_limit"
-    if not remaining["requests_remaining"]:
-        return "request_limit"
-    if not remaining["tokens_remaining"]:
-        return "token_limit"
-    if not remaining["site_requests"] or not remaining["site_tokens"]:
+    if not is_admin:
+        if not remaining["client_requests"]:
+            return "client_limit"
+        if not remaining["requests_remaining"]:
+            return "request_limit"
+        if not remaining["tokens_remaining"]:
+            return "token_limit"
+    if not remaining["site_tokens"] or (
+        not is_admin and not remaining["site_requests"]
+    ):
         return "site_limit"
     return "busy" if remaining["busy"] else None
 
 
-def allowance(database, *, account_id, client_id=None, now=None):
-    """Expose only this account's allowance and generic site availability."""
+def _retry_after_seconds(reason, timestamp):
+    if not reason or reason in {"circuit_open", "unavailable", "pilot_limit"}:
+        return 0
+    if reason == "busy":
+        return 10
+    window = 300 if reason == "client_limit" else 86400
+    return math.ceil((int(timestamp // window) + 1) * window - timestamp)
+
+
+def allowance(database, *, account_id, client_id=None, now=None, is_admin=False):
+    """Use the route's verified role for personal caps and shared availability."""
+    is_admin = is_admin is True
     timestamp = _timestamp(now)
     reset = (int(timestamp // 86400) + 1) * 86400
     remaining = {
@@ -295,37 +311,24 @@ def allowance(database, *, account_id, client_id=None, now=None):
                     "SELECT 1 FROM sqlite_master WHERE name='ai_usage_requests'"
                 ).fetchone():
                     remaining = _remaining(connection, account_id, timestamp, client_id)
-        reason = _reason(remaining)
+        reason = _reason(remaining, is_admin)
     except BudgetError:
         reason = "unavailable"
     return {
-        "requests_remaining": remaining["requests_remaining"],
-        "tokens_remaining": remaining["tokens_remaining"],
+        "requests_remaining": None if is_admin else remaining["requests_remaining"],
+        "tokens_remaining": None if is_admin else remaining["tokens_remaining"],
         "reset_at": (
             None
-            if reason == "pilot_limit"
+            if reason == "pilot_limit" or (is_admin and reason != "site_limit")
             else datetime.fromtimestamp(reset, timezone.utc).isoformat()
         ),
         "available": reason is None,
         "reason": reason,
-        "retry_after_seconds": (
-            10
-            if reason == "busy"
-            else (
-                math.ceil((int(timestamp // 300) + 1) * 300 - timestamp)
-                if reason == "client_limit"
-                else (
-                    math.ceil(reset - timestamp)
-                    if reason
-                    and reason not in {"circuit_open", "unavailable", "pilot_limit"}
-                    else 0
-                )
-            )
-        ),
+        "retry_after_seconds": _retry_after_seconds(reason, timestamp),
     }
 
 
-def _begin(database, identity, now):
+def _begin(database, identity, now, is_admin):
     account_id, client_id, request_token, purpose, fingerprint = (
         identity[key]
         for key in (
@@ -379,22 +382,12 @@ def _begin(database, identity, now):
             "WHERE state='active' AND lease_until<=?",
             (timestamp,),
         )
-        reason = _reason(_remaining(connection, account_id, timestamp, client_id))
+        reason = _reason(
+            _remaining(connection, account_id, timestamp, client_id), is_admin
+        )
         if reason:
-            retry = (
-                10
-                if reason == "busy"
-                else (
-                    (int(timestamp // 300) + 1) * 300 - timestamp
-                    if reason == "client_limit"
-                    else (int(timestamp // 86400) + 1) * 86400 - timestamp
-                )
-            )
             raise BudgetError(
-                reason,
-                retry_after=(
-                    retry if reason not in {"circuit_open", "pilot_limit"} else 0
-                ),
+                reason, retry_after=_retry_after_seconds(reason, timestamp)
             )
         connection.execute(
             "INSERT INTO ai_usage_requests VALUES(?,?,?,?,?,?,?,?,?,?,'active')",
@@ -406,13 +399,13 @@ def _begin(database, identity, now):
                 purpose,
                 fingerprint,
                 int(timestamp // 86400),
-                int(timestamp // 300),
+                NO_REQUEST_WINDOW if is_admin else int(timestamp // 300),
                 timestamp,
                 timestamp + LEASE_SECONDS,
             ),
         )
     return RequestScope(
-        path, identifier, account_id, timestamp if now is not None else None
+        path, identifier, account_id, timestamp if now is not None else None, is_admin
     )
 
 
@@ -431,7 +424,7 @@ def _finish(scope, success):
 
 
 @contextmanager
-def request_scope(database, **identity):
+def request_scope(database, *, is_admin=False, **identity):
     """Authenticate/CSRF at the route first; one account nonce permits one operation."""
     if _CURRENT.get() is not None:
         raise BudgetError("invalid_request")
@@ -444,7 +437,7 @@ def request_scope(database, **identity):
         "fingerprint",
     }:
         raise BudgetError("invalid_request")
-    scope = _begin(database, identity, now)
+    scope = _begin(database, identity, now, is_admin is True)
     token = _CURRENT.set(scope)
     try:
         yield scope
@@ -511,7 +504,8 @@ def _reserve_call(scope, endpoint, payload):
         if _pilot_tokens(connection) + reserved > GLOBAL_PILOT_TOKENS:
             raise BudgetError("pilot_limit")
         if (
-            _tokens(connection, request["day"], scope.account_id) + reserved
+            not scope.is_admin
+            and _tokens(connection, request["day"], scope.account_id) + reserved
             > ACCOUNT_TOKENS
         ):
             raise BudgetError(

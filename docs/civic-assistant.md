@@ -68,9 +68,9 @@ source; the reader still needs to inspect important claims.
 
 ## Limits and failure behavior
 
-All paid web paths share one persistent SQLite usage ledger: advanced chat,
-meeting summaries and existing AI briefing creation. Members and admins use
-the same ceilings. Credentials stay on the server, outside model/tool input.
+Advanced chat, meeting summaries and AI briefing creation share a persistent
+SQLite usage ledger. The server checks the signed-in role on each request.
+Credentials stay on the server, outside model and tool input.
 
 | Control | Initial ceiling |
 | --- | --- |
@@ -80,10 +80,17 @@ the same ceilings. Credentials stay on the server, outside model/tool input.
 | Output | 1,536 tokens per Responses call, including reasoning |
 | Advanced turn | One tool dispatch; at most two Responses and one optional query embedding |
 | Summary or AI briefing | One generation; no automatic retry |
-| Client | Five paid operations per five-minute window |
-| Account | Ten paid operations and 50,000 accounted/reserved tokens per UTC day |
-| Application | Thirty paid operations and 200,000 accounted/reserved tokens per UTC day |
+| Member client | Five paid member operations per five-minute window |
+| Member account | Ten paid member operations and a 50,000-token daily allowance |
+| Application | Thirty paid member operations per UTC day |
+| Shared daily token budget | 200,000 accounted or reserved tokens per UTC day across all roles |
 | Pilot allowance | 1,000,000 accounted/reserved tokens across all days; no automatic reset |
+
+Admins can continue after the member request limits and their personal token
+allowance would have been exhausted. Their requests leave member request slots
+available. Their provider calls are metered and must fit within both shared
+token budgets. Duplicate protection, the active-operation lease and per-call
+bounds apply to every account.
 
 Each call reserves serialized UTF-8 payload bytes plus framing overhead and its
 output ceiling before network work. This is conservative application accounting,
@@ -102,7 +109,11 @@ the widget and the full page. The conversation can be cleared from Ask Newark.
 The browser preserves input on errors. Retrying an uncertain request reuses its
 original nonce. The separate usage ledger stores only opaque
 IDs, an HMAC-bound content fingerprint, timestamps, purpose and token accounting.
-Free source search retains its separate existing abuse ceiling.
+Saved-record chat checks the current account role on each request. Signed-in
+admins can ask unlimited saved-record questions. Their questions consume no
+public slots. Visitors and members share thirty requests per UTC day and five
+per client in each five-minute window. Both chat views show the Newark retry
+time when the server returns a limit and a retry delay.
 
 The advanced path checks elapsed time before dispatch/final generation, with
 separate per-call network timeouts. This is not an exact total wall-clock
@@ -122,7 +133,9 @@ Retention. See the [primary-sourced safety research](research/civic-ai-safety.md
 
 `GET /api/civic/allowance` is an uncached status read: signed-out visitors see a
 login-required state, while signed-in users see only their own remaining
-allowance and generic service availability. It exposes no other account or
+allowance and generic service availability. For admins, both personal
+remaining counts are null. Shared budget exhaustion can still make AI
+unavailable. The endpoint exposes no other account or
 global consumption count. `POST /api/civic/chat` accepts question/mode and a
 UUID4 request token for AI. `POST /api/civic/meetings/{source_id}/summary` accepts
 only a UUID4 request token. Both paid paths require the current signed-in user

@@ -34,6 +34,7 @@ def allowance(request, user=None):
         request.app.state.civic_database,
         account_id=user["id"],
         client_id=peer_bucket(request),
+        is_admin=user["role"] == "admin",
     )
     reason = saved.get("reason")
     state = (
@@ -69,6 +70,7 @@ def operation(request, user, token, *, purpose, values):
         request.app.state.civic_database,
         account_id=user["id"],
         client_id=peer_bucket(request),
+        is_admin=user["role"] == "admin",
         request_token=str(token),
         purpose=purpose,
         fingerprint=fingerprint,

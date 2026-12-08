@@ -897,3 +897,36 @@ def test_lost_ai_response_reuses_nonce_then_quota_keeps_free_search(page):
     assert len(network.posts) == 4
     expect(mode).to_have_value("search")
     _assert_clean(network)
+
+
+@pytest.mark.parametrize("path", ["/", "/ask"])
+def test_free_limit_displays_newark_retry_time_and_preserves_draft(page, path):
+    network = _mount(page, path=path)
+    _open_chat(page, path)
+    network.handler = lambda route, _payload: route.fulfill(
+        status=429,
+        json={
+            "detail": "This test site has reached its request limit. Try again later."
+        },
+        headers={"Date": "Tue, 08 Dec 2026 23:59:00 GMT", "Retry-After": "60"},
+    )
+    question = page.get_by_label("What would you like to know?")
+    question.fill("When is the next council meeting?")
+    question.press("Enter")
+
+    message = page.locator(".chat-error .message-text")
+    expect(message).to_contain_text(
+        "Saved-record chat has reached its public request limit."
+    )
+    expect(message).to_contain_text("Dec 8, 2026")
+    expect(message).to_contain_text("7:00 PM EST")
+    expect(page.locator("[data-chat-status]")).to_have_text(
+        "Your question and answer mode have been kept."
+    )
+    expect(question).to_have_value("When is the next council meeting?")
+    expect(page.get_by_label("Answer mode", exact=True)).to_have_value("search")
+    expect(page.locator("[data-ai-access]")).to_have_attribute(
+        "data-state", "available"
+    )
+    assert len(network.posts) == 1
+    _assert_clean(network)

@@ -73,6 +73,17 @@
     return Number.isFinite(date.getTime()) ? dates.format(date) : "Not provided";
   }
 
+  function freeLimitMessage(headers) {
+    const message = "Saved-record chat has reached its public request limit.";
+    const seconds = count(headers.get("Retry-After"));
+    const serverTime = Date.parse(headers.get("Date"));
+    const now = Number.isFinite(serverTime) ? serverTime : Date.now();
+    const retry = new Date(now + seconds * 1000);
+    return seconds !== null && Number.isFinite(retry.getTime())
+      ? message + " Try again after " + dates.format(retry) + " (Newark time)."
+      : message + " Please try again later.";
+  }
+
   function checkedMeetingContext(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)
         || typeof value.source_id !== "string"
@@ -136,9 +147,10 @@
     const messages = {
       available: "AI answers are available for your account.",
       login_required: "Saved-record answers are free. Sign in to use AI answers.",
-      limited: "Your AI allowance is used up. Saved-record answers are still available.",
-      busy: "AI answers are busy. Saved-record answers are still available.",
-      unavailable: "AI answers are temporarily unavailable. Saved-record answers are still available.",
+      limited: access.remaining_requests === null
+        ? "The site has reached its daily AI token budget." : "Your AI allowance is used up.",
+      busy: "AI answers are busy.",
+      unavailable: "AI answers are temporarily unavailable.",
     };
     root.dataset.aiState = access.state;
     accessPanel.dataset.state = access.state;
@@ -562,7 +574,7 @@
       if (!response.ok || !applyUsage(result)) throw new Error();
       status.textContent = "AI availability checked. No AI request was made.";
     } catch {
-      status.textContent = "Could not check AI availability. Saved-record answers are still available.";
+      status.textContent = "Could not check AI availability.";
     } finally {
       window.clearTimeout(timeout);
       refreshing = false;
@@ -585,7 +597,7 @@
       try {
         requestToken = repeat ? retryAttempt.request_token : crypto.randomUUID();
       } catch {
-        status.textContent = "AI requests need a browser with secure request support. Saved-record answers are still available.";
+        status.textContent = "AI requests need a browser with secure request support.";
         return;
       }
     }
@@ -630,6 +642,9 @@
       if (attempt.mode === "ai") retryAttempt = null;
       const hasUsage = applyUsage(result.usage);
       if (!response.ok) {
+        if (response.status === 429 && attempt.mode === "search") {
+          throw new RequestProblem(freeLimitMessage(response.headers));
+        }
         if (!hasUsage && attempt.mode === "ai") {
           const state = response.status === 401 ? "login_required"
             : response.status === 429 ? "busy" : response.status === 503 ? "unavailable" : null;
@@ -666,7 +681,7 @@
       item.classList.add("chat-error");
       status.textContent = uncertain
         ? "Retrying this unchanged question reuses the same request. No automatic retry was made."
-        : "Your question and answer mode have been kept. Saved-record answers are available.";
+        : "Your question and answer mode have been kept.";
     } finally {
       window.clearTimeout(timeout);
       inFlight = false;

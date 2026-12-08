@@ -63,7 +63,9 @@
     const messages = {
       available: "AI previews are available for your account.",
       login_required: "Sign in again to use an AI preview.",
-      limited: "Your AI allowance is used up. Source-based drafting remains available.",
+      limited: usage.remaining_requests === null
+        ? "The site has reached its daily AI token budget. Source-based drafting remains available."
+        : "Your AI allowance is used up. Source-based drafting remains available.",
       busy: "AI is busy. Refresh this page to check availability.",
       unavailable: "AI summaries are unavailable. Source-based drafting remains available.",
     };

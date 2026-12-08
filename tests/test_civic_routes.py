@@ -1,6 +1,7 @@
 """Isolated civic HTTP/security checks; all AI responses here are explicitly mocked."""
 
 import json
+from functools import partial
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
@@ -350,6 +351,46 @@ def _login_member(client, settings):
     )
     assert response.status_code == 200
     return username
+
+
+@pytest.mark.parametrize("ceiling", ["network", "application"])
+def test_free_chat_admin_exemption_uses_the_current_role(
+    civic_client, settings, monkeypatch, ceiling
+):
+    # Fix only the limiter's clock so the five-minute window cannot roll mid-test.
+    now = 1_800_000_000
+    monkeypatch.setattr(civic_limits, "consume", partial(civic_limits.consume, now=now))
+    corpus = civic_client.app.state.civic_database
+    for _ in range(4):
+        assert _question(civic_client).status_code == 200
+    if ceiling == "network":
+        public_count = 5
+        retry_delay = 300 - now % 300
+    else:
+        # The next public question will fill both the network and sitewide limits.
+        for index in range(25):
+            civic_limits.consume(corpus, f"visitor-{index}")
+        public_count = 30
+        retry_delay = 86400 - now % 86400
+    username = _login_member(civic_client, settings)
+    assert database.set_role(settings, username, "admin")
+    assert _question(civic_client).status_code == 200  # leaves the last public slot
+    assert database.set_role(settings, username, "member")
+    assert _question(civic_client).status_code == 200
+    blocked = _question(civic_client)
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) == retry_delay
+
+    assert database.set_role(settings, username, "admin")
+    response = _question(civic_client)
+    assert response.status_code == 200 and response.json()["model"] is None
+    with sqlite3.connect(corpus.with_name("civic-limits.sqlite3")) as connection:
+        assert connection.execute(
+            "SELECT count FROM request_limits WHERE bucket='application'"
+        ).fetchone() == (public_count,)
+
+    assert database.set_role(settings, username, "member")
+    assert _question(civic_client).status_code == 429
 
 
 def test_import_requires_current_admin_and_csrf(civic_client, settings, monkeypatch):

@@ -115,10 +115,13 @@ database. A private browser cookie identifies up to 12 recent question-and-answe
 in a separate expiring chat store. The widget and the full Ask Newark page
 share that history. Typing “Can you summarize that?” uses the preceding reply
 and its citations. AI mode sends the question and selected evidence to OpenAI.
-For an AI follow-up, that evidence includes the preceding answer. The server keeps the key private, limits question/body size, requires
-CSRF, restricts web imports to current admins and persists usage limits of five
-requests per client per five minutes and thirty total per day. These are small
-test-site controls, not an OpenAI billing hard cap.
+For an AI follow-up, that evidence includes the preceding answer. The server
+keeps the key private, limits question size, requires CSRF protection and
+restricts web imports to current admins. Signed-in admins have unlimited
+saved-record chat. Visitors and members share a limit of thirty saved-record
+requests per UTC day, with five per client in each five-minute window. Admin AI
+also has no request-count or personal token cap. Every paid call draws from the
+shared daily and pilot [token budgets](docs/civic-assistant.md#limits-and-failure-behavior).
 
 Run `python3 studio.py check` for the full suite. On November 10, Black and
 Pylint passed, along with **196 unit/integration tests, 18 lesson contracts and

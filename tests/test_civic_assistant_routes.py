@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from app import civic_ai, civic_briefings, civic_store, civic_usage, security
+from app import civic_ai, civic_briefings, civic_store, civic_usage, database, security
 from app.main import create_app
 
 REAL_GATEWAY = civic_ai._request
@@ -234,6 +234,32 @@ def test_paid_meeting_context_is_versioned_and_bound_to_the_nonce(guarded):
     )
     assert changed.status_code == 409 and "different input" in changed.json()["detail"]
     assert len(guarded.payloads) == 2
+
+
+def test_admin_role_change_applies_to_paid_routes_in_the_same_session(
+    guarded, monkeypatch
+):
+    client = guarded.client
+    login(client)
+    for ceiling in ("ACCOUNT_REQUESTS", "CLIENT_REQUESTS", "GLOBAL_REQUESTS"):
+        monkeypatch.setattr(civic_usage, ceiling, 1)
+    assert ask(client).status_code == 200
+    assert ask(client).status_code == 429
+    monkeypatch.setattr(civic_usage, "ACCOUNT_TOKENS", 1)
+
+    assert database.set_role(client.app.state.settings, "guarded_member", "admin")
+    access = client.get("/api/civic/allowance").json()
+    assert access["state"] == "available"
+    assert access["remaining_requests"] is None and access["remaining_tokens"] is None
+    assert "Admin AI has no personal quota" in client.get("/ask").text
+    assert ask(client).status_code == 200
+    assert summary(client).status_code == 200
+    assert len(guarded.payloads) == 5
+
+    assert database.set_role(client.app.state.settings, "guarded_member", "member")
+    assert client.get("/api/civic/allowance").json()["state"] == "limited"
+    assert ask(client).status_code == 429
+    assert len(guarded.payloads) == 5
 
 
 def test_summary_is_explicit_cited_and_never_creates_or_shares_draft(guarded):

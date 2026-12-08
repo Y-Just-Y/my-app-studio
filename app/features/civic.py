@@ -333,14 +333,18 @@ async def civic_chat(request: Request):
     check_owner(request)
     api_csrf(request)
     question = await _question(request)
-    user = security.require_user(request) if question.mode == "ai" else None
-    if question.mode == "ai" and question.request_token is None:
-        raise HTTPException(422, "Refresh the form before requesting AI assistance.")
-    if question.mode == "search":
-        # Free search has its own existing abuse ceiling, independent of paid quotas.
-        civic_limits.consume(
-            request.app.state.civic_database, civic_access.peer_bucket(request)
-        )
+    if question.mode == "ai":
+        user = security.require_user(request)
+        if question.request_token is None:
+            raise HTTPException(
+                422, "Refresh the form before requesting AI assistance."
+            )
+    else:
+        user = security.authenticate(request)
+        if user is None or user["role"] != "admin":
+            civic_limits.consume(
+                request.app.state.civic_database, civic_access.peer_bucket(request)
+            )
     identity = civic_conversation.start_turn(request)
     try:
         result = await run_in_threadpool(_answer, request, question, user)
