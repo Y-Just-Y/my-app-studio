@@ -73,3 +73,20 @@ event ID disagree, conflicting matter IDs, a missing file, a replaced stage
 source and the expansion limit. Run
 `./.venv/bin/python -m pytest -q tests/test_civic_graph.py tests/test_civic_free_answers.py tests/test_civic_assistant.py`
 to repeat the targeted checks.
+
+## Hosted results · December 8, 2026
+
+The same question, **Which meetings listed ordinance 26-1443?**, was submitted
+through Ask Newark before and after deployment.
+
+| Mode | Observed result |
+| --- | --- |
+| Prior free mode | Insufficient evidence, zero citations. |
+| Free with the graph | November 24, 2026, First Reading, item 6F-a. It cited the saved agenda item, meeting and dated stage. No model or embedding call. |
+| Signed-in AI | The same date, item number and stage, with the same three citations. The existing plan-and-answer flow used two responses and one query embedding, accounting for 5,732 tokens. |
+
+The free check also declined to give a meeting for an unknown file and declined
+to infer final passage from a listing. Black, Pylint, 891 application tests,
+18 contracts and 43 Chromium journeys passed on shipped source `fbbe19b`.
+This check measures the exact-file lookup and its citations on a limited saved
+collection. [Live research and explanation](https://civic.lwdgyasteri.com/research#research-knowledge-graph)
