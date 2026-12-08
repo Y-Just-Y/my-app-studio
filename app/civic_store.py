@@ -63,6 +63,22 @@ def _connection(path):
             yield connection
 
 
+@contextmanager
+def read_snapshot(path):
+    """Open a consistent, read-only snapshot of the saved public corpus."""
+    database = Path(path)
+    if not database.is_file() or database.is_symlink():
+        yield None
+        return
+    with closing(
+        sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
+    ) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA query_only=ON")
+        connection.execute("BEGIN")
+        yield connection
+
+
 def initialize(path):
     """Prepare a separate, private local file without modifying account tables."""
     database = Path(path)

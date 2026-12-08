@@ -1,9 +1,7 @@
 """Free, bounded readers of saved public evidence; never fetch or generate."""
 
-from contextlib import closing
 import hashlib
 import json
-from pathlib import Path
 import re
 import sqlite3
 from urllib.parse import urlencode, urlsplit
@@ -285,16 +283,10 @@ def _read_stages(connection, items):
 
 
 def _read_record(database, source_id, *, with_evidence=False):
-    path = Path(database)
-    if not path.is_file() or path.is_symlink():
-        return None
     try:
-        with closing(
-            sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
-        ) as connection:
-            connection.row_factory = sqlite3.Row
-            connection.execute("PRAGMA query_only=ON")
-            connection.execute("BEGIN")
+        with civic_store.read_snapshot(database) as connection:
+            if connection is None:
+                return None
             source = source_row(
                 connection.execute(
                     "SELECT * FROM civic_sources WHERE source_id=?", (source_id,)

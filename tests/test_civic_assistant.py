@@ -462,6 +462,117 @@ def test_meeting_packet_is_one_meeting_plus_four_matching_event_passages(corpus)
     assert next_context["source_passages"][0]["source_id"] == "newark-meeting-71"
 
 
+def _connected_occurrences(corpus):
+    items = []
+    for index, stage in enumerate(("First Reading", "Second Reading")):
+        meeting = corpus.documents[index]
+        occurrence = deepcopy(corpus.documents[2 + index])
+        metadata = meeting["metadata"]
+        occurrence["url"] = meeting["url"]
+        occurrence["text"] = (
+            f"Harbor roads ordinance 26-823. The {metadata['meeting_date']} "
+            f"agenda listed it under {stage}."
+        )
+        occurrence["metadata"].update(
+            event_id=metadata["event_id"],
+            meeting_date=metadata["meeting_date"],
+            matter_id=8283,
+            matter_file="26-823",
+            matter_type="Ordinance",
+            agenda_stage=stage,
+            agenda_stage_source_url=meeting["url"],
+        )
+        items.append(occurrence)
+    civic_store.upsert_documents(corpus.database, items)
+    return items
+
+
+def test_paid_graph_follows_original_file_even_if_planner_omits_it(corpus, monkeypatch):
+    items = _connected_occurrences(corpus)
+    planned_query = "Harbor roads"
+    retrieved = []
+
+    def retrieve(query):
+        retrieved.append(query)
+        return civic_store.get_chunks(corpus.database, ["newark-agenda-999-v1-001"])
+
+    citations = [item["source_id"] + "-v2-001" for item in items]
+    calls = _protocol(
+        monkeypatch,
+        _arguments(query=planned_query),
+        final_body={"citation_ids": citations},
+    )
+    reply = civic_assistant.answer(
+        corpus.database,
+        "When was 26-823 listed and what stage was shown at each meeting?",
+        retriever=retrieve,
+    )
+
+    assert retrieved == [planned_query] and len(calls) == 2
+    payload = json.loads(calls[1]["input"][-1]["output"])
+    assert "record_seed_ids" not in payload
+    assert {row["chunk_id"] for row in payload["source_passages"][:2]} == set(citations)
+    pairs = [
+        row for row in payload["knowledge_graph"] if row["relation"] == "same_matter"
+    ]
+    assert len(pairs) == 1 and set(pairs[0]["evidence_chunk_ids"]) == set(citations)
+    assert {
+        source["period_label"]: source["metadata"]["agenda_stage"]
+        for source in reply["sources"]
+    } == {
+        item["metadata"]["meeting_date"]: item["metadata"]["agenda_stage"]
+        for item in items
+    }
+
+
+def test_paid_graph_changed_linked_passage_refuses_without_retry(corpus, monkeypatch):
+    _, current = _connected_occurrences(corpus)
+
+    def change():
+        current["text"] += " The clerk corrected this agenda passage."
+        civic_store.upsert_documents(corpus.database, [current])
+
+    calls = _protocol(monkeypatch, _arguments(query="roads"), on_final=change)
+    with pytest.raises(civic_assistant.EvidenceChanged):
+        civic_assistant.answer(
+            corpus.database,
+            "What was listed at each meeting for 26-823?",
+            retriever=lambda _query: civic_store.get_chunks(
+                corpus.database, ["newark-agenda-401-v2-001"]
+            ),
+        )
+    assert len(calls) == 2
+    payload = json.loads(calls[1]["input"][-1]["output"])
+    assert "newark-agenda-402-v2-001" in {
+        row["chunk_id"] for row in payload["source_passages"]
+    }
+
+
+@pytest.mark.parametrize("conflicting", [False, True])
+def test_paid_graph_stops_before_synthesis_for_unverified_file(
+    corpus, monkeypatch, conflicting
+):
+    _first, second = _connected_occurrences(corpus)
+    number = "26-823" if conflicting else "26-889"
+    if conflicting:
+        second["metadata"]["matter_id"] = 999999
+        civic_store.upsert_documents(corpus.database, [second])
+    calls = _protocol(monkeypatch, _arguments(query="roads"))
+
+    reply = civic_assistant.answer(
+        corpus.database,
+        f"Which meetings list ordinance {number}?",
+        retriever=lambda _query: civic_store.get_chunks(
+            corpus.database, ["newark-agenda-401-v2-001"]
+        ),
+    )
+
+    assert len(calls) == 1
+    assert reply["insufficient_evidence"] and reply["status_guard"] == "unverified_file"
+    assert number in reply["answer"]
+    assert reply["sources"] == reply["citation_ids"] == []
+
+
 @pytest.mark.parametrize("topic", ["records", "meeting"])
 @pytest.mark.parametrize("stage", ["First Reading", None])
 def test_paid_agenda_context_excludes_legacy_matter_status(
@@ -578,7 +689,9 @@ def test_paid_agenda_context_cites_a_separate_dated_stage_source(
             corpus.database, [item_id, stage_id]
         ),
     )["source_passages"]
-    assert [row["chunk_id"] for row in duplicate_hits] == [item_id, stage_id]
+    duplicate_ids = [row["chunk_id"] for row in duplicate_hits]
+    assert duplicate_ids[:2] == [item_id, stage_id]
+    assert len(duplicate_ids) == len(set(duplicate_ids))
 
 
 def test_budget_topic_selects_fixed_reviewed_ids_and_preserves_proposal_metadata(
@@ -733,6 +846,10 @@ def test_context_and_question_are_bounded_in_utf8_bytes(corpus, monkeypatch):
     calls = _protocol(monkeypatch, _arguments(query="MultibyteBoundaryFixtureHarbor"))
     civic_assistant.answer(corpus.database, "🙂" * 1000)
     assert len(calls) == 2
+    assert (
+        len(calls[1]["input"][-1]["output"].encode())
+        <= civic_assistant.MAX_CONTEXT_BYTES
+    )
     assert all(
         len(json.dumps(call, ensure_ascii=False).encode()) <= civic_ai.MAX_REQUEST_BYTES
         for call in calls

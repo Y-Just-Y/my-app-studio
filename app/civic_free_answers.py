@@ -10,6 +10,8 @@ from app import (
     civic_assistant,
     civic_briefings,
     civic_documents,
+    civic_graph,
+    civic_graph_answer,
     civic_live,
     civic_meeting_answer,
     civic_sources,
@@ -45,6 +47,29 @@ _MEETING_TERMS = set(
     "today tomorrow yesterday".split()
 )
 _MEETING_ANCHOR = re.compile(r"\b(?:next|upcoming|last|previous|latest|recent)\b", re.I)
+_ORDINANCE_LINK = re.compile(
+    r"\b(?:which|what|list|show|find)\s+"
+    r"(?:(?:me|the|all|newark|city|municipal|council|official|saved|related|linked)"
+    r"\s+){0,6}"
+    r"(?:meetings?|(?:agenda\s+)?(?:sources?|evidence|records?)|agendas?)\b"
+    r"|\b(?:when|where)\b.{0,100}\b(?:listed|appear(?:ed|s)?|agendas?)\b"
+    r"|\b(?:agendas?|meetings?|sources?)\b.{0,70}\b(?:linked|related)\s+to\b",
+    re.I,
+)
+_SELECTED_LINK = re.compile(
+    r"\b(?:this|that|selected|current)\s+(?:(?:newark|municipal|council)\s+){0,3}"
+    r"(?:meeting|agenda)\b",
+    re.I,
+)
+_ORDINANCE_OUTCOME = re.compile(
+    r"\b(?:vote[ds]?|pass(?:ed)?|approv(?:e[ds]?|al)|adopt(?:ed|ion)?|"
+    r"enact(?:ed|ment)?|minutes|attendance|attended|occurred)\b"
+    r"|\b(?:prove|confirm|record|verify|evidence)\b.{0,60}\bfinal passage\b",
+    re.I,
+)
+_AGENDA_STAGE = re.compile(
+    r"\b(?:first reading|second reading|final passage|public hearing)\b", re.I
+)
 _BUDGET_TERMS = set(
     "budget budgets introduced proposed proposal general appropriation "
     "appropriations total totals amount amounts reserve uncollected tax taxes "
@@ -749,6 +774,85 @@ def _quoted_excerpt(chosen, cards, selected):
     )
 
 
+def _relationship_reply(packet, question):
+    occurrences = packet["occurrences"]
+    show_sources = bool(
+        re.search(r"\b(?:sources?|evidence|records?)\b", question, re.I)
+    )
+    text = civic_graph_answer.compose(packet, occurrences, show_sources=show_sources)
+    used = {identifier for row in occurrences for identifier in row["citation_ids"]}
+    cards = civic_assistant.answer_source_cards(
+        row for row in packet["source_passages"] if row["chunk_id"] in used
+    )
+    if show_sources:
+        cards.sort(key=lambda row: row["kind"] != "agenda_item")
+    return {
+        **_reply(text, cards, used=cards, method="relationship"),
+        "retrieval": "relationship_graph",
+    }
+
+
+def _relationship_scope(database, question, moment, reference):
+    if _SELECTED_LINK.search(question):
+        return _selected_meeting(database, reference)
+    if _MEETING_ANCHOR.search(question):
+        return _select_meeting(database, question, moment)
+    return None, None
+
+
+def _lookup_relationship(database, file_number, question, constraint, selected):
+    packet = civic_graph.ordinance_context(
+        database,
+        file_number,
+        meeting_source_id=selected["source_id"] if selected else None,
+        date_fields=constraint,
+        stages=_AGENDA_STAGE.findall(question.casefold()),
+    )
+    if packet is None:
+        return _missing(
+            "No saved agenda link matches that file number in this collection."
+        )
+    if packet["ambiguous"]:
+        return _missing(
+            "Multiple official matter records use that file number. "
+            "Open a saved meeting profile to narrow the lookup."
+        )
+    result = _relationship_reply(packet, question)
+    if selected:
+        context = civic_sources.meeting_context(database, selected["source_id"])
+        if (
+            context is None
+            or context["profile"]["source_version"] != selected["version"]
+        ):
+            return _missing(
+                "The selected meeting changed during lookup. Please ask again."
+            )
+        result = _remember_meeting(result, context)
+    return result
+
+
+def _relationship_answer(database, question, moment, reference):
+    if not _ORDINANCE_LINK.search(question):
+        return None
+    files = civic_graph.file_numbers(question)
+    if not files:
+        return None
+    if len(files) != 1:
+        return _missing("Choose one agenda file number to look up its saved links.")
+    if _ORDINANCE_OUTCOME.search(question):
+        return _missing(
+            "The saved agenda links do not establish votes, approval or final passage."
+        )
+    question_without_file = civic_graph.FILE_PATTERN.sub("", question)
+    selected, failure = _relationship_scope(
+        database, question_without_file, moment, reference
+    )
+    constraint = _date_constraint(question_without_file, moment)
+    if failure or constraint.get("invalid"):
+        return _missing(failure or "Choose one valid date or saved meeting.")
+    return _lookup_relationship(database, files[0], question, constraint, selected)
+
+
 def _extract(question, cards):
     useful = _terms(question) - {
         "budget",
@@ -807,12 +911,13 @@ def answer(
             **_missing(refusal["answer"]),
             "status_guard": refusal.get("status_guard"),
         }
-    return _saved_answer(
-        database, question, moment, (context_source_id, context_source_version)
+    reference = (context_source_id, context_source_version)
+    return _relationship_answer(database, question, moment, reference) or _saved_answer(
+        database, question, moment, reference
     )
 
 
-def _followup(database, question, moment, reference):
+def _selected_meeting(database, reference):
     source_id, version = reference
     if (
         not isinstance(source_id, str)
@@ -821,18 +926,27 @@ def _followup(database, question, moment, reference):
         or not isinstance(version, int)
         or not 1 <= version <= 2147483647
     ):
-        return _missing("Choose a valid versioned public meeting context.")
+        return None, "Choose a valid versioned public meeting context."
     selected = civic_store.get_source(database, source_id)
     if (
         selected is None
         or selected["metadata"].get("kind") != "meeting"
         or selected["version"] != version
     ):
-        return _missing(
+        return None, (
             "That saved meeting context changed or is unavailable. "
             "Ask for the latest meeting again, or reopen its current profile."
         )
-    return _meeting(database, question, moment, selected=selected)
+    return selected, None
+
+
+def _followup(database, question, moment, reference):
+    selected, failure = _selected_meeting(database, reference)
+    return (
+        _missing(failure)
+        if failure
+        else _meeting(database, question, moment, selected=selected)
+    )
 
 
 def _saved_answer(database, question, moment, reference):

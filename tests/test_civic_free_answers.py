@@ -350,6 +350,154 @@ def test_free_towing_answer_pairs_only_matching_dated_agenda_evidence(saved):
     assert civic_store.get_source(saved.database, item["source_id"]) == original
 
 
+def _graph_ordinance_records(saved):
+    first = deepcopy(saved.documents[0])
+    first.update(text="The saved council listing is for November 24, 2026.")
+    first["metadata"].update(
+        meeting_date="2026-11-24", meeting_starts_at="2026-11-24T18:30:00-05:00"
+    )
+    items = []
+    for identity, event_id, day in (
+        (9101, 71, "2026-11-24"),
+        (9102, 73, "2026-12-03"),
+        (9103, 75, "2026-11-24"),
+    ):
+        items.append(
+            {
+                "source_id": f"newark-agenda-{identity}",
+                "title": "26-1443 · Towing and impound facilities",
+                "heading": "Selected agenda item",
+                "text": "The agenda lists ordinance 26-1443 on towing and impound facilities.\n"
+                "Matter status reported by the source: Adopted.",
+                "fetched_at": NOW.isoformat(),
+                "url": f"https://webapi.legistar.com/v1/newark/eventitems/{identity}",
+                "metadata": {
+                    "kind": "agenda_item",
+                    "event_id": event_id,
+                    "event_item_id": identity,
+                    "meeting_date": day,
+                    "matter_file": "26-1443",
+                    "matter_type": "Ordinance",
+                    "matter_id": 1612435,
+                    "matter_status": "Adopted",
+                    "private_note": PRIVATE,
+                },
+            }
+        )
+    pdf = (
+        "https://legistar1.granicus.com/Newark/meetings/2026/11/"
+        "71_A_Municipal_Council_26-11-24_Meeting_Agenda.pdf#page=4"
+    )
+    stage = {
+        "source_id": "newark-agenda-stage-9101",
+        "title": "Dated stage for ordinance 26-1443",
+        "heading": "Dated Newark agenda",
+        "text": "The November 24 agenda lists ordinance 26-1443 at First Reading as item 6F-a.",
+        "fetched_at": NOW.isoformat(),
+        "url": pdf,
+        "metadata": {
+            "kind": "agenda_stage",
+            "meeting_date": "2026-11-24",
+            "event_id": 71,
+            "matter_file": "26-1443",
+            "agenda_stage": "First Reading",
+            "agenda_number": "6F-a",
+            "agenda_item_source_id": "newark-agenda-9101",
+            "agenda_stage_source_url": pdf,
+        },
+    }
+    civic_store.upsert_documents(saved.database, [first, *items, stage])
+    return items
+
+
+def test_ordinance_graph_replies_cite_meetings_items_and_dated_stage(
+    saved, monkeypatch
+):
+    _graph_ordinance_records(saved)
+    preflight_queries = []
+
+    def preflight_only(_database, question, *, limit):
+        assert limit == 5
+        preflight_queries.append(question)
+        return []
+
+    monkeypatch.setattr(civic_store, "search", preflight_only)
+    result = _answer(saved, "What meetings listed ordinance 26-1443?")
+    assert result["retrieval"] == "relationship_graph"
+    assert (
+        result["answer_method"] == "relationship"
+        and not result["insufficient_evidence"]
+    )
+    for fact in (
+        "November 24, 2026",
+        "December 3, 2026",
+        "First Reading",
+        "6F-a",
+        "partial",
+    ):
+        assert fact in result["answer"]
+    identifiers = {source["source_id"] for source in result["sources"]}
+    assert identifiers == {
+        "newark-meeting-71",
+        "newark-meeting-73",
+        "newark-agenda-9101",
+        "newark-agenda-9102",
+        "newark-agenda-stage-9101",
+    }
+    assert "Adopted" not in json.dumps(result)
+    assert len(result["citation_ids"]) == len(identifiers)
+
+    evidence = _answer(saved, "What agenda sources are linked to ordinance 26-1443?")
+    assert evidence["retrieval"] == "relationship_graph"
+    assert evidence["sources"][0]["kind"] == "agenda_item"
+    assert "dated agenda evidence" in evidence["answer"]
+    assert set(evidence["citation_ids"]) == set(result["citation_ids"])
+
+    date_match = _answer(
+        saved, "What meetings on November 24, 2026 listed ordinance 26-1443?"
+    )
+    assert "November 24, 2026" in date_match["answer"]
+    assert "December 3, 2026" not in json.dumps(date_match)
+    assert "newark-agenda-stage-9101-v1-001" in date_match["citation_ids"]
+    assert len(preflight_queries) == 3
+
+
+def test_ordinance_graph_refuses_outcomes_and_ambiguous_matter_identity(saved):
+    items = _graph_ordinance_records(saved)
+    for question in (
+        "Which meetings voted on ordinance 26-1443?",
+        "What agenda sources verify adoption of ordinance 26-1443?",
+        "Which meetings listed ordinance 26-14430?",
+    ):
+        missing = _answer(saved, question)
+        assert missing["insufficient_evidence"] and not missing["citation_ids"]
+
+    items[1]["metadata"]["matter_id"] = 1612436
+    civic_store.upsert_documents(saved.database, [items[1]])
+    ambiguous = _answer(saved, "What meetings listed ordinance 26-1443?")
+    assert ambiguous["insufficient_evidence"] and not ambiguous["citation_ids"]
+    assert "Multiple official matter records" in ambiguous["answer"]
+
+    meeting = civic_store.get_source(saved.database, "newark-meeting-71")
+    query = "What agenda sources for ordinance 26-1443 are linked to this meeting?"
+    scoped = _answer(
+        saved,
+        query,
+        context_source_id=meeting["source_id"],
+        context_source_version=meeting["version"],
+    )
+    assert scoped["meeting_context"]["source_id"] == meeting["source_id"]
+    assert "November 24, 2026" in scoped["answer"]
+    assert "December 3, 2026" not in json.dumps(scoped)
+    stale = _answer(
+        saved,
+        query,
+        context_source_id=meeting["source_id"],
+        context_source_version=meeting["version"] + 1,
+    )
+    assert stale["insufficient_evidence"] and not stale["citation_ids"]
+
+
 @pytest.mark.parametrize(
     "question", ["Summarize this meeting", "When was this meeting?"]
 )

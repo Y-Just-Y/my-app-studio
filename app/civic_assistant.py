@@ -9,9 +9,10 @@ import time
 from zoneinfo import ZoneInfo
 
 from app import civic_ai, civic_briefings, civic_budget_policy
-from app import civic_documents, civic_live, civic_store
+from app import civic_documents, civic_graph, civic_live, civic_store
 
 MAX_CONTEXT_BYTES = 12_000
+MAX_CONTEXT_PASSAGES = 10
 MAX_TURN_SECONDS = 120
 TOOL_NAME = "read_newark_context"
 TOPICS = ("records", "meeting", "budget", "statistics", "weather")
@@ -242,7 +243,7 @@ def answer_source_cards(rows):
     return cards
 
 
-def _answer_context_cards(database, rows):
+def _with_agenda_stages(database, rows):
     stages = {
         row["metadata"]["agenda_item_source_id"]: row
         for row in civic_store.agenda_stage_chunks(database, rows)
@@ -253,7 +254,7 @@ def _answer_context_cards(database, rows):
         stage = stages.get(row["source_id"])
         if stage:
             selected.setdefault(stage["chunk_id"], stage)
-    return answer_source_cards(selected.values())
+    return list(selected.values())
 
 
 def _live_source(identifier, source, *, title, text, kind):
@@ -351,14 +352,27 @@ def _statistics(source, compare):
     ]
 
 
-def _record_context(database, values, retriever):
+def _record_context(database, values, retriever, question, notice):
     query = values["query"].strip()
-    if len(query) < 3:
-        return []
-    rows = (
-        retriever(query) if retriever else civic_store.search(database, query, limit=5)
-    )
-    return _answer_context_cards(database, rows[:5])
+    seeds = []
+    if len(query) >= 3:
+        seeds = (
+            retriever(query)
+            if retriever
+            else civic_store.search(database, query, limit=5)
+        )[:5]
+    graph_question = question or query
+    linked = civic_graph.expand(database, seeds, question=graph_question)
+    files = civic_graph.file_numbers(graph_question)
+    rows = [*seeds, *linked]
+    if len(files) == 1:
+        # Keep the directly requested file and its linked records ahead of other hits.
+        requested = [
+            row for row in rows if row["metadata"].get("matter_file") == files[0]
+        ]
+        rows = [*requested, *linked, *seeds]
+    packet = _linked_packet(_with_agenda_stages(database, rows), notice)
+    return {**packet, "record_seed_ids": [row["chunk_id"] for row in seeds]}
 
 
 def _budget_context(database):
@@ -388,7 +402,7 @@ def _meeting_context(database, identifier):
     rows = []
     if identifier:
         try:
-            rows = _answer_context_cards(
+            rows = _with_agenda_stages(
                 database, civic_briefings.evidence(database, identifier)
             )
         except ValueError:
@@ -437,6 +451,8 @@ def cached_source_cards(source, *, kind, compare_city="none"):
 def _bounded_passages(rows):
     selected = []
     for row in rows:
+        if len(selected) == MAX_CONTEXT_PASSAGES:
+            break
         if (
             len(json.dumps(selected + [row], ensure_ascii=False).encode())
             <= MAX_CONTEXT_BYTES
@@ -445,21 +461,40 @@ def _bounded_passages(rows):
     return selected
 
 
-def read_context(database, arguments, *, retriever=None):
+def _linked_packet(rows, notice):
+    by_id = {row["chunk_id"]: row for row in rows}
+    passages = _bounded_passages(answer_source_cards(rows))
+    while True:
+        graph = civic_graph.relationships([by_id[row["chunk_id"]] for row in passages])
+        packet = {
+            "source_passages": passages,
+            "knowledge_graph": graph,
+            "coverage_note": notice,
+        }
+        if (
+            not passages
+            or len(json.dumps(packet, ensure_ascii=False).encode()) <= MAX_CONTEXT_BYTES
+        ):
+            return packet
+        passages.pop()
+
+
+def read_context(database, arguments, *, retriever=None, question=""):
     """Dispatch one validated enum to fixed local reads; never use a supplied URL."""
     values = _arguments(json.dumps(arguments))
     topic = values["topic"]
     notice = "Selected evidence only. Missing records do not establish absence."
     if topic == "records":
-        rows = _record_context(database, values, retriever)
-    elif topic == "budget":
+        return _record_context(database, values, retriever, question, notice)
+    if topic == "meeting":
+        rows, notice = _meeting_context(database, values["meeting_id"])
+        return _linked_packet(rows, notice)
+    if topic == "budget":
         rows = _budget_context(database)
         notice = (
             "Reviewed selected budget extracts only. Preserve fiscal year, "
             "units and introduced/adoption status."
         )
-    elif topic == "meeting":
-        rows, notice = _meeting_context(database, values["meeting_id"])
     else:
         # Select one fixed provider; wider-economy feeds never enter the context.
         source = civic_live.snapshot(database)["sources"][
@@ -489,6 +524,7 @@ def _signature(context):
                 }
                 for row in context["source_passages"]
             ],
+            "knowledge_graph": context.get("knowledge_graph", []),
             "coverage_note": context["coverage_note"],
         }
     )
@@ -611,6 +647,12 @@ def _final_policy():
         "publication status, or the same item at another meeting. An agenda "
         "does not prove occurrence, votes or passage. An introduced budget "
         "does not prove adoption. "
+        "When knowledge_graph links support the answer, cite their indicated "
+        "evidence chunks. listed_at connects an agenda item to its meeting. "
+        "stage_documented_by connects the item to dated stage evidence. "
+        "same_matter connects occurrences of one legislative file. Each retains "
+        "its own date and stage. Use the exact requested date for a dated meeting "
+        "question and report gaps plainly. "
         "Keep the fiscal year and appropriation/reserve/tax definitions. "
         "Census numbers are survey estimates with margins of error, not live "
         "headcounts. Use provided server-calculated differences; "
@@ -623,6 +665,9 @@ def _final_policy():
 
 def _final_response(plan, context):
     identifiers = [row["chunk_id"] for row in context["source_passages"]]
+    evidence = {
+        key: value for key, value in context.items() if key != "record_seed_ids"
+    }
     return civic_ai.generate_response(
         {
             "instructions": _final_policy(),
@@ -632,7 +677,7 @@ def _final_response(plan, context):
                 {
                     "type": "function_call_output",
                     "call_id": plan["call"]["call_id"],
-                    "output": json.dumps(context, ensure_ascii=False),
+                    "output": json.dumps(evidence, ensure_ascii=False),
                 },
             ],
             "tools": [TOOL],
@@ -666,27 +711,52 @@ def _validated_final(response, identifiers):
     return civic_ai.validate_answer(civic_ai.response_text(response), identifiers)
 
 
-def _fresh_context(database, arguments, context):
+def _fresh_context(database, question, arguments, context):
     """Recheck local evidence only; never repeat a query embedding."""
     if arguments["topic"] == "records":
-        identifiers = [row["chunk_id"] for row in context["source_passages"]]
-        return {
-            "source_passages": _bounded_passages(
-                _answer_context_cards(
-                    database, civic_store.get_chunks(database, identifiers)
-                )
+        return read_context(
+            database,
+            arguments,
+            question=question,
+            retriever=lambda _query: civic_store.get_chunks(
+                database, context["record_seed_ids"]
             ),
-            "coverage_note": context["coverage_note"],
-        }
+        )
     return read_context(database, arguments)
+
+
+def _file_gap(database, question, arguments, context):
+    """Detect an absent or conflicting explicit file without generation."""
+    files = civic_graph.file_numbers(question)
+    topic = arguments["topic"]
+    if topic not in ("records", "meeting") or len(files) != 1:
+        return None
+    number = files[0]
+    if not any(
+        row["kind"] in ("agenda_item", "agenda_stage")
+        and row["metadata"].get("matter_file") == number
+        for row in context["source_passages"]
+    ):
+        return f"The selected saved Newark records do not show agenda file {number}."
+    meeting = arguments["meeting_id"] if topic == "meeting" else None
+    ledger = civic_graph.ordinance_context(database, number, meeting_source_id=meeting)
+    if ledger and ledger["ambiguous"]:
+        return (
+            f"Saved Newark records disagree about which measure is file {number}. "
+            "I can't combine those entries into one legislative history."
+        )
+    return None
 
 
 def _complete_answer(database, question, turn, response):
     context = turn["context"]
     identifiers = [row["chunk_id"] for row in context["source_passages"]]
     result = _validated_final(response, identifiers)
-    fresh = _fresh_context(database, turn["plan"]["arguments"], context)
-    if _signature(fresh) != turn["signature"]:
+    arguments = turn["plan"]["arguments"]
+    fresh = _fresh_context(database, question, arguments, context)
+    if _signature(fresh) != turn["signature"] or _file_gap(
+        database, question, arguments, fresh
+    ):
         raise EvidenceChanged(
             "Source evidence changed while answering. "
             "Submit a new question to use the current records."
@@ -713,7 +783,12 @@ def answer(database, question, *, retriever=None):
         return refusal
     plan = _plan(database, question)
     _check_stage_time(started)
-    context = read_context(database, plan["arguments"], retriever=retriever)
+    context = read_context(
+        database, plan["arguments"], retriever=retriever, question=question
+    )
+    gap = _file_gap(database, question, plan["arguments"], context)
+    if gap:
+        return declined(gap, reason="unverified_file")
     if not context["source_passages"]:
         return declined(
             "The selected saved Newark sources do not provide enough evidence. "
