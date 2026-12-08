@@ -1,0 +1,12 @@
+{% set check = (live|default({})).get('legistar_status', {}) %}
+<section id="legistar-status" class="legistar-status" aria-labelledby="legistar-status-title">
+  <div class="legistar-status-heading">
+    <h2 id="legistar-status-title">Newark Legistar calendar status</h2>
+    <a href="{{ check.get('url') or 'https://newark.legistar.com/Calendar.aspx' }}" target="_blank" rel="noopener noreferrer">Open the city calendar ↗</a>
+  </div>
+  <div data-legistar-observation="{{ check.get('status', 'unverified') }}|{{ check.get('checked_at') or '' }}">
+    <strong class="legistar-state" data-state="{{ check.get('status', 'unverified') }}">{{ check.get('label') or 'Status unverified' }}</strong>
+    {% if check.get('detail') %}<p class="legistar-detail">{{ check.detail }}</p>{% endif %}
+    <p class="legistar-check-time">{% if check.get('checked_at') %}Last checked <time datetime="{{ check.checked_at }}">{{ check.checked_at|civic_time }}</time>{% else %}Awaiting the first check from Civic.{% endif %}</p>
+  </div>
+</section>

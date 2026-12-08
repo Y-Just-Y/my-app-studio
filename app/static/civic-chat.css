@@ -171,9 +171,36 @@
   margin-top: 20px;
 }
 
-.answer-evidence h3 {
-  font-size: 1rem;
-  letter-spacing: -.02em;
+.evidence-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.evidence-toggle::after {
+  content: "";
+  width: .4rem;
+  height: .4rem;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.evidence-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evidence-toggle::after { transition: transform 150ms ease; }
 }
 
 .answer-evidence .citation-list {
@@ -195,6 +222,7 @@
   font-weight: 700;
   cursor: pointer;
 }
+.evidence-toggle:focus-visible,
 .answer-evidence summary:focus-visible,
 [data-civic-chat] .answer-details summary:focus-visible {
   outline: 3px solid var(--accent);

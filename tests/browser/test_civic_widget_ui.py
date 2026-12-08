@@ -113,7 +113,7 @@ def test_widget_open_close_focus_and_mobile_make_no_chat_request(page):
 
 
 def test_widget_free_answer_top_source_and_inert_internal_reader_links(page):
-    """Free replies preserve source dates and initially expose only the best source."""
+    """Citations open in two steps without changing the answer or making a request."""
     network = _mount(page, path="/briefings", signed_in=False)
     _open(page)
     result = _answer()
@@ -155,6 +155,12 @@ def test_widget_free_answer_top_source_and_inert_internal_reader_links(page):
     }
     sources = page.locator(".citation-list > li")
     expect(sources).to_have_count(3)
+    toggle = page.get_by_role("button", name="Click to show evidence", exact=True)
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(sources.first).to_be_hidden()
+    expect(page.locator(".chat-message.assistant .message-text")).to_be_visible()
+    toggle.press("Space")
+    expect(page.get_by_role("button", name="Click to hide evidence")).to_be_focused()
     expect(sources.first).to_be_visible()
     expect(sources.nth(1)).to_be_hidden()
     expect(
@@ -175,6 +181,7 @@ def test_widget_free_answer_top_source_and_inert_internal_reader_links(page):
     )
     page.get_by_text("Show 2 more sources", exact=True).click()
     expect(sources.nth(1)).to_be_visible()
+    expect(page.get_by_text("Show fewer sources", exact=True)).to_be_visible()
     expect(
         sources.nth(2).get_by_role("link", name="Controlled Census fixture")
     ).to_have_attribute(
@@ -184,6 +191,12 @@ def test_widget_free_answer_top_source_and_inert_internal_reader_links(page):
     assert page.locator('.chat-transcript a[href^="javascript:"]').count() == 0
     assert page.evaluate("window.widgetInjected === undefined")
     assert network.allowance_checks == 0
+    page.get_by_role("button", name="Click to hide evidence").press("Enter")
+    expect(sources.first).to_be_hidden()
+    toggle.click()
+    expect(sources.first).to_be_visible()
+    expect(sources.nth(1)).to_be_hidden()
+    assert len(network.posts) == 1
     _assert_clean(network)
     page.set_viewport_size({"width": 390, "height": 844})
     target = "/sources/records/newark-meeting-302235?version=1&chunk=newark-meeting-302235-v1-001"

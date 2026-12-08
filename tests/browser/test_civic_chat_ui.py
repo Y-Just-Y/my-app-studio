@@ -283,11 +283,14 @@ def test_free_meeting_followups_update_and_restore_the_conversation(page, path):
         "mode": "search",
     }
 
-    # Both chat views keep the short answer and citation visible without the excerpt.
+    # Both views lead with the answer. Citations and longer excerpts open on demand.
     answer = page.locator(".chat-message.assistant").last
     expect(answer.locator(".message-text")).to_have_text(reply["answer"])
+    expect(answer.get_by_text("Saved excerpts", exact=True)).to_be_hidden()
+    answer.get_by_role("button", name="Click to show evidence").click()
     expect(answer.get_by_role("link", name="Controlled Census fixture")).to_be_visible()
-    expect(answer.locator(".answer-evidence .source-excerpt")).to_have_count(0)
+    expect(answer.locator(".citation-list .source-excerpt")).to_have_count(0)
+    expect(answer.get_by_text("Show 1 more source", exact=True)).to_have_count(0)
     saved = answer.locator(".answer-details summary")
     excerpt = answer.locator(".answer-details p")
     expect(saved).to_have_text("Saved excerpts")
@@ -556,6 +559,7 @@ def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_valu
     question.fill("Find the latest council meeting")
     question.press("Enter")
     expect(page.locator(".message-mode")).to_have_count(1)
+    page.get_by_role("button", name="Click to show evidence").click()
     question.fill("Keep my unsent follow-up exactly here")
     mode = page.get_by_label("Answer mode", exact=True)
     mode.select_option(mode_value)
@@ -570,6 +574,9 @@ def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_valu
         "Controlled meeting"
     )
     expect(page.locator(".evidence-panel")).to_be_visible()
+    expect(page.locator(".citation-list a").first).to_be_hidden()
+    page.get_by_role("button", name="Click to show evidence").click()
+    expect(page.locator(".citation-list a").first).to_be_visible()
     expect(page.locator("[data-widget-dialog]")).to_have_count(0)
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 844})
@@ -660,7 +667,11 @@ def test_typed_summary_followup_preserves_source_citations(page, path, mode_valu
     assert "context_source_id" not in network.posts[-1]
     answer = page.locator(".chat-message.assistant").last
     expect(answer.locator(".message-text")).to_have_text(followup["answer"])
+    expect(answer.locator(".citation-list a").first).to_be_hidden()
+    answer.get_by_role("button", name="Click to show evidence").click()
     expect(answer.get_by_role("link", name="Controlled Census fixture")).to_be_visible()
+    first_answer = page.locator(".chat-message.assistant").first
+    expect(first_answer.locator(".citation-list a").first).to_be_hidden()
     expect(answer.locator(".message-mode")).to_contain_text(
         "AI-generated" if mode_value == "ai" else "Summary of the previous answer"
     )
@@ -733,6 +744,9 @@ def test_anonymous_source_search_has_dated_inert_evidence(page):
     assert len(network.posts) == 1
     assert network.posts[0]["mode"] == "search"
     assert "request_token" not in network.posts[0]
+    expect(page.locator(".citation-list > li").first).to_be_hidden()
+    expect(page.get_by_text("Show 2 more sources", exact=True)).to_be_hidden()
+    page.get_by_role("button", name="Click to show evidence").press("Enter")
     expect(page.locator('#answer-mode option[value="ai"]')).to_be_disabled()
     expect(page.locator("[data-source-period]").first).to_have_text(
         "Source period: 2025 ACS 1-year estimates"

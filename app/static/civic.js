@@ -33,6 +33,7 @@
   let meetingContext = null;
   let pendingReply = null;
   let pendingMode = null;
+  let evidenceCount = 0;
   class RequestProblem extends Error {}
 
   function count(value) {
@@ -310,33 +311,54 @@
     return item;
   }
 
-  function evidence(parent, sources, showPrimaryExcerpt) {
-    if (!Array.isArray(sources)) return;
-    const valid = sources.filter((source) => source && typeof source === "object" && !Array.isArray(source));
-    if (!valid.length) return;
-    const section = document.createElement("section");
+  function evidence(parent, sources, showPrimaryExcerpt, excerpts) {
+    const valid = Array.isArray(sources)
+      ? sources.filter((source) => source && typeof source === "object" && !Array.isArray(source))
+      : [];
+    if (!valid.length && !excerpts) return;
+    const section = document.createElement("div");
     section.className = "answer-evidence";
     section.setAttribute("data-answer-evidence", "");
-    const heading = document.createElement("h3");
-    heading.textContent = "Check the evidence";
-    section.append(heading);
-    const list = document.createElement("ol");
-    list.className = "citation-list";
-    list.append(sourceItem(valid[0], showPrimaryExcerpt));
-    section.append(list);
+    const panel = document.createElement("div");
+    panel.id = question.id + "-evidence-" + (++evidenceCount);
+    panel.hidden = true;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "evidence-toggle";
+    toggle.setAttribute("aria-controls", panel.id);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "Click to show evidence";
+    toggle.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute("aria-expanded", String(!panel.hidden));
+      toggle.textContent = panel.hidden ? "Click to show evidence" : "Click to hide evidence";
+      if (panel.hidden) panel.querySelectorAll("details[open]").forEach((details) => { details.open = false; });
+    });
+    section.append(toggle, panel);
+    if (valid.length) {
+      const list = document.createElement("ol");
+      list.className = "citation-list";
+      list.append(sourceItem(valid[0], showPrimaryExcerpt));
+      panel.append(list);
+    }
     if (valid.length > 1) {
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       const additional = valid.length - 1;
-      summary.textContent = "Show " + additional + " more source" + (additional === 1 ? "" : "s");
+      const label = "Show " + additional + " more source" + (additional === 1 ? "" : "s");
+      summary.textContent = label;
+      details.addEventListener("toggle", () => {
+        summary.textContent = details.open ? "Show fewer sources" : label;
+      });
       details.append(summary);
       const remaining = document.createElement("ol");
       remaining.className = "citation-list";
       remaining.start = 2;
       valid.slice(1).forEach((source) => remaining.append(sourceItem(source)));
       details.append(remaining);
-      section.append(details);
+      panel.append(details);
     }
+    savedExcerpts(panel, excerpts);
     parent.append(section);
   }
 
@@ -357,8 +379,7 @@
     const generated = replyMode === "ai" && Boolean(text(result.model));
     paragraph(item, replyLabel(result, replyMode), "message-mode");
     const detailsText = text(result.answer_details);
-    evidence(item, result.sources, !generated && !detailsText);
-    savedExcerpts(item, detailsText);
+    evidence(item, result.sources, !generated && !detailsText, detailsText);
     if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
     if (readingLatest) showTurnStart(item);
   }

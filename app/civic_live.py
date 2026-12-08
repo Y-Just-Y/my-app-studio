@@ -13,7 +13,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 from app import civic_live_council, civic_live_economy, civic_live_weather
-from app import civic_live_world
+from app import civic_legistar_status, civic_live_world
 from app.civic_live_http import ERRORS, LiveSourceError
 from app.private_files import private_file
 
@@ -484,6 +484,7 @@ def snapshot(database, *, now=None, schedule_configured=None):
             for identifier in MANIFEST
         },
         "coverage": coverage,
+        "legistar_status": civic_legistar_status.read(database, instant),
         "schedule_configured": (
             os.getenv("CIVIC_LIVE_SCHEDULE") == "enabled"
             if schedule_configured is None

@@ -35,6 +35,7 @@
     <div><p class="eyebrow">From a record to a draft</p><h2 id="next-title">Your city. Your starting point.</h2><p>Choose a saved council meeting, prepare a cited briefing and share your draft for a closer read.</p><a class="text-link" href="/briefings">Open the briefing desk</a></div>
     <div class="account-preview">{% if features.accounts %}<h3>Your member space</h3><p>Use your own Civic account to save a draft and share read access.</p>{% if current_user %}<a class="text-link" href="/dashboard">Open your member space</a>{% else %}<a class="text-link" href="/signup">Create your account</a>{% endif %}{% else %}<span class="badge">Member access</span><h3>Your member space</h3><p>Account access is not available in this version.</p>{% endif %}</div>
   </section>
+  {% include "civic_legistar_status.html" %}
 </div>
 <script src="{{ asset_url('civic-live.js') }}" defer></script>
 <script src="{{ asset_url('dashboard-layout.js') }}" defer></script>

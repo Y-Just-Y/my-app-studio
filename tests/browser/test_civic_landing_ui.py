@@ -218,3 +218,37 @@ def test_layout_controls_follow_all_seven_sections_and_preview_still_reorders(
     ).to_have_attribute("href", "/settings/dashboard")
     assert not any(method == "POST" for method, _ in network.requests)
     assert not network.errors and not network.csp
+
+
+def test_legistar_status_refresh_keeps_calendar_link_focused(page, client, monkeypatch):
+    """Update the footer from a saved observation without starting a check."""
+    snapshot = civic_live.snapshot
+    check = {
+        "status": "available",
+        "label": "Available",
+        "detail": "The calendar page responded.",
+        "checked_at": "2026-12-08T20:40:00+00:00",
+        "url": "https://newark.legistar.com/Calendar.aspx",
+    }
+    monkeypatch.setattr(
+        civic_live,
+        "snapshot",
+        lambda database: {**snapshot(database), "legistar_status": check.copy()},
+    )
+    network = _mount(page, client, monkeypatch)
+    status = page.get_by_role("region", name="Newark Legistar calendar status")
+    expect(status).to_have_attribute("id", "legistar-status")
+    expect(status.locator(".legistar-state")).to_have_text("Available")
+    expect(status.locator("time")).to_have_text("Dec 8, 2026 · 3:40 PM EST")
+    link = status.get_by_role("link", name="Open the city calendar")
+    expect(link).to_have_attribute("href", check["url"])
+    link.focus()
+    check.update(
+        status="overdue", label="Check overdue", detail="Awaiting a new check."
+    )
+    with page.expect_response(lambda result: result.url.endswith("/live-dashboard")):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(status.locator(".legistar-state")).to_have_text("Check overdue")
+    expect(link).to_be_focused()
+    expect(status.locator("time")).to_have_attribute("datetime", check["checked_at"])
+    assert not network.errors and not network.csp

@@ -10,8 +10,9 @@ a new Canvas submission.
 ## What changes
 
 The [shorter reply update](https://github.com/Y-Just-Y/my-app-studio/issues/26)
-puts the saved fact or agenda topic first. **Saved excerpts** opens longer
-source wording in both chat views, and the primary citation stays visible.
+puts the saved fact or agenda topic first. In both chat views, **Click to show
+evidence** reveals the primary citation and offers the remaining sources when
+available. **Saved excerpts** opens longer source wording when supplied.
 Try **“When and where was the November 24 council meeting scheduled?”** followed
 by **“What about towing?”** The answer identifies ordinance 26-1443 and uses the
 agenda stage documented for that meeting date. A caveat explains what the listing

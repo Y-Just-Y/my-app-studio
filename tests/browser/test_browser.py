@@ -190,6 +190,9 @@ def test_civic_source_search_in_real_browser(page, server):
         "From saved records · no AI call"
     )
     citation = page.locator(".citation-list a").first
+    expect(citation).to_be_hidden()
+    page.get_by_role("button", name="Click to show evidence").click()
+    expect(citation).to_be_visible()
     expect(citation).to_have_attribute(
         "href",
         "/sources/records/browser-fixture-council?version=1&chunk=browser-fixture-council-v1-001",
@@ -202,6 +205,9 @@ def test_civic_source_search_in_real_browser(page, server):
         "Insufficient evidence · no supported answer"
     )
     expect(page.locator(".chat-message.assistant").last).not_to_contain_text("12:30 PM")
+    expect(
+        page.locator(".chat-message.assistant").last.locator("[data-answer-evidence]")
+    ).to_have_count(0)
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 

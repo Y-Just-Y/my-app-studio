@@ -14,6 +14,14 @@ is required for the live state. The public-data worker checks that listing on th
 existing five-minute schedule. The separate local cache expires after 12 minutes.
 The date and time of a meeting never establish whether it is in progress.
 
+The [Legistar status checker](https://civic.lwdgyasteri.com/#legistar-status) at the
+bottom of the homepage shows whether Civic’s worker could open Newark’s public
+calendar and when it last checked. The worker checks the calendar page on its
+five-minute schedule. A city response that restricts the checker gets its own
+**Check blocked** status. After 12 minutes without a fresh observation the display
+reads **Check overdue**. The public API exposes the same timestamp and label in
+`legistar_status`. Agenda-import freshness is measured separately.
+
 Ask Newark and the dashboard use the same council schedule. They select the earliest
 upcoming event across saved meeting listings and the reviewed annual calendar. A
 date-specific change or cancellation overrides a matching annual slot. Requests

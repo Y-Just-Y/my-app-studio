@@ -124,7 +124,6 @@
 .civic-widget-body .question-submit { display: flex; flex-direction: column; gap: 10px; }
 .civic-widget-body .question-submit .button { width: 100%; font-size: 1rem; }
 .civic-widget-body .answer-evidence .citation-list { padding-left: 20px; }
-.civic-widget-body .answer-evidence h3 { font-size: 1rem; }
 .civic-widget-body .source-excerpt { max-height: none; }
 
 .civic-widget a:focus-visible,

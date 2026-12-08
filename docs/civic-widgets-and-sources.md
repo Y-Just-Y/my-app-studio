@@ -18,9 +18,10 @@ Verification receipts below distinguish implementation from hosted results.
    the next council meeting?”, “What is Newark's population?” or “What is the
    introduced Newark budget for 2026?” These requests do not call a model.
    Unsupported questions keep an evidence gap rather than inventing an answer.
-3. The strongest source is visible first. **Show N more sources** reveals the
-   other candidates. Select a source title for a readable internal source page;
-   **Official source** and each reader's prominent original link reach the publisher.
+3. The answer appears with its evidence folded. **Click to show evidence** opens
+   the first citation. If there are more, **Show N more sources** opens the rest.
+   Select a source title to read the saved passage or **Official source** to visit
+   the publisher. The widget and full chat use the same controls.
 4. Sign in, select **Customize dashboard**, then use **Up**, **Down**, **Width**
    and **Hide**. Choose **Save layout** or **Cancel changes**. **Dashboard settings**
    lists every section, including hidden ones; select its Show checkbox to restore

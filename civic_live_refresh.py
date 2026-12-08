@@ -9,7 +9,13 @@ import sqlite3
 
 from dotenv import dotenv_values
 
-from app import civic_conversation, civic_landing_webcast, civic_live, civic_store
+from app import (
+    civic_conversation,
+    civic_landing_webcast,
+    civic_legistar_status,
+    civic_live,
+    civic_store,
+)
 from app.private_files import private_file
 
 ROOT = Path(__file__).resolve().parent
@@ -47,6 +53,7 @@ def main(argv=None):
             census_key=_census_key(args.database),
         )
         if not args.source:
+            civic_legistar_status.refresh(args.database)
             civic_landing_webcast.refresh(args.database)
             civic_conversation.prune(args.database)
         public = civic_live.snapshot(args.database)
@@ -54,6 +61,7 @@ def main(argv=None):
             "status": report["status"],
             "updated_ids": report.get("updated_ids", []),
             "skipped_ids": report.get("skipped_ids", []),
+            "legistar_status": public["legistar_status"],
             "sources": {
                 name: {
                     key: value.get(key)

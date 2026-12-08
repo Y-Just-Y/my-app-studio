@@ -136,6 +136,12 @@
         currentReadings.replaceWith(nextReadings);
         bindClock();
       }
+      const calendarCheck = document.querySelector("[data-legistar-observation]");
+      const updatedCheck = parsed.querySelector("[data-legistar-observation]");
+      if (calendarCheck && updatedCheck && !updatedCheck.querySelector("script, iframe, object, embed")
+          && calendarCheck.dataset.legistarObservation !== updatedCheck.dataset.legistarObservation) {
+        calendarCheck.replaceWith(updatedCheck);
+      }
       const focusInside = document.activeElement && dashboard.contains(document.activeElement);
       const ownerChanged = incoming.dataset.layoutOwner !== dashboard.dataset.layoutOwner;
       const editing = dashboard.dataset.layoutEditing === "true";
