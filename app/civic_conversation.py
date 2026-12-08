@@ -4,7 +4,6 @@ from contextlib import closing, contextmanager
 import hashlib
 import hmac
 import json
-import os
 import re
 import secrets
 import sqlite3
@@ -71,11 +70,11 @@ def _connect(request):
         raise ValueError("Invalid private conversation store.")
     if not path.exists():
         try:
-            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            path.touch(mode=0o600, exist_ok=False)
         except FileExistsError:
-            pass
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("Invalid private conversation store.") from None
         else:
-            os.close(descriptor)
             private_file(path)
     connection = sqlite3.connect(path, timeout=5)
     connection.row_factory = sqlite3.Row
