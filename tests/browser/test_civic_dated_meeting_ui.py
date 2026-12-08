@@ -21,6 +21,7 @@ def test_numeric_date_switches_profile_and_preserves_graph_evidence_in_full_view
         ("newark-meeting-8802", "meeting", 8802, "2026-12-02", "December 2 meeting"),
         ("newark-agenda-8803", "agenda_item", 8802, "2026-12-02", "Park repairs"),
         ("newark-agenda-8804", "agenda_item", 8802, "2026-12-01", "Other date"),
+        ("newark-agenda-8805", "agenda_item", 8802, "2026-12-02", "Bridge lighting"),
     ):
         documents.append(
             {
@@ -49,6 +50,7 @@ def test_numeric_date_switches_profile_and_preserves_graph_evidence_in_full_view
     assert set(saved["citation_ids"]) == {
         "newark-meeting-8802-v1-001",
         "newark-agenda-8803-v1-001",
+        "newark-agenda-8805-v1-001",
     }
     expect(context).to_have_attribute("href", "/meetings/newark-meeting-8802")
     page.get_by_role("link", name="Full view", exact=True).click()
@@ -58,10 +60,20 @@ def test_numeric_date_switches_profile_and_preserves_graph_evidence_in_full_view
     expect(reply_text).to_contain_text("Park repairs")
     expect(context).to_have_attribute("href", "/meetings/newark-meeting-8802")
     page.get_by_role("button", name="Click to show evidence").click()
-    page.get_by_text("Show 1 more source", exact=True).click()
+    page.get_by_text("Show 2 more sources", exact=True).click()
     expect(
         page.locator('.citation-list a[href*="newark-agenda-8803"]').first
     ).to_be_visible()
+    field.fill("Can you summarize that?")
+    with page.expect_response(server.url + "/api/civic/chat") as summary:
+        field.press("Enter")
+    brief = summary.value.json()
+    assert brief["retrieval"] == "previous_answer"
+    assert brief["model"] is None
+    assert brief["citation_ids"] == saved["citation_ids"]
+    expect(reply_text.last).to_contain_text("Park repairs")
+    expect(reply_text.last).to_contain_text("Bridge lighting")
+    expect(reply_text.last).to_contain_text("does not confirm")
     field.fill("What about park repairs?")
     with page.expect_response(server.url + "/api/civic/chat") as topic:
         field.press("Enter")

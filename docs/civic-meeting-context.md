@@ -105,6 +105,19 @@ appeared earlier. Saved-record mode shortens the reply using the existing text.
 AI mode uses the configured model and the account’s existing allowance. Both
 modes keep the dates and qualifications relevant to the answer.
 
+For a two-turn check, ask **“what 12/2/26 meeting about”**, then **“Can you
+summarize that?”** A complete recap covers both ordinance 26-1538 on roadways
+and addresses and ordinance 26-1613 on the Block 5090 redevelopment plan.
+These saved records support agenda topics. An outcome requires separate evidence.
+
+The free recap keeps each agenda bullet, its file number and any documented
+stage while shortening repeated wording. A paid recap asks the model for a
+short point with a citation for each agenda file named in the previous answer.
+Each file’s citation must come from its own previously cited item. The server
+checks the returned points before displaying them. When the records belong to
+one dated agenda, the server includes the meeting citation, date and evidence
+limit. Generating the paid recap uses one model request.
+
 While waiting, animated dots accompany a message indicating saved-record search
 or AI generation. Reduced-motion settings keep the dots still.
 

@@ -114,6 +114,15 @@ def guarded(settings, monkeypatch):
                 "citation_ids": [rows[0]["chunk_id"]],
                 "insufficient_evidence": False,
             }
+            if payload["text"]["format"]["name"] == "newark_reply_summary":
+                answer = {
+                    "points": [
+                        {
+                            "text": "The meeting was scheduled in the Council Chamber.",
+                            "citation_id": rows[0]["chunk_id"],
+                        }
+                    ]
+                }
             output = [
                 {
                     "type": "message",
