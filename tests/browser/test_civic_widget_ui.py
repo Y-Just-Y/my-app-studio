@@ -102,12 +102,16 @@ def test_widget_open_close_focus_and_mobile_make_no_chat_request(page):
         == 0
     )
     _open(page)
-    with page.expect_response(ORIGIN + "/api/civic/conversation/draft"):
-        question.fill("Keep this draft after I reload")
+    latest_draft = "Keep this draft after I reload"
+    with page.expect_response(
+        lambda response: response.url == ORIGIN + "/api/civic/conversation/draft"
+        and response.request.post_data_json["draft"] == latest_draft
+    ):
+        question.fill(latest_draft)
     page.reload()
     expect(page.locator("[data-widget-dialog]")).to_be_hidden()
     _open(page)
-    expect(question).to_have_value("Keep this draft after I reload")
+    expect(question).to_have_value(latest_draft)
     assert network.posts == []
     _assert_clean(network)
 
