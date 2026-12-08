@@ -55,7 +55,7 @@ def test_enter_sends_once_and_shift_enter_preserves_newlines(page, path):
 
 
 def test_widget_open_close_focus_and_mobile_make_no_chat_request(page):
-    """Opening is local, Escape restores focus, and drafts live only on this page."""
+    """Opening stays local, Escape restores focus, and an edited draft survives reload."""
     network = _mount(
         page,
         path="/",
@@ -101,10 +101,13 @@ def test_widget_open_close_focus_and_mobile_make_no_chat_request(page):
         )
         == 0
     )
+    _open(page)
+    with page.expect_response(ORIGIN + "/api/civic/conversation/draft"):
+        question.fill("Keep this draft after I reload")
     page.reload()
     expect(page.locator("[data-widget-dialog]")).to_be_hidden()
     _open(page)
-    expect(question).to_have_value("")
+    expect(question).to_have_value("Keep this draft after I reload")
     assert network.posts == []
     _assert_clean(network)
 

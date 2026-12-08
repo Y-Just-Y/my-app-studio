@@ -9,7 +9,7 @@ import sqlite3
 
 from dotenv import dotenv_values
 
-from app import civic_landing_webcast, civic_live, civic_store
+from app import civic_conversation, civic_landing_webcast, civic_live, civic_store
 from app.private_files import private_file
 
 ROOT = Path(__file__).resolve().parent
@@ -48,6 +48,7 @@ def main(argv=None):
         )
         if not args.source:
             civic_landing_webcast.refresh(args.database)
+            civic_conversation.prune(args.database)
         public = civic_live.snapshot(args.database)
         result = {
             "status": report["status"],

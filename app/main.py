@@ -19,6 +19,7 @@ from app import (
     branding,
     civic_access,
     civic_briefings,
+    civic_conversation,
     civic_landing,
     civic_live,
     civic_live_format,
@@ -31,6 +32,7 @@ from app import (
 )
 from app.features import (
     accounts,
+    conversation,
     briefings,
     civic,
     portfolio,
@@ -109,6 +111,10 @@ def create_app(settings=None):
     application.state.live_reload = (
         settings.mode == "development" and os.getenv("STUDIO_LIVE_RELOAD", "1") == "1"
     )
+    application.state.templates.env.globals["civic_conversation_state"] = (
+        civic_conversation.state
+    )
+    application.include_router(conversation.router)
     application.include_router(accounts.router)
     application.include_router(roles.router)
     application.include_router(civic.router)

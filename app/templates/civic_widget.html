@@ -3,9 +3,8 @@
 {% set access_state = access.state if current_user else 'login_required' %}
 <div class="civic-widget" data-civic-widget>
   <button class="civic-widget-launcher" type="button" data-widget-launcher aria-label="Open Ask Newark" aria-controls="civic-widget-dialog" aria-expanded="false" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></svg><span>Ask Newark</span></button>
-  <div class="civic-widget-backdrop" data-widget-backdrop hidden aria-hidden="true"></div>
   <section class="civic-widget-dialog" id="civic-widget-dialog" data-widget-dialog role="dialog" aria-modal="false" aria-labelledby="civic-widget-title" tabindex="-1" hidden>
-    <header class="civic-widget-heading"><div><h2 id="civic-widget-title">Ask Newark</h2><p>Saved records first. AI is optional.</p></div><div class="civic-widget-tools"><a href="/ask" data-widget-expand aria-controls="civic-widget-dialog" aria-expanded="false">Full view</a><button type="button" data-widget-close aria-label="Close chat">Close <span aria-hidden="true">×</span></button></div></header>
+    <header class="civic-widget-heading"><div><h2 id="civic-widget-title">Ask Newark</h2><p>Saved records first. AI is optional.</p></div><div class="civic-widget-tools"><a href="/ask" data-widget-expand>Full view</a><button type="button" data-widget-close aria-label="Close chat">Close <span aria-hidden="true">×</span></button></div></header>
     <div class="civic-widget-body" data-civic-chat data-chat-compact
          data-ai-authenticated="{{ 'true' if current_user else 'false' }}"
          data-ai-state="{{ access_state }}"
@@ -15,7 +14,6 @@
          data-ai-retry-after-seconds="{{ access.retry_after_seconds if access.retry_after_seconds is not none else '' }}">
       {% with compact=true, chat_prefix='widget-' %}{% include 'civic_chat_panel.html' %}{% endwith %}
     </div>
-    <p class="civic-widget-memory">Full view keeps this conversation on this page. Reloading or leaving clears it.</p>
   </section>
   <noscript><a class="civic-widget-fallback" href="/ask">Open Ask Newark</a></noscript>
 </div>

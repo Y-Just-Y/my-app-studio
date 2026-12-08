@@ -9,7 +9,16 @@ meeting and turn its saved evidence into a private, editable briefing draft.
 AI assists the implementation and checks. This feature does not establish Juan's
 own implementation or review contribution.
 
-## Use the desk
+## Meeting collection and presentation · December 8, 2026
+
+Open **Briefing desk** to browse saved council records and published briefings.
+The featured card links directly to a meeting profile. Signed-in users can
+select **Draft from this meeting** to open the form with that meeting selected.
+**Your briefings** lists owned drafts and assigned reviews. The public list and
+the editor use the same site navigation and device-aware palette as the dashboard.
+Heading, chat and card transitions follow the device's reduced-motion setting.
+
+## Original draft workflow
 
 1. Open [Briefing desk](https://civic.lwdgyasteri.com/briefings) and sign in with
    your own Civic account. A GitHub account does not also sign you into Civic.

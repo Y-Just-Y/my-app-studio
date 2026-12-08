@@ -17,7 +17,6 @@
   const login = root.querySelector("[data-ai-login]");
   const refresh = root.querySelector("[data-refresh-allowance]");
   const examples = [...root.querySelectorAll("[data-question]")];
-  const meetingTools = [...root.querySelectorAll("[data-meeting-tool]")];
   const meetingPanel = root.querySelector("[data-meeting-context]");
   const meetingLink = root.querySelector("[data-meeting-context-link]");
   const clearMeeting = root.querySelector("[data-clear-meeting-context]");
@@ -97,7 +96,6 @@
     if (meetingContext) meetingLink.setAttribute("href", meetingContext.profile_url);
     else meetingLink.removeAttribute("href");
     clearMeeting.disabled = inFlight || refreshing;
-    root.querySelector("[data-meeting-followup-help]").hidden = mode.value !== "search";
   }
 
   const meetingSeed = root.querySelector("[data-meeting-seed]");
@@ -120,7 +118,6 @@
     aiOption.disabled = access.state !== "available";
     mode.disabled = inFlight;
     examples.forEach((button) => { button.disabled = inFlight; });
-    meetingTools.forEach((button) => { button.disabled = inFlight || refreshing; });
     refresh.disabled = inFlight || refreshing;
     submit.disabled = inFlight || refreshing || (mode.value === "ai" && access.state !== "available");
     submit.textContent = inFlight
@@ -179,6 +176,13 @@
     return element;
   }
 
+  function replyLabel(result, mode) {
+    if (result.insufficient_evidence) return "Insufficient evidence · no supported answer";
+    if (mode === "ai" && text(result.model)) return "AI-generated · " + result.model;
+    if (result.retrieval === "previous_answer") return "Summary of the previous answer · no AI call";
+    return "From saved records · no AI call";
+  }
+
   function message(role, value) {
     const item = document.createElement("li");
     item.className = "chat-message " + role;
@@ -186,6 +190,12 @@
     paragraph(item, value, "message-text");
     transcript.append(item);
     return item;
+  }
+
+  // Move only the transcript. Leave the page position and keyboard focus alone.
+  function showTurnStart(turn) {
+    if (!turn || !transcript.clientHeight || transcript.contains(document.activeElement)) return;
+    transcript.scrollTop += turn.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
   }
 
   function clearPending() {
@@ -208,9 +218,13 @@
     for (let index = 0; index < 3; index += 1) dots.append(document.createElement("span"));
     pendingReply.append(dots);
     transcript.append(pendingReply);
+    showTurnStart(pendingReply);
   }
 
-  root.addEventListener("civic:chat-view-changed", showPending);
+  root.addEventListener("civic:chat-view-changed", () => {
+    showPending();
+    if (!inFlight) showTurnStart(transcript.lastElementChild);
+  });
 
   function sourceDate(parent, label, value, marker) {
     const line = paragraph(parent, label + ": " + dateLabel(value), "source-line");
@@ -337,21 +351,172 @@
     parent.append(details);
   }
 
+  function renderReply(result, replyMode) {
+    const readingLatest = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 80;
+    const item = message("assistant", text(result.answer, "No supported answer was returned."));
+    const generated = replyMode === "ai" && Boolean(text(result.model));
+    paragraph(item, replyLabel(result, replyMode), "message-mode");
+    const detailsText = text(result.answer_details);
+    evidence(item, result.sources, !generated && !detailsText);
+    savedExcerpts(item, detailsText);
+    if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
+    if (readingLatest) showTurnStart(item);
+  }
+
+  const historyNode = root.querySelector("[data-conversation-state]");
+  const saved = historyNode ? JSON.parse(historyNode.textContent) : null;
+  const clearChat = root.querySelector("[data-clear-conversation]");
+  let lastReplyID = null;
+  let saveTimer;
+  let csrfRequest = null;
+  let csrfValue = null;
+  let saveQueue = Promise.resolve();
+  let dirty = false;
+  let navigating = false;
+
+  function validTurn(value) {
+    return typeof value === "string" && /^[0-9a-f]{32}$/.test(value) ? value : null;
+  }
+
+  function csrfToken() {
+    if (!csrfRequest) {
+      csrfRequest = fetch("/api/csrf", { credentials: "same-origin", cache: "no-store" })
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Secure session unavailable.");
+          csrfValue = (await response.json()).csrf_token;
+          return csrfValue;
+        }).finally(() => { csrfRequest = null; });
+    }
+    return csrfRequest;
+  }
+
+  function composer() {
+    const data = { draft: question.value, mode: mode.value, meeting: meetingContext };
+    if (isRetry()) data.retry_token = retryAttempt.request_token;
+    return data;
+  }
+
+  function options(token, data) {
+    const headers = { "Content-Type": "application/json", "X-CSRF-Token": token };
+    if (saved?.owner) headers["X-Civic-Chat-Owner"] = saved.owner;
+    return { method: "POST", credentials: "same-origin", headers, body: JSON.stringify(data) };
+  }
+
+  function flushDraft(force = false) {
+    clearTimeout(saveTimer);
+    if (!saved || (!dirty && !force)) return saveQueue;
+    const data = composer();
+    dirty = false;
+    saveQueue = saveQueue.catch(() => {}).then(async () => {
+      const response = await fetch("/api/civic/conversation/draft", options(await csrfToken(), data));
+      if (!response.ok) throw new Error("Draft could not be saved.");
+    }).catch((error) => { dirty = true; throw error; });
+    return saveQueue;
+  }
+
+  function scheduleSave() {
+    if (!saved) return;
+    dirty = true;
+    clearTimeout(saveTimer);
+    if (!csrfValue) csrfToken().catch(() => {});
+    if (!inFlight) saveTimer = setTimeout(() => flushDraft().catch(() => {
+      status.textContent = "Your draft is on this page. Saving is temporarily unavailable.";
+    }), 650);
+  }
+
+  if (saved) {
+    for (const turn of saved.turns) {
+      message("reader", turn.question);
+      renderReply(turn.result, turn.mode);
+      lastReplyID = validTurn(turn.id);
+    }
+    showTurnStart(transcript.lastElementChild);
+    question.value = saved.draft;
+    if (saved.mode === "ai" && access.state === "available") mode.value = "ai";
+    if (!meetingSeed) meetingContext = checkedMeetingContext(saved.meeting);
+    if (saved.retry_token && mode.value === "ai" && question.value.trim()) {
+      retryAttempt = { text: question.value.trim(), mode: "ai", reader: null,
+        meeting: checkedMeetingContext(saved.meeting), request_token: saved.retry_token };
+    }
+    // A restored page from the back/forward cache may predate a clear or login.
+    window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+    window.addEventListener("pagehide", () => {
+      if (!dirty || !csrfValue || navigating || inFlight) return;
+      fetch("/api/civic/conversation/draft", {
+        ...options(csrfValue, composer()), keepalive: true,
+      }).catch(() => {});
+    });
+  }
+
+  async function fullView() {
+    navigating = true;
+    if (inFlight) {
+      status.textContent = "Opening Full view after this reply…";
+      return;
+    }
+    try {
+      await flushDraft(true);
+      location.assign("/ask");
+    } catch {
+      navigating = false;
+      status.textContent = "Could not save the conversation for Full view. Try again.";
+    }
+  }
+
+  document.querySelector("[data-widget-expand]")?.addEventListener("click", (event) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!navigating) fullView();
+  });
+
+  clearChat?.addEventListener("click", async () => {
+    if (inFlight || refreshing || navigating) return;
+    refreshing = true;
+    form.inert = true;
+    clearChat.disabled = true;
+    clearTimeout(saveTimer);
+    try {
+      await saveQueue.catch(() => {});
+      const response = await fetch("/api/civic/conversation/clear", options(await csrfToken(), {}));
+      if (!response.ok) throw new Error();
+      transcript.replaceChildren();
+      lastReplyID = null;
+      meetingContext = null;
+      retryAttempt = null;
+      question.value = "";
+      mode.value = "search";
+      dirty = false;
+      status.textContent = "Conversation cleared.";
+    } catch { status.textContent = "Could not clear this conversation. Try again."; }
+    finally {
+      refreshing = false;
+      form.inert = false;
+      clearChat.disabled = false;
+      updateControls();
+      question.focus();
+    }
+  });
+
   clearMeeting.addEventListener("click", () => {
     if (inFlight || refreshing) return;
     meetingContext = null;
     updateControls();
+    scheduleSave();
     status.textContent = "Meeting selection cleared. Ask about another record.";
     question.focus();
   });
 
-  question.addEventListener("input", () => { draftRevision += 1; updateControls(); });
+  question.addEventListener("input", (event) => {
+    draftRevision += 1;
+    updateControls();
+    if (event.isTrusted) scheduleSave();
+  });
   question.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     if (!event.repeat && !submit.disabled) form.requestSubmit();
   });
-  mode.addEventListener("change", () => { draftRevision += 1; updateControls(); });
+  mode.addEventListener("change", () => { draftRevision += 1; updateControls(); scheduleSave(); });
   examples.forEach((button) => {
     button.addEventListener("click", () => {
       if (inFlight) return;
@@ -361,23 +526,6 @@
       question.focus();
     });
   });
-  const toolPrompts = {
-    summary: ["Can you summarize this meeting?", "Can you summarize the latest council meeting?"],
-    details: ["Give me just the key details about this meeting", "Give me just the key details about the latest council meeting"],
-    speakers: ["Who spoke at this meeting?", "Who spoke at the latest council meeting?"],
-  };
-  meetingTools.forEach((button) => {
-    button.addEventListener("click", () => {
-      if (inFlight || refreshing || !toolPrompts[button.dataset.meetingTool]) return;
-      question.value = toolPrompts[button.dataset.meetingTool][meetingContext ? 0 : 1];
-      draftRevision += 1;
-      updateControls();
-      status.textContent = "Question ready. Review it, then choose "
-        + (mode.value === "ai" ? "Generate AI answer." : "Ask the records.");
-      question.focus();
-    });
-  });
-
   refresh.addEventListener("click", async () => {
     if (refreshing || inFlight) return;
     refreshing = true;
@@ -426,7 +574,9 @@
       reader: repeat ? retryAttempt.reader : null,
       meeting: meetingContext,
     };
+    clearTimeout(saveTimer);
     inFlight = true;
+    if (clearChat) clearChat.disabled = true;
     updateControls();
     status.textContent = attempt.mode === "ai"
       ? "Generating an answer…" : "Searching saved records…";
@@ -438,12 +588,10 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 150000);
     try {
-      const tokenResponse = await fetch("/api/csrf", {
-        credentials: "same-origin", cache: "no-store", signal: controller.signal,
-      });
-      if (!tokenResponse.ok) throw new RequestProblem("Could not start a secure question. Refresh and try again.");
-      const token = await tokenResponse.json();
+      await saveQueue.catch(() => {});
+      const token = await csrfToken();
       const body = { question: attempt.text, mode: attempt.mode };
+      if (lastReplyID) body.reply_to = lastReplyID;
       if (attempt.request_token) body.request_token = attempt.request_token;
       if (attempt.meeting) {
         body.context_source_id = attempt.meeting.source_id;
@@ -451,9 +599,7 @@
       }
       sent = true;
       const response = await fetch("/api/civic/chat", {
-        method: "POST", credentials: "same-origin", signal: controller.signal,
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": token.csrf_token },
-        body: JSON.stringify(body),
+        ...options(token, body), signal: controller.signal,
       });
       const result = await response.json();
       if (!result || typeof result !== "object" || Array.isArray(result)) {
@@ -475,27 +621,22 @@
       meetingContext = checkedMeetingContext(result.meeting_context);
       renderMeetingContext();
       clearPending();
-      const item = message("assistant", text(result.answer, "No supported answer was returned."));
-      const generated = attempt.mode === "ai" && Boolean(text(result.model));
-      const modeLabel = result.insufficient_evidence
-        ? "Insufficient evidence · no supported answer"
-        : generated
-          ? "AI-generated" + (text(result.model) ? " · " + result.model : "")
-        : "From saved records · no AI call";
-      paragraph(item, modeLabel, "message-mode");
-      const detailsText = text(result.answer_details);
-      evidence(item, result.sources, !generated && !detailsText);
-      savedExcerpts(item, detailsText);
-      if (result.checked_at) sourceDate(item, "Answer checked", result.checked_at, "data-answer-checked");
+      renderReply(result, attempt.mode);
+      lastReplyID = validTurn(result.turn_id);
       if (draftRevision === attempt.revision && question.value.trim() === attempt.text && mode.value === attempt.mode) {
         question.value = "";
         draftRevision += 1;
       }
-      status.textContent = "Evidence checked against saved sources. Each source keeps its own period and fetch date.";
+      status.textContent = result.retrieval === "previous_answer"
+        ? "Follow-up based on the preceding reply."
+        : "Evidence checked against saved sources. Each source keeps its own period and fetch date.";
     } catch (error) {
       clearPending();
       const uncertain = attempt.mode === "ai" && sent && !confirmed;
-      if (attempt.mode === "ai" && !confirmed) retryAttempt = attempt;
+      if (attempt.mode === "ai" && !confirmed) {
+        retryAttempt = attempt;
+        dirty = true;
+      }
       const detail = uncertain
         ? "Could not confirm whether this AI request completed. You can retry the same request; it will not run twice. A previous answer may not be recoverable."
         : error instanceof RequestProblem
@@ -508,9 +649,13 @@
     } finally {
       window.clearTimeout(timeout);
       inFlight = false;
+      if (clearChat) clearChat.disabled = false;
       pendingMode = null;
       clearPending();
       updateControls();
+      if (navigating) fullView();
+      else if (dirty && question.value) scheduleSave();
+      else dirty = false;
     }
   });
 

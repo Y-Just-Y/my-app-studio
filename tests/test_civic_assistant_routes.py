@@ -384,3 +384,55 @@ def test_app_recreation_preserves_usage_and_nonce(guarded, settings):
         assert restarted.get("/api/civic/allowance").json() == before
         assert summary(restarted, nonce=nonce).status_code == 409
     assert len(guarded.payloads) == 1
+
+
+def test_followup_rewrites_specific_saved_answer_with_its_citations(guarded):
+    client = guarded.client
+    login(client)
+    first = ask(client, question="Where was the council meeting?", mode="search").json()
+    assert first["citation_ids"]
+    reference = {"reply_to": first["turn_id"]}
+    short = ask(client, question="Can you summarize?", mode="search", context=reference)
+    assert short.status_code == 200
+    assert short.json()["retrieval"] == "previous_answer"
+    assert short.json()["citation_ids"] == first["citation_ids"]
+    assert guarded.payloads == []
+
+    nonce = str(uuid4())
+    response = ask(
+        client,
+        question="Can you explain that in plain English?",
+        nonce=nonce,
+        context=reference,
+    )
+    assert response.status_code == 200
+    assert response.json()["retrieval"] == "previous_answer"
+    assert response.json()["model"] == "gpt-5-mini"
+    assert set(response.json()["citation_ids"]) <= set(first["citation_ids"])
+    assert len(guarded.payloads) == 1
+    packet = json.loads(guarded.payloads[0]["input"])
+    assert packet["previous_answer"] == first["answer"]
+    assert {row["chunk_id"] for row in packet["source_passages"]} == set(
+        first["citation_ids"]
+    )
+    replay = ask(
+        client,
+        question="Can you explain that in plain English?",
+        nonce=nonce,
+        context=reference,
+    )
+    assert replay.status_code == 409
+    assert len(guarded.payloads) == 1
+
+
+def test_followup_with_no_previous_answer_asks_for_context(guarded):
+    for reference in ({}, {"reply_to": "f" * 32}):
+        response = ask(
+            guarded.client,
+            question="Can you summarize that?",
+            mode="search",
+            context=reference,
+        )
+        assert response.status_code == 200
+        assert response.json()["status_guard"] == "no_previous_answer"
+    assert not guarded.payloads

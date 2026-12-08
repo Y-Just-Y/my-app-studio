@@ -96,8 +96,11 @@ trips a persistent safety circuit for operator review.
 Account, client and app checks are transactional. A database-backed active
 lease prevents overlapping paid operations; duplicate/completed/failed UUIDs
 cannot launch another call. An ambiguous transport retry reuses the same nonce.
-Answers/questions are not saved for replay. The browser preserves input on
-errors and never retries paid work automatically. The ledger stores only opaque
+A browser-specific chat store keeps up to twelve completed turns for seven days
+after activity, subject to its byte cap. Its opaque HttpOnly cookie connects
+the widget and the full page. The conversation can be cleared from Ask Newark.
+The browser preserves input on errors. Retrying an uncertain request reuses its
+original nonce. The separate usage ledger stores only opaque
 IDs, an HMAC-bound content fingerprint, timestamps, purpose and token accounting.
 Free source search retains its separate existing abuse ceiling.
 

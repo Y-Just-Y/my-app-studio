@@ -78,9 +78,6 @@
   outline-offset: 3px;
 }
 
-[data-civic-chat] .meeting-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-[data-civic-chat] .meeting-tools button { min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 12px; font: inherit; font-size: .875rem; font-weight: 650; cursor: pointer; }
-[data-civic-chat] .meeting-tools button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 [data-civic-chat] .chat-pending { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 [data-civic-chat] .chat-pending p { margin: 0; }
 [data-civic-chat] .typing-dots { display: inline-flex; align-items: center; gap: 5px; }

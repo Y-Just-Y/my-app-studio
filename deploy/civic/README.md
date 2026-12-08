@@ -126,6 +126,11 @@ database. Preserve those databases together when recovering the application.
 See [the briefing guide](../../docs/newark-briefing-desk.md) for the access and
 source-snapshot boundaries.
 
+Ask Newark stores its recent browser conversations in a separate private
+`civic-conversations.sqlite3` file in the runtime volume. It is created on
+first use. An opaque host cookie and the current account scope control access.
+Conversation recovery can start with an empty history.
+
 ## Personal portfolio address
 
 The owner authorized `derrickparker.lwdgyasteri.com` on the existing Civic host.

@@ -58,12 +58,13 @@ def _answer(mode="source_search", usage=None):
     }
 
 
-def _html(signed_in, allowance, path="/ask", source_reader=None):
+def _html(signed_in, allowance, path="/ask", source_reader=None, conversation=None):
     """Render the real template with explicitly synthetic public context."""
     environment = Environment(
         loader=FileSystemLoader(ROOT / "app" / "templates"),
         autoescape=select_autoescape(["html"]),
     )
+    environment.globals["civic_conversation_state"] = lambda _request: conversation
     environment.globals["asset_url"] = assets.asset_url
     environment.globals["source_page_url"] = civic_sources.source_page_url
     environment.globals["civic_widget_allowance"] = lambda _request, _user: allowance
@@ -137,6 +138,7 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=N
     network = SimpleNamespace(
         posts=[],
         held=[],
+        conversation={"turns": [], "draft": "", "mode": "search", "meeting": None},
         allowance_checks=0,
         allowance=allowance,
         handler=None,
@@ -144,10 +146,10 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=N
         errors=[],
         csp=[],
     )
-    markup = _html(signed_in, allowance, path, source_reader)
     static_files = {
         "site.css",
         "civic-chat.css",
+        "civic-shell.css",
         "civic-chat-page.css",
         "civic-widget.css",
         "civic-widget.js",
@@ -161,7 +163,14 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=N
         if not route.request.url.startswith(ORIGIN + "/"):
             network.external.append(route.request.url)
             route.abort()
-        elif parsed.path == path:
+        elif parsed.path in {path, "/ask"}:
+            markup = _html(
+                signed_in,
+                allowance,
+                parsed.path,
+                source_reader if parsed.path == path else None,
+                network.conversation,
+            )
             route.fulfill(
                 content_type="text/html",
                 body=markup,
@@ -182,6 +191,12 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=N
             )
         elif parsed.path == "/api/csrf":
             route.fulfill(json={"csrf_token": "controlled-ui-csrf-token"})
+        elif parsed.path == "/api/civic/conversation/draft":
+            network.conversation.update(json.loads(route.request.post_data))
+            route.fulfill(json={"saved": True})
+        elif parsed.path == "/api/civic/conversation/clear":
+            network.conversation.update(turns=[], draft="", mode="search", meeting=None)
+            route.fulfill(json={"cleared": True})
         elif parsed.path == "/api/civic/allowance":
             network.allowance_checks += 1
             route.fulfill(json=network.allowance, headers={"Cache-Control": "no-store"})
@@ -245,7 +260,7 @@ def _open_chat(page, path):
 
 
 @pytest.mark.parametrize("path", ["/ask", "/"])
-def test_free_meeting_followups_update_and_clear_page_memory(page, path):
+def test_free_meeting_followups_update_and_restore_the_conversation(page, path):
     """Both chat views carry selected evidence, then release it for unrelated facts."""
     network = _mount(page, path=path)
     _open_chat(page, path)
@@ -256,11 +271,8 @@ def test_free_meeting_followups_update_and_clear_page_memory(page, path):
     reply = _meeting_answer(selected)
     reply["answer_details"] = "A saved passage.\nLiteral <em>record label</em>."
     network.handler = lambda route, _payload: _finish(route, reply)
-    if path == "/ask":
-        page.get_by_role("button", name="Latest meeting summary", exact=True).click()
-        expect(question).to_have_value("What happened in the latest council meeting?")
-    else:
-        question.fill("What happened in the latest council meeting?")
+    expect(page.get_by_role("button", name="Latest meeting summary")).to_have_count(0)
+    question.fill("What happened in the latest council meeting?")
     assert network.posts == []
     question.press("Enter")
     expect(context).to_be_visible()
@@ -311,7 +323,20 @@ def test_free_meeting_followups_update_and_clear_page_memory(page, path):
     assert network.posts[3]["context_source_id"] == "newark-meeting-72"
     assert network.posts[3]["context_source_version"] == 5
 
-    network.handler = lambda route, _payload: _finish(route)
+    def record_fact(route, payload):
+        reply = _answer()
+        network.conversation["turns"].append(
+            {
+                "id": uuid.uuid4().hex,
+                "mode": payload["mode"],
+                "question": payload["question"],
+                "result": reply,
+            }
+        )
+        network.conversation["meeting"] = None
+        _finish(route, reply)
+
+    network.handler = record_fact
     question.fill("What is the saved Newark weather forecast?")
     question.press("Enter")
     expect(context).to_be_hidden()
@@ -328,7 +353,12 @@ def test_free_meeting_followups_update_and_clear_page_memory(page, path):
     page.reload()
     _open_chat(page, path)
     expect(context).to_be_hidden()
-    expect(page.locator(".chat-message")).to_have_count(0)
+    expect(page.locator(".chat-message.reader").last).to_contain_text(
+        "Newark's population estimate"
+    )
+    expect(page.locator(".chat-message.assistant").last).to_contain_text(
+        "Controlled Census fixture"
+    )
     _assert_clean(network)
 
 
@@ -505,12 +535,23 @@ def test_paid_context_and_same_nonce_retry_bind_the_selected_source_version(page
 
 @pytest.mark.parametrize("mode_value", ["search", "ai"])
 def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_value):
-    """Expansion keeps the original live DOM and requires no handoff storage."""
+    """A normal page navigation restores completed turns and the unfinished draft."""
     network = _mount(page, path="/")
     _open_chat(page, "/")
-    network.handler = lambda route, _payload: _finish(
-        route, _meeting_answer(_meeting())
-    )
+
+    def record_turn(route, payload):
+        reply = dict(_meeting_answer(_meeting()), turn_id="2" * 32)
+        network.conversation["turns"].append(
+            {
+                "id": reply["turn_id"],
+                "mode": payload["mode"],
+                "question": payload["question"],
+                "result": reply,
+            }
+        )
+        _finish(route, reply)
+
+    network.handler = record_turn
     question = page.get_by_label("What would you like to know?")
     question.fill("Find the latest council meeting")
     question.press("Enter")
@@ -519,9 +560,8 @@ def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_valu
     mode = page.get_by_label("Answer mode", exact=True)
     mode.select_option(mode_value)
     page.get_by_role("link", name="Full view", exact=True).click()
-    dialog = page.locator("[data-widget-dialog]")
-    expect(dialog).to_have_attribute("aria-modal", "true")
-    expect(page).to_have_url(ORIGIN + "/")
+    expect(page).to_have_url(ORIGIN + "/ask")
+    expect(page.get_by_role("heading", name="Ask Newark.", exact=True)).to_be_visible()
     expect(question).to_have_value("Keep my unsent follow-up exactly here")
     expect(mode).to_have_value(mode_value)
     expect(page.locator(".chat-message.reader")).to_have_count(1)
@@ -529,28 +569,11 @@ def test_widget_full_view_preserves_turns_draft_mode_and_meeting(page, mode_valu
     expect(page.locator("[data-meeting-context-link]")).to_have_text(
         "Controlled meeting"
     )
-    assert page.locator("main").evaluate("node => node.inert")
-    expand = page.get_by_role("link", name="Compact view", exact=True)
-    expand.focus()
-    page.keyboard.press("Shift+Tab")
-    expect(page.locator("[data-chat-submit]")).to_be_focused()
-    page.keyboard.press("Tab")
-    expect(expand).to_be_focused()
+    expect(page.locator(".evidence-panel")).to_be_visible()
+    expect(page.locator("[data-widget-dialog]")).to_have_count(0)
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 844})
-        bounds = dialog.bounding_box()
-        assert 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= width
-        assert 0 <= bounds["y"] and bounds["y"] + bounds["height"] <= 844
-        assert dialog.evaluate("node => node.scrollWidth <= node.clientWidth")
-    page.keyboard.press("Escape")
-    expect(dialog).to_have_attribute("aria-modal", "false")
-    expect(page.get_by_role("link", name="Full view", exact=True)).to_be_focused()
-    assert not page.locator("main").evaluate("node => node.inert")
-    page.keyboard.press("Escape")
-    expect(dialog).to_be_hidden()
-    _open_chat(page, "/")
-    expect(question).to_have_value("Keep my unsent follow-up exactly here")
-    expect(mode).to_have_value(mode_value)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert len(network.posts) == 1 and network.allowance_checks == 0
     assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
     _assert_clean(network)
@@ -581,22 +604,26 @@ def test_pending_dots_survive_view_changes_without_repeating_request(page, mode_
         ".transform !== initial",
         arg=initial,
     )
-    for button in page.locator("[data-meeting-tool]").all():
-        expect(button).to_be_disabled()
-    page.get_by_role("link", name="Full view", exact=True).click()
-    expect(pending).to_have_count(1)
-    page.get_by_role("button", name="Close chat", exact=True).click()
-    expect(pending).to_have_count(0)
-    _open_chat(page, "/")
-    expect(pending).to_have_count(1)
-    page.get_by_role("link", name="Full view", exact=True).click()
     page.emulate_media(reduced_motion="reduce")
     expect(dot).to_have_css("animation-name", "none")
     question.fill("This next draft must survive the pending reply")
+    page.get_by_role("link", name="Full view", exact=True).click()
+    expect(page).to_have_url(ORIGIN + "/")
+    expect(pending).to_have_count(1)
     assert len(network.posts) == 1
     if mode_value == "ai":
         assert str(uuid.UUID(network.posts[0]["request_token"], version=4))
-    _finish(network.held.pop(), _answer(mode_value))
+    reply = dict(_answer(mode_value), turn_id="3" * 32)
+    network.conversation["turns"].append(
+        {
+            "id": reply["turn_id"],
+            "mode": mode_value,
+            "question": network.posts[0]["question"],
+            "result": reply,
+        }
+    )
+    _finish(network.held.pop(), reply)
+    expect(page).to_have_url(ORIGIN + "/ask")
     expect(pending).to_have_count(0)
     expect(page.locator(".message-mode")).to_have_count(1)
     expect(question).to_have_value("This next draft must survive the pending reply")
@@ -606,37 +633,38 @@ def test_pending_dots_survive_view_changes_without_repeating_request(page, mode_
 
 
 @pytest.mark.parametrize("path", ["/ask", "/"])
-@pytest.mark.parametrize("selected", [False, True])
-def test_meeting_tools_fill_scoped_questions_without_submitting(page, path, selected):
-    """Tool prompts stay explicit, editable and bound to the visible selection."""
+@pytest.mark.parametrize("mode_value", ["search", "ai"])
+def test_typed_summary_followup_preserves_source_citations(page, path, mode_value):
+    """Typing a follow-up keeps the previous non-meeting answer and its citation."""
     network = _mount(page, path=path)
     _open_chat(page, path)
     question = page.get_by_label("What would you like to know?")
-    if selected:
-        network.handler = lambda route, _payload: _finish(
-            route, _meeting_answer(_meeting())
-        )
-        question.fill("Find the latest meeting")
-        question.press("Enter")
-        expect(page.locator("[data-meeting-context]")).to_be_visible()
-    mode = page.get_by_label("Answer mode", exact=True)
-    mode.select_option("ai")
-    reference = "this meeting" if selected else "the latest council meeting"
-    for label, prompt in (
-        ("Summary", f"Can you summarize {reference}?"),
-        ("Key details", f"Give me just the key details about {reference}"),
-        ("Speakers", f"Who spoke at {reference}?"),
-    ):
-        button = page.get_by_role("button", name=label, exact=True)
-        button.focus()
-        page.keyboard.press("Enter")
-        expect(question).to_have_value(prompt)
-        expect(question).to_be_focused()
-        expect(mode).to_have_value("ai")
-        expect(page.locator("[data-chat-status]")).to_contain_text("Question ready")
-        expect(page.locator("[data-chat-pending]")).to_have_count(0)
-        assert len(network.posts) == int(selected)
-    assert network.allowance_checks == 0
+    expect(page.locator("[data-meeting-tool]")).to_have_count(0)
+    page.get_by_label("Answer mode", exact=True).select_option(mode_value)
+    reply = _answer(mode_value)
+    reply["answer"] = "The saved Census estimate covers 2025. It has a margin of error."
+    reply["turn_id"] = "1" * 32
+    network.handler = lambda route, _payload: _finish(route, reply)
+    question.fill("What year does the Census estimate cover?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(1)
+    followup = dict(
+        reply, answer="The estimate covers 2025.", retrieval="previous_answer"
+    )
+    network.handler = lambda route, _payload: _finish(route, followup)
+    question.fill("Can you summarize that?")
+    question.press("Enter")
+    expect(page.locator(".message-mode")).to_have_count(2)
+    assert network.posts[-1]["question"] == "Can you summarize that?"
+    assert network.posts[-1]["reply_to"] == reply["turn_id"]
+    assert "context_source_id" not in network.posts[-1]
+    answer = page.locator(".chat-message.assistant").last
+    expect(answer.locator(".message-text")).to_have_text(followup["answer"])
+    expect(answer.get_by_role("link", name="Controlled Census fixture")).to_be_visible()
+    expect(answer.locator(".message-mode")).to_contain_text(
+        "AI-generated" if mode_value == "ai" else "Summary of the previous answer"
+    )
+    assert len(network.posts) == 2
     _assert_clean(network)
 
 
@@ -673,7 +701,7 @@ def test_anonymous_source_search_has_dated_inert_evidence(page):
     expect(page.locator("[data-ai-quota]")).to_be_hidden()
     expect(page.locator(".evidence-panel")).to_contain_text("Every hour")
     expect(page.locator(".evidence-panel")).to_contain_text("Every day")
-    page.get_by_role("button", name="Latest imported meeting", exact=True).click()
+    expect(page.get_by_role("button", name="Latest imported meeting")).to_have_count(0)
     assert network.posts == []
     page.get_by_label("What would you like to know?").fill(
         "Find Newark Census source passages"

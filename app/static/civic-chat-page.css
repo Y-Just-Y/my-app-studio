@@ -1,3 +1,10 @@
 /* Full-view page chrome; the floating component does not restyle other pages. */
 .site-header nav,
 .site-footer { font-size: .875rem; }
+
+
+.ask-layout .chat-transcript {
+  max-height: min(36rem, 58vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

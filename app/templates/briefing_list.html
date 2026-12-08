@@ -8,23 +8,99 @@
 {% set summary_state = summary_access.state if viewer else 'login_required' %}
 {% set state_labels = {'draft': 'Draft', 'in_review': 'In review', 'changes_requested': 'Changes requested', 'approved': 'Approved for publication', 'published': 'Published'} %}
 <div class="briefings-page" data-civic-summaries data-ai-state="{{ summary_state }}" data-ai-enabled="{{ 'true' if ai_enabled else 'false' }}">
-  <header class="briefings-heading">
+  <header class="briefings-heading briefings-desk-heading">
     <div>
-      <p class="eyebrow">Newark Briefing Desk</p>
-      <h1>Bring the record into focus.</h1>
-      <p class="briefings-lede">Choose a saved council meeting. Build a cited draft. Review it together, then choose what to publish.</p>
+      <p class="eyebrow">Newark Municipal Council</p>
+      <h1>Briefing desk</h1>
+      <p class="briefings-lede">Explore saved council meetings, draft a briefing from the agenda and share it for review.</p>
+      <div class="briefings-desk-actions">
+        <a class="button" href="#briefing-meetings">Browse meetings</a>
+        <a class="briefings-record-link" href="/briefings/published">Browse published briefings</a>
+      </div>
     </div>
-    <p class="briefings-disclosure">These are selected imported public records, not a complete meeting calendar. A schedule or final agenda does not establish that a meeting happened or an item passed.</p>
+    {% if meetings %}
+    {% set featured = meetings[0] %}
+    {% set info = featured.metadata %}
+    <aside class="briefings-feature" aria-labelledby="featured-meeting">
+      <p class="eyebrow">Featured meeting record</p>
+      <h2 id="featured-meeting">{{ info.get('meeting_date_display') or info.get('date_display') or info.get('meeting_date') or featured.title }}</h2>
+      <p>{{ info.get('meeting_time') or info.get('time') or 'Time not listed' }}{% if info.get('timezone') == 'America/New_York' %} Eastern{% endif %}{% if info.get('location') %} · {{ info.location }}{% endif %}</p>
+      <div class="briefings-feature-links">
+        <a class="briefings-record-link" href="{{ source_page_url(featured) }}">Open meeting profile</a>
+        {% if viewer %}<a class="briefings-record-link" href="/briefings?meeting={{ featured.source_id }}#briefing-create">Draft from this meeting</a>{% endif %}
+      </div>
+    </aside>
+    {% endif %}
   </header>
-  <div class="briefings-public-entry"><p>Read the briefings that completed review and were explicitly published.</p><a class="briefings-record-link" href="/briefings/published">Browse published briefings</a></div>
+  <nav class="briefings-desk-nav" aria-label="On the briefing desk">
+    <a href="#briefing-create">Create a briefing</a>{% if viewer %}<a href="#briefing-drafts">Your briefings <span>{{ drafts|length }}</span></a>{% endif %}<a href="#briefing-meetings">Meeting collection <span>{{ meetings|length }}</span></a>
+  </nav>
 
+  {% if error %}<div class="briefings-message briefings-error" role="alert">{{ error }} <a href="#briefing-create">Return to the draft form</a></div>{% endif %}
+  {% if viewer %}
+  <section class="briefings-section" id="briefing-drafts" aria-labelledby="drafts-title">
+    <div class="briefings-section-heading"><h2 id="drafts-title">Your briefings</h2><p class="briefings-meta">Owned by you or assigned to you for review</p></div>
+    {% if drafts %}
+    <ul class="briefings-draft-list">
+      {% for draft in drafts %}
+      <li class="briefings-draft-row">
+        <div><p class="briefings-meta">{{ 'Assigned to you · text is read only' if draft.shared else 'Your briefing' }} · {{ 'AI-assisted' if draft.method == 'ai' else 'Source-based' }}</p><h3><a href="/briefings/{{ draft.id }}">{{ draft.title }}</a></h3><p class="briefings-meta">Owner: {{ draft.owner_username }}{% if draft.reviewer_username %} · Reviewer: {{ draft.reviewer_username }}{% endif %}</p></div>
+        <div class="briefings-draft-state"><span class="badge">{{ state_labels.get(draft.workflow.state, draft.status) if draft.workflow is defined else draft.status }}</span><p class="briefings-meta">Revision {{ draft.revision }}<br>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time></p></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="briefings-empty">Your drafts and briefings shared with your Civic account will appear here.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="briefings-section" id="briefing-meetings" aria-labelledby="meetings-title">
+    <div class="briefings-section-heading"><h2 id="meetings-title">Meetings in the collection</h2><p class="briefings-meta">{{ meetings|length }} saved meeting {{ 'record' if meetings|length == 1 else 'records' }}</p></div>
+    {% if viewer %}
+    <p class="meeting-summary-access" data-summary-access>{% if summary_state == 'available' and ai_enabled %}AI previews are available for your account.{% elif summary_state == 'limited' %}Your AI allowance is used up. You can still create a source-based draft.{% elif summary_state == 'busy' %}AI is busy. Refresh this page to check availability.{% else %}AI summaries are unavailable. Source-based drafting remains available.{% endif %}{% if summary_access.remaining_requests is not none %} {{ summary_access.remaining_requests }} AI requests remaining.{% endif %}{% if summary_access.remaining_tokens is not none %} Token allowance remaining: {{ summary_access.remaining_tokens }}.{% endif %}{% if summary_access.reset_at %} Resets {{ summary_access.reset_at }}.{% endif %}</p>
+    {% endif %}
+    {% if meetings %}
+    <div class="briefings-card-grid">
+      {% for meeting in meetings %}
+      {% set metadata = meeting.metadata|default({}) %}
+      <article class="briefings-meeting-card">
+        <p class="eyebrow">Municipal Council</p>
+        <h3><a href="{{ source_page_url(meeting) }}">{{ meeting.title }}</a></h3>
+        <dl class="briefings-facts">
+          <dt>Scheduled date</dt><dd>{{ metadata.get('date_display') or metadata.get('meeting_date_display') or metadata.get('meeting_date') or 'Not listed' }}</dd>
+          <dt>Scheduled time</dt><dd>{{ metadata.get('time') or metadata.get('meeting_time') or 'Not listed' }}{% if metadata.get('timezone') %} · {{ metadata.timezone }}{% endif %}</dd>
+          <dt>Location</dt><dd>{{ metadata.get('location') or 'Not listed' }}</dd>
+          <dt>Saved agenda records</dt><dd>{{ meeting.agenda_count }}</dd>
+        </dl>
+        <details class="briefings-record-details">
+          <summary>Saved meeting details</summary>
+          <dl class="briefings-facts">
+            <dt>Agenda publication status</dt><dd>{{ metadata.get('agenda_status') or 'Not listed' }}</dd>
+            <dt>Source ID</dt><dd><code>{{ meeting.source_id }}</code></dd>
+            <dt>Source version</dt><dd>{{ meeting.version }}</dd>
+            <dt>Source fetched</dt><dd><time datetime="{{ meeting.fetched_at }}">{{ meeting.fetched_at|civic_time }}</time></dd>
+          </dl>
+          {% if meeting.url %}<a class="briefings-record-link" href="{{ meeting.url }}" target="_blank" rel="noopener noreferrer">Open official record <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+        </details>
+        <div class="meeting-summary" data-summary-card data-meeting-id="{{ meeting.source_id }}">
+          {% if viewer %}
+          <p class="meeting-summary-help">AI preview · uses your AI allowance. One saved meeting passage and up to four linked agenda passages, not full minutes or voting history.</p>
+          <button class="button meeting-summary-button" type="button" data-meeting-summary data-meeting-id="{{ meeting.source_id }}" aria-controls="meeting-summary-{{ loop.index }}" aria-describedby="summary-status-{{ loop.index }}" {% if not ai_enabled or summary_state != 'available' %}disabled{% endif %}>Summarize meeting</button>
+          <p class="meeting-summary-status" id="summary-status-{{ loop.index }}" data-summary-status role="status" aria-live="polite">Selected public passages are sent to OpenAI only when you click. The preview is not saved, shared or published.</p>
+          <section class="meeting-summary-result" id="meeting-summary-{{ loop.index }}" data-summary-result aria-label="Meeting summary preview" tabindex="-1" hidden></section>
+          {% else %}
+          <p class="meeting-summary-help"><a href="/login">Log in to summarize this meeting</a>. Source-based drafting is available after signing in.</p>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="briefings-empty">The meeting collection is empty. No meeting history or upcoming schedule is inferred from an empty collection.</p>{% endif %}
+  </section>
   <div class="briefings-overview">
     <section class="briefings-panel briefings-create" aria-labelledby="create-title">
-      <p class="eyebrow">Start with a source</p>
       <h2 id="create-title">Create a briefing</h2>
       <p>Create a draft, then check and edit it against the saved sources.</p>
       <p class="briefings-help">Each draft uses one meeting passage and up to four linked agenda passages. This selected packet does not include the full agenda or voting history.</p>
-      {% if error %}<p class="briefings-message briefings-error" role="alert">{{ error }}</p>{% endif %}
       {% if not viewer %}
       <p class="briefings-message"><a href="/login">Log in with your Civic account</a> to create a draft or read one shared with you.</p>
       {% elif not meetings %}
@@ -72,8 +148,7 @@
     </section>
 
     <aside class="briefings-context" aria-labelledby="workflow-title">
-      <p class="eyebrow">A working desk, with evidence</p>
-      <h2 id="workflow-title">Keep the source close.</h2>
+      <h2 id="workflow-title">From draft to publication</h2>
       <ol class="briefings-steps">
         <li><strong>Choose a saved record</strong><span>Begin with one imported meeting and its selected linked agenda records.</span></li>
         <li><strong>Shape a draft</strong><span>Start from source passages or explicitly choose AI assistance. Check the wording against the saved evidence.</span></li>
@@ -84,66 +159,6 @@
     </aside>
   </div>
 
-  {% if viewer %}
-  <section class="briefings-section" aria-labelledby="drafts-title">
-    <div class="briefings-section-heading"><h2 id="drafts-title">Your briefings</h2><p class="briefings-meta">Owned by you or assigned to you for review</p></div>
-    {% if drafts %}
-    <ul class="briefings-draft-list">
-      {% for draft in drafts %}
-      <li class="briefings-draft-row">
-        <div><p class="briefings-meta">{{ 'Assigned to you · text is read only' if draft.shared else 'Your briefing' }} · {{ 'AI-assisted' if draft.method == 'ai' else 'Source-based' }}</p><h3><a href="/briefings/{{ draft.id }}">{{ draft.title }}</a></h3><p class="briefings-meta">Owner: {{ draft.owner_username }}{% if draft.reviewer_username %} · Reviewer: {{ draft.reviewer_username }}{% endif %}</p></div>
-        <div class="briefings-draft-state"><span class="badge">{{ state_labels.get(draft.workflow.state, draft.status) if draft.workflow is defined else draft.status }}</span><p class="briefings-meta">Revision {{ draft.revision }}<br>Saved <time datetime="{{ draft.updated_at }}">{{ draft.updated_at|civic_time }}</time></p></div>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="briefings-empty">Your drafts and briefings shared with your Civic account will appear here.</p>{% endif %}
-  </section>
-  {% endif %}
-
-  <section class="briefings-section" aria-labelledby="meetings-title">
-    <div class="briefings-section-heading"><h2 id="meetings-title">Meetings in the collection</h2><p class="briefings-meta">{{ meetings|length }} saved meeting {{ 'record' if meetings|length == 1 else 'records' }}</p></div>
-    {% if viewer %}
-    <p class="meeting-summary-access" data-summary-access>{% if summary_state == 'available' and ai_enabled %}AI previews are available for your account.{% elif summary_state == 'limited' %}Your AI allowance is used up. You can still create a source-based draft.{% elif summary_state == 'busy' %}AI is busy. Refresh this page to check availability.{% else %}AI summaries are unavailable. Source-based drafting remains available.{% endif %}{% if summary_access.remaining_requests is not none %} {{ summary_access.remaining_requests }} AI requests remaining.{% endif %}{% if summary_access.remaining_tokens is not none %} Token allowance remaining: {{ summary_access.remaining_tokens }}.{% endif %}{% if summary_access.reset_at %} Resets {{ summary_access.reset_at }}.{% endif %}</p>
-    {% endif %}
-    {% if meetings %}
-    <div class="briefings-card-grid">
-      {% for meeting in meetings %}
-      {% set metadata = meeting.metadata|default({}) %}
-      <article class="briefings-meeting-card">
-        <p class="eyebrow">Imported council record</p>
-        <h3><a href="{{ source_page_url(meeting) }}">{{ meeting.title }}</a></h3>
-        <p class="briefings-help">Open the meeting profile for files, item statuses and the available recording.</p>
-        <dl class="briefings-facts">
-          <dt>Scheduled date</dt><dd>{{ metadata.get('date_display') or metadata.get('meeting_date_display') or metadata.get('meeting_date') or 'Not listed' }}</dd>
-          <dt>Scheduled time</dt><dd>{{ metadata.get('time') or metadata.get('meeting_time') or 'Not listed' }}{% if metadata.get('timezone') %} · {{ metadata.timezone }}{% endif %}</dd>
-          <dt>Location</dt><dd>{{ metadata.get('location') or 'Not listed' }}</dd>
-          <dt>Saved agenda records</dt><dd>{{ meeting.agenda_count }}</dd>
-        </dl>
-        <details class="briefings-record-details">
-          <summary>Saved meeting details</summary>
-          <dl class="briefings-facts">
-            <dt>Agenda publication status</dt><dd>{{ metadata.get('agenda_status') or 'Not listed' }}</dd>
-            <dt>Source ID</dt><dd><code>{{ meeting.source_id }}</code></dd>
-            <dt>Source version</dt><dd>{{ meeting.version }}</dd>
-            <dt>Source fetched</dt><dd><time datetime="{{ meeting.fetched_at }}">{{ meeting.fetched_at|civic_time }}</time></dd>
-          </dl>
-          {% if meeting.url %}<a class="briefings-record-link" href="{{ meeting.url }}" target="_blank" rel="noopener noreferrer">Open official record <span aria-hidden="true">↗</span><span class="briefings-visually-hidden"> (opens in a new tab)</span></a>{% endif %}
-        </details>
-        <div class="meeting-summary" data-summary-card data-meeting-id="{{ meeting.source_id }}">
-          {% if viewer %}
-          <p class="meeting-summary-help">AI preview · uses your AI allowance. One saved meeting passage and up to four linked agenda passages, not full minutes or voting history.</p>
-          <button class="button meeting-summary-button" type="button" data-meeting-summary data-meeting-id="{{ meeting.source_id }}" aria-controls="meeting-summary-{{ loop.index }}" aria-describedby="summary-status-{{ loop.index }}" {% if not ai_enabled or summary_state != 'available' %}disabled{% endif %}>Summarize meeting</button>
-          <p class="meeting-summary-status" id="summary-status-{{ loop.index }}" data-summary-status role="status" aria-live="polite">Selected public passages are sent to OpenAI only when you click. The preview is not saved, shared or published.</p>
-          <section class="meeting-summary-result" id="meeting-summary-{{ loop.index }}" data-summary-result aria-label="Meeting summary preview" tabindex="-1" hidden></section>
-          {% else %}
-          <p class="meeting-summary-help"><a href="/login">Log in to summarize this meeting</a>. Source-based drafting is available after signing in.</p>
-          {% endif %}
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}<p class="briefings-empty">The meeting collection is empty. No meeting history or upcoming schedule is inferred from an empty collection.</p>{% endif %}
-  </section>
 </div>
 {% if viewer %}<script src="{{ asset_url('civic-summary.js') }}" defer></script>{% endif %}
 {% endblock %}

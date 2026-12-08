@@ -508,3 +508,34 @@ def test_live_weather_clock_and_saved_reading_refresh(page, server):
             temporary = path.with_suffix(".fixture.tmp")
             temporary.write_bytes(previous)
             temporary.replace(path)
+
+
+def test_widget_conversation_continues_on_original_ask_page(page, server):
+    """Use the real routes and browser cookie, including reload and explicit clear."""
+    page.goto(server.url)
+    page.get_by_role("button", name="Open Ask Newark", exact=True).click()
+    field = page.get_by_label("What would you like to know?")
+    field.fill("What is the next saved council meeting?")
+    field.press("Enter")
+    reply = page.locator(".chat-message.assistant .message-text")
+    expect(page.locator(".message-mode")).to_have_count(1)
+    expect(reply).to_have_count(1)
+    answer = reply.inner_text()
+    field.fill("Can you summarize your answer?")
+    page.get_by_role("link", name="Full view", exact=True).click()
+    expect(page).to_have_url(server.url + "/ask")
+    expect(page.locator(".evidence-panel")).to_be_visible()
+    expect(page.get_by_label("What would you like to know?")).to_have_value(
+        "Can you summarize your answer?"
+    )
+    expect(reply).to_have_text(answer)
+    cookie = next(c for c in page.context.cookies() if c["name"] == "newark-chat")
+    assert cookie["httpOnly"] and re.fullmatch("[0-9a-f]{64}", cookie["value"])
+    page.reload()
+    expect(reply).to_have_text(answer)
+    page.get_by_role("button", name="Clear conversation").click()
+    expect(reply).to_have_count(0)
+    page.goto(server.url)
+    page.get_by_role("button", name="Open Ask Newark", exact=True).click()
+    expect(field).to_have_value("")
+    expect(reply).to_have_count(0)

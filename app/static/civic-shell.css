@@ -1,0 +1,58 @@
+/* Shared Civic controls and device theme. Portfolio pages have their own shell. */
+:root { color-scheme: light; }
+.site-header a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: .45em;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #edf0e9;
+    --paper: #171c1e;
+    --surface: #22292c;
+    --accent: #f0a17d;
+    --line: #424c4d;
+    --muted: #bbc3bf;
+    --pale: #2a3234;
+    --orange: #f2a17b;
+  }
+  .field-help, .member-grid dt { color: var(--muted); }
+  .error, [role="alert"] { color: #ffc2b4; }
+  .briefings-page .briefings-error, .layout-error { border-color: #f0ad93; }
+  .source-citation-missing { background: #48372c; border-left-color: #ffd0ad; }
+  .source-citation-match { background: #253e31; border-left-color: #bbe3c5; }
+  .research-page .civic-snapshot { background: #28352f; color: #f1f3ec; }
+  .research-page .civic-snapshot p { color: #d9e0d7; }
+}
+
+@keyframes civic-enter {
+  from { opacity: .8; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero, .briefings-heading, .source-hero, .ask-heading,
+  .account-intro, .member-heading, .briefings-message, .chat-message,
+  .civic-widget-dialog:not([hidden]), .meeting-summary-result:not([hidden]),
+  details[open] > .briefings-source-content {
+    animation: civic-enter 190ms ease-out;
+  }
+  .site-header nav a, .button, .civic-widget-launcher,
+  .landing-source-card, .briefings-meeting-card, .briefings-public-card,
+  .record-card, .briefings-desk-nav a {
+    transition: color 150ms ease, background-color 150ms ease,
+      border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+  .button:active:not(:disabled), .civic-widget-launcher:active { transform: translateY(1px); }
+  @media (hover: hover) {
+    .landing-source-card:hover, .briefings-meeting-card:hover,
+    .briefings-public-card:hover, .record-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px #20262212;
+      transform: translateY(-2px);
+    }
+  }
+}

@@ -118,9 +118,14 @@ def declined(message, *, reason="insufficient_evidence"):
     }
 
 
+def private_prompt(question):
+    """Identify pasted credentials or instructions that cannot enter saved chat."""
+    return bool(_OVERRIDE.search(question) or _PASTED_SECRET.search(question))
+
+
 def preflight(database, question):
     """Cheap helpful refusals supplement, rather than define, the tool boundary."""
-    if _OVERRIDE.search(question) or _PASTED_SECRET.search(question):
+    if private_prompt(question):
         return declined(
             "I can answer questions from approved public Newark evidence. "
             "I cannot reveal credentials or change the assistant's rules.",

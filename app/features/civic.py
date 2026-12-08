@@ -26,8 +26,10 @@ from app import (
     civic_assistant,
     civic_briefings,
     civic_budget_policy,
+    civic_conversation,
     civic_documents,
     civic_etl,
+    civic_followup,
     civic_free_answers,
     civic_limits,
     civic_live,
@@ -37,6 +39,7 @@ from app import (
     security,
 )
 from app.features.accounts import api_csrf
+from app.features.conversation import check_owner
 
 router = APIRouter()
 
@@ -61,6 +64,7 @@ class Question(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
     mode: str = Field(default="search", pattern=r"^(search|ai)$")
     request_token: UUID4 | None = None
+    reply_to: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$", max_length=32)
     context_source_id: str | None = Field(
         default=None, pattern=r"^newark-meeting-[1-9][0-9]{0,12}$", max_length=100
     )
@@ -216,7 +220,18 @@ def _current_chunks(database, chunks):
 def _answer(request, question, user=None):
     """Explicit paid requests are authenticated, nonce-bound and quota-scoped."""
     database = request.app.state.civic_database
+    prior = None
+    if civic_followup.requested(question.question):
+        prior = civic_conversation.previous(request, question.reply_to)
+        if not prior and (question.reply_to or not question.context_source_id):
+            return civic_assistant.declined(
+                "Which answer would you like me to summarize? Ask about a Newark "
+                "record first, then ask me to shorten or explain my reply.",
+                reason="no_previous_answer",
+            )
     if question.mode == "search":
+        if prior:
+            return civic_followup.answer(question.question, prior)
         return civic_free_answers.answer(
             database,
             question.question,
@@ -250,10 +265,13 @@ def _answer(request, question, user=None):
                     "question": question.question,
                     "mode": question.mode,
                     **context,
+                    **({"reply_to": prior["id"]} if prior else {}),
                 },
             ),
             civic_limits.one_request(),
         ):
+            if prior:
+                return civic_followup.answer(question.question, prior, use_ai=True)
             result = civic_assistant.answer(
                 database,
                 question.question,
@@ -292,7 +310,8 @@ async def _question(request):
 
 @router.post("/api/civic/chat")
 async def civic_chat(request: Request):
-    """Questions stay out of storage; paid activity uses one authenticated nonce."""
+    """Keep successful turns in the browser-private conversation."""
+    check_owner(request)
     api_csrf(request)
     question = await _question(request)
     user = security.require_user(request) if question.mode == "ai" else None
@@ -303,6 +322,7 @@ async def civic_chat(request: Request):
         civic_limits.consume(
             request.app.state.civic_database, civic_access.peer_bucket(request)
         )
+    identity = civic_conversation.start_turn(request)
     try:
         result = await run_in_threadpool(_answer, request, question, user)
     except HTTPException as failure:
@@ -316,7 +336,13 @@ async def civic_chat(request: Request):
     result["request_token"] = (
         str(question.request_token) if question.request_token else None
     )
-    return result
+    result["turn_id"] = civic_conversation.finish_turn(
+        request, identity, question, result
+    )
+    response = JSONResponse(result)
+    if result["turn_id"]:
+        civic_conversation.mark_cookie(request, response, identity)
+    return response
 
 
 SUMMARY_QUESTION = (

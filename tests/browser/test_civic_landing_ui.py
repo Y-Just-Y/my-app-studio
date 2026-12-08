@@ -140,6 +140,7 @@ def test_landing_readings_sources_and_prompt_are_usable_at_both_widths(
     expect(page.get_by_role("heading", level=1)).to_have_text(
         "Local decisions. Clearer context."
     )
+    expect(page.locator("html")).to_have_css("color-scheme", scheme)
     expect(page.locator(".landing-weather strong")).to_have_text("48°F")
     expect(page.locator(".landing-weather-stale")).to_be_visible()
     expect(page.locator(".landing-weather a")).to_have_text(

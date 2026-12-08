@@ -4,9 +4,6 @@
     <div class="card-top"><{% if compact %}h3{% else %}h2{% endif %} id="{{ chat_prefix }}chat-title">Your civic question</{% if compact %}h3{% else %}h2{% endif %}><span class="badge" data-chat-badge>Saved records · free</span></div>
     <p class="muted">{% if compact %}Ask about Newark records, Census estimates or weather. Check source dates; leave out personal information.{% else %}Ask about Newark records, Newark Census estimates or Newark weather. Check each answer’s source period and fetch date. Keep personal information out of your question.{% endif %}</p>
     {% if not compact %}<div class="question-examples" aria-label="Example questions">
-      <button type="button" data-question="When was the latest meeting in the imported Newark council records?">Latest imported meeting</button>
-      <button type="button" data-question="Where was the Municipal Council meeting?">Meeting location</button>
-      <button type="button" data-question="What happened in the latest council meeting?">Latest meeting summary</button>
       <button type="button" data-question="Which meetings listed ordinance 26-1443?">Track ordinance 26-1443</button>
       {% if civic.budget.available %}<button type="button" data-question="What total general appropriations, including the reserve for uncollected taxes, does Newark's introduced 2026 budget list?">Introduced 2026 budget</button>{% endif %}
       <button type="button" data-question="What is Newark's latest Census population estimate, and which year is it for?">Newark population and year</button>
@@ -15,13 +12,10 @@
     {% endif %}<ol class="chat-transcript" aria-label="Conversation" aria-live="polite" aria-relevant="additions" data-transcript></ol>
     <form class="question-form" method="post" action="/api/civic/chat" data-question-form>
       <label for="{{ chat_prefix }}civic-question">What would you like to know?</label>
-      <textarea id="{{ chat_prefix }}civic-question" name="question" rows="{{ 2 if compact else 3 }}" minlength="3" maxlength="1000" required placeholder="Ask about the imported Newark records…" aria-describedby="{{ chat_prefix }}question-keys"></textarea>
+      <textarea id="{{ chat_prefix }}civic-question" name="question" rows="{{ 2 if compact else 3 }}" minlength="3" maxlength="1000" required placeholder="Ask a Newark question or follow up on an answer…" aria-describedby="{{ chat_prefix }}question-keys"></textarea>
       <p class="field-help" id="{{ chat_prefix }}question-keys">Enter to send · Shift+Enter for a new line.</p>
       <div class="question-options"><label for="{{ chat_prefix }}answer-mode">Answer mode</label><select id="{{ chat_prefix }}answer-mode" name="mode" aria-describedby="{{ chat_prefix }}civic-access-message"><option value="search" selected>Answer from saved records · free</option><option value="ai" {% if access_state != 'available' %}disabled{% endif %}>AI answer with citations</option></select></div>
       <div class="meeting-context" data-meeting-context hidden><p>Using saved meeting: <a data-meeting-context-link></a></p><button type="button" data-clear-meeting-context aria-label="Clear saved meeting">Clear</button></div>
-      <p class="field-help" data-meeting-followup-help>Free replies use saved records. A meeting selection keeps short follow-up questions on that meeting.</p>
-      <div class="meeting-tools" role="group" aria-label="Meeting questions" aria-describedby="{{ chat_prefix }}meeting-tools-help"><button type="button" data-meeting-tool="summary">Summary</button><button type="button" data-meeting-tool="details">Key details</button><button type="button" data-meeting-tool="speakers">Speakers</button></div>
-      <p class="field-help" id="{{ chat_prefix }}meeting-tools-help">Choose a question, edit it, then send. Speakers need supporting minutes or transcript evidence.</p>
       <div class="assistant-access" data-ai-access data-state="{{ access_state }}">
         {% if compact %}
         <div class="assistant-access-actions"><span data-ai-login {% if access_state != 'login_required' %}hidden{% endif %}><a href="/login">Log in for AI answers</a> <span aria-hidden="true">·</span> <a href="/signup">Create an account</a></span></div>
@@ -40,5 +34,9 @@
       <noscript><p class="field-help">JavaScript is needed to submit a question here. You can still open the source records below.</p></noscript>
       <div class="question-submit"><span data-chat-status role="status"></span><button class="button" type="submit" data-chat-submit>Ask the records</button></div>
     </form>
+    {% if civic_conversation_state is defined %}
+    <script type="application/json" data-conversation-state>{{ civic_conversation_state(request)|tojson }}</script>
+    <div class="chat-memory-controls"><p class="field-help">This browser remembers up to 12 exchanges for seven days.</p><button type="button" class="assistant-check" data-clear-conversation>Clear conversation</button></div>
+    {% endif %}
     {% if not compact %}<p class="chat-briefing-link"><a href="/briefings">Create or review a saved meeting briefing</a></p>{% endif %}
   </section>

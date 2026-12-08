@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{{ asset_url('civic-widget.css') }}">
   {% endif %}
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{{ asset_url('civic-shell.css') }}">
   {% if request.app.state.live_reload %}<script src="{{ asset_url('live.js') }}" defer></script>{% endif %}
 </head>
 <body>
@@ -25,7 +26,7 @@
     <nav aria-label="Main navigation">
       <a href="/#idea">Explore</a>
       <a href="/ask">Ask Newark</a>
-      <a href="/briefings">Briefing desk</a>
+      <a href="/briefings"{% if request.url.path == '/briefings' %} aria-current="page"{% elif request.url.path.startswith('/briefings/') %} aria-current="location"{% endif %}>Briefing desk</a>
       <a href="/research">Research</a>
       <a href="/#sources">Our approach</a>
       {% if features.accounts %}

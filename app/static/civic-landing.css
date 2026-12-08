@@ -102,7 +102,6 @@
   .civic-landing .membership { padding: 22px; gap: 22px; }
 }
 @media (prefers-color-scheme: dark) {
-  :root:has(.civic-landing) { --ink: #edf0e9; --paper: #171c1e; --surface: #22292c; --accent: #f0a17d; --line: #424c4d; --muted: #bbc3bf; --pale: #2a3234; --orange: #f2a17b; color-scheme: dark; }
   .civic-landing { --landing-soft: #273033; --landing-shadow: #00000016; }
   .civic-landing .live-snapshot { background: #28352f; color: #f1f3ec; }
   .civic-landing .live-snapshot .button { background: #edf0e9; color: #202622; }

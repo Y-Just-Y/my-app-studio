@@ -111,8 +111,11 @@ The answer must cite retrieved chunk IDs or report insufficient evidence. A
 source change during an answer returns a conflict instead of citing stale text.
 
 Only public source records are indexed. Account/session data stays in a separate
-database. Questions are not saved; AI mode sends the question and public passages
-to OpenAI. The server keeps the key private, limits question/body size, requires
+database. A private browser cookie identifies up to 12 recent question-and-answer turns
+in a separate expiring chat store. The widget and the full Ask Newark page
+share that history. Typing “Can you summarize that?” uses the preceding reply
+and its citations. AI mode sends the question and selected evidence to OpenAI.
+For an AI follow-up, that evidence includes the preceding answer. The server keeps the key private, limits question/body size, requires
 CSRF, restricts web imports to current admins and persists usage limits of five
 requests per client per five minutes and thirty total per day. These are small
 test-site controls, not an OpenAI billing hard cap.

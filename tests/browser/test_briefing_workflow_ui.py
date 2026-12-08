@@ -67,6 +67,45 @@ def _paid_rows(server, identifiers):
         ).fetchone()[0]
 
 
+@pytest.mark.parametrize(
+    ("width", "scheme", "motion"),
+    ((390, "dark", "reduce"), (1280, "light", "no-preference")),
+)
+def test_desk_matches_homepage_theme_and_opens_meeting(
+    page, server, width, scheme, motion
+):
+    """The desk shares Civic colors, respects motion settings and opens a real profile."""
+    document = _meeting()
+    civic_store.upsert_documents(Path(server.environment["CIVIC_DATABASE"]), [document])
+    page.set_viewport_size({"width": width, "height": 850})
+    page.emulate_media(color_scheme=scheme, reduced_motion=motion)
+    page.goto(server.url + "/")
+    background = page.locator("body").evaluate(
+        "el => getComputedStyle(el).backgroundColor"
+    )
+    page.get_by_role("navigation", name="Main navigation").get_by_role(
+        "link", name="Briefing desk"
+    ).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Briefing desk")
+    expect(page.locator("html")).to_have_css("color-scheme", scheme)
+    expect(page.locator("body")).to_have_css("background-color", background)
+    expect(page.locator(".briefings-heading")).to_have_css(
+        "animation-name", "none" if motion == "reduce" else "civic-enter"
+    )
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.get_by_role("link", name="Browse meetings")).to_have_attribute(
+        "href", "#briefing-meetings"
+    )
+    profile = page.get_by_role("link", name="Open meeting profile")
+    expect(profile).to_have_attribute("href", re.compile(document["source_id"]))
+    profile.click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("fixture meeting")
+    page.go_back()
+    page.get_by_role("link", name="Browse published briefings").click()
+    expect(page.locator("html")).to_have_css("color-scheme", scheme)
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Published briefings")
+
+
 def test_source_briefing_review_publish_conflict_and_edit_withdrawal(
     page, browser, server
 ):

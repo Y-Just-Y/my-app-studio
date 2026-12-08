@@ -44,24 +44,24 @@ meeting. Supported unrelated
 weather, Census or explicit introduced-budget questions use their own saved data.
 
 Both modes can send the question with a public meeting ID and positive source
-version. This reference stays in page memory. A reload clears it except for a
-current profile’s explicit seed. Paid requests bind the selected meeting version
-to the request token, so changing the meeting cannot replay a previous charge
-or use a previous request’s evidence.
+version. Paid requests bind their meeting reference to the request token.
 
-## Full view and conversation tools · December 8
+## Full view and follow-up questions
 
-**Full view** expands the same widget in the current page. The conversation,
-unsent text, answer mode, selected meeting and pending request stay together.
-Returning to Compact view returns to the same conversation. **Summary**,
-**Key details** and **Speakers** fill the editable question. The visitor sends
-it explicitly. While waiting, animated dots and a status distinguish saved
-record search from paid generation. Reduced-motion settings keep the dots still.
+**Full view** opens the dedicated Ask Newark page at `/ask`. A private browser
+cookie identifies the conversation. The widget and the full page can restore
+the earlier turns, source links and draft. Use the conversation’s clear control
+to start over.
 
-“Can you summarize?” follows the selected meeting. With no selection, the
-answer identifies the latest past saved meeting and summarizes its agenda.
-“Just the key details” uses a shorter format. A different explicit date
-selects a different saved meeting when the date is clear.
+Ask about Newark, then type **“Can you summarize that?”** or **“Just the key
+points, please.”** The assistant uses the answer immediately before the follow-up
+and its cited evidence. A weather answer stays about weather, even when a meeting
+appeared earlier. Saved-record mode shortens the reply using the existing text.
+AI mode uses the configured model and the account’s existing allowance. Both
+modes keep the dates and qualifications relevant to the answer.
+
+While waiting, animated dots accompany a message indicating saved-record search
+or AI generation. Reduced-motion settings keep the dots still.
 
 “Who spoke at the November 16, 2026 council meeting?” uses selected statements
 from the final public minutes. The notes identify Business Administrator
@@ -156,8 +156,8 @@ resubmit coursework or claim that all feeds are current.
 | Date/meeting selection and answer dispatch | `app/civic_free_answers.py`, `app/civic_briefings.py` |
 | Pure context/excerpt composer | `app/civic_meeting_answer.py` |
 | Versioned public reference fields and request identity | `app/features/civic.py` |
-| Visible selection, Clear and ephemeral follow-ups | `app/static/civic.js`, `app/templates/civic_chat_panel.html` |
-| Full/Compact view and live pending status | `app/static/civic-widget.js`, `app/static/civic-chat.css` |
+| Visible meeting selection and follow-up questions | `app/static/civic.js`, `app/templates/civic_chat_panel.html` |
+| Full view navigation and live pending status | `app/static/civic-widget.js`, `app/static/civic-chat.css` |
 | Reviewed speaker citations | `app/civic_meeting_speakers.py`, `app/data/newark-nov16-speakers.json` |
 | Synthetic data, privacy and actual browser checks | `tests/test_civic_meeting_answer.py`, `tests/test_civic_free_answers.py`, `tests/browser/test_civic_chat_ui.py` |
 

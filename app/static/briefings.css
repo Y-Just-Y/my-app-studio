@@ -12,8 +12,9 @@
 
 .briefings-page h1 {
   max-width: none;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  line-height: 1.05;
+  font-size: clamp(2.75rem, 5.6vw, 5rem);
+  line-height: 1;
+  letter-spacing: -.06em;
 }
 
 .briefings-page h2 {
@@ -59,6 +60,8 @@
   gap: 48px;
   align-items: end;
   margin-bottom: 36px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--line);
 }
 
 .briefings-lede {
@@ -457,18 +460,44 @@
   border: 0;
 }
 
-.briefings-public-entry {
+.briefings-desk-heading {
+  grid-template-columns: minmax(0, 1.15fr) minmax(20rem, .85fr);
+  align-items: center;
+}
+.briefings-desk-actions, .briefings-feature-links, .briefings-desk-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 24px;
-  margin-bottom: 28px;
-  padding-block: 12px;
-  border-block: 1px solid var(--line);
 }
-
-.briefings-public-entry p { margin: 0; }
+.briefings-desk-actions { margin-top: 22px; }
+.briefings-feature {
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  background: var(--pale);
+}
+.briefings-feature h2 { font-size: clamp(1.6rem, 2.7vw, 2.4rem); }
+.briefings-feature p:not(.eyebrow) { color: var(--muted); }
+.briefings-feature-links { gap: 4px 20px; }
+.briefings-desk-nav { gap: 4px 24px; }
+.briefings-desk-nav a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: .94rem;
+  text-decoration: underline;
+  font-weight: 650;
+}
+.briefings-desk-nav span { font-variant-numeric: tabular-nums; color: var(--muted); }
+.briefings-overview { margin-top: 40px; }
+.briefings-meeting-card { border-top: 3px solid var(--accent); }
+.briefings-meeting-card h3 a, .briefings-public-card h2 a { text-decoration: none; }
+.briefings-meeting-card h3 a:is(:hover, :focus-visible),
+.briefings-public-card h2 a:is(:hover, :focus-visible) { text-decoration: underline; }
+.briefings-public-facts, .briefings-draft-facts { background: var(--pale); padding-inline: 20px; }
+#briefing-create { scroll-margin-top: 22px; }
 
 .briefings-workflow { margin-block: 30px; }
 
@@ -571,6 +600,7 @@
   }
 
   .briefings-heading,
+  .briefings-desk-heading,
   .briefings-card-grid,
   .briefings-public-list,
   .briefings-public-facts {
