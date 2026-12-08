@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import json
+import re
 
 import pytest
 
@@ -36,7 +37,6 @@ turn = {
     }
 }
 complete = {
-    "points": [],
     "agenda": {
         "26-1538": {
             "text": "Private roadway addresses.",
@@ -89,13 +89,21 @@ def test_generated_agenda_summary_keeps_each_file_and_current_prior_citation(
     )
     assert answer["citation_ids"] == turn["result"]["citation_ids"]
     assert [row["chunk_id"] for row in answer["sources"]] == answer["citation_ids"]
-    fields = request["text"]["format"]["schema"]["properties"]["agenda"]
+    structure = request["text"]["format"]["schema"]["properties"]
+    assert set(structure) == {"agenda"}
+    fields = structure["agenda"]
     assert fields["required"] == list(complete["agenda"])
     for file, point in complete["agenda"].items():
         assert fields["properties"][file]["properties"]["citation_id"]["enum"] == [
             point["citation_id"]
         ]
+        pattern = fields["properties"][file]["properties"]["text"]["pattern"]
+        assert re.fullmatch(pattern, "Private right-of-way access along I-280")
+        assert not re.fullmatch(pattern, f"Private roadways ({point['citation_id']})")
+        assert not re.fullmatch(pattern, " ".join(["word"] * 13))
     assert other["chunk_id"] not in json.dumps(request)
+    assert len(answer["answer"].splitlines()) == 4
+    assert answer["answer"].count("26-1538") == answer["answer"].count("26-1613") == 1
 
 
 @pytest.mark.parametrize(
@@ -108,6 +116,10 @@ def test_generated_agenda_summary_keeps_each_file_and_current_prior_citation(
         "extra_swapped",
         "empty",
         "untrusted_url",
+        "extra_long",
+        "raw_source_id",
+        "raw_chunk_id",
+        "repeated_file",
     ],
 )
 def test_damaged_model_output_never_gains_a_server_supplied_agenda_citation(
@@ -123,11 +135,21 @@ def test_damaged_model_output_never_gains_a_server_supplied_agenda_citation(
         point["text"] = "26-1613 covers roadway addresses."
     elif failure in {"extra_file", "extra_swapped"}:
         number = "26-2000" if failure == "extra_file" else "26-1613"
-        reply["points"].append(
+        reply["points"] = [
             {"text": f"Another item was {number}.", "citation_id": roads["chunk_id"]}
-        )
+        ]
     elif failure == "empty":
         point["text"] = " "
+    elif failure == "extra_long":
+        point["text"] = (
+            "This ordinance would establish new private roadway addresses as part of an ongoing city project."
+        )
+    elif failure == "raw_source_id":
+        point["text"] = "Private roadway addresses (newark-agenda-205)."
+    elif failure == "raw_chunk_id":
+        point["text"] = "Private roadway addresses (file: newark-agenda-205-v1-001)."
+    elif failure == "repeated_file":
+        point["text"] = "Ordinance 26-1538 adds roadway addresses."
     else:
         point["text"] = "Read details at https://unexpected.example"
     with pytest.raises(civic_ai.ModelServiceError):
@@ -135,6 +157,6 @@ def test_damaged_model_output_never_gains_a_server_supplied_agenda_citation(
 
 
 def test_model_can_abstain_without_citations_or_a_second_charge(monkeypatch):
-    answer, _ = summarize(monkeypatch, {"points": [], "agenda": None})
+    answer, _ = summarize(monkeypatch, {"agenda": None})
     assert answer["insufficient_evidence"] and not answer["citation_ids"]
     assert not answer["sources"]
