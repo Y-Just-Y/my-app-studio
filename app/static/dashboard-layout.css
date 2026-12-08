@@ -65,3 +65,8 @@
   .layout-visible { grid-column: 1 / -1; }
   .widget-controls strong { width: 100%; }
 }
+@media (max-width: 480px) {
+  .appearance-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: 4px; }
+  .appearance-option { justify-content: center; gap: 6px; padding: 8px 4px; }
+  .appearance-swatch { display: none; }
+}

@@ -94,15 +94,12 @@ def create_app(settings=None):
     application.state.current_user = security.authenticate
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
-    application.state.templates.env.globals["asset_url"] = assets.asset_url
-    application.state.templates.env.globals["civic_appearance"] = (
-        civic_preferences.appearance
-    )
-    application.state.templates.env.globals["source_page_url"] = (
-        civic_sources.source_page_url
-    )
-    application.state.templates.env.globals["civic_widget_allowance"] = (
-        civic_access.allowance
+    application.state.templates.env.globals.update(
+        asset_url=assets.asset_url,
+        civic_appearance=civic_preferences.appearance,
+        civic_conversation_state=civic_conversation.state,
+        civic_widget_allowance=civic_access.allowance,
+        source_page_url=civic_sources.source_page_url,
     )
     application.state.templates.env.filters["civic_time"] = _civic_time
     application.state.templates.env.filters.update(
@@ -113,9 +110,6 @@ def create_app(settings=None):
     )
     application.state.live_reload = (
         settings.mode == "development" and os.getenv("STUDIO_LIVE_RELOAD", "1") == "1"
-    )
-    application.state.templates.env.globals["civic_conversation_state"] = (
-        civic_conversation.state
     )
     application.include_router(conversation.router)
     application.include_router(accounts.router)
