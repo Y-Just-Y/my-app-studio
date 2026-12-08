@@ -189,7 +189,7 @@ def _checked_point(point, allowed, file=None, *, compact=False):
     return body, citation
 
 
-def _summary_points(response, ids, agenda, *, compact=False):
+def _summary_points(response, ids, agenda, stages, *, compact=False):
     try:
         value = json.loads(civic_ai.response_text(response))
     except ValueError as error:
@@ -206,10 +206,12 @@ def _summary_points(response, ids, agenda, *, compact=False):
         raise civic_ai.ModelServiceError("The AI summary points could not be verified.")
     points = [_checked_point(point, ids) for point in other]
     if agenda:
-        if any(civic_graph.FILE_PATTERN.search(text) for text, _ in points):
-            raise civic_ai.ModelServiceError(
-                "A file claim must cite its own agenda entry."
-            )
+        for text, citation in points:
+            files = set(civic_graph.FILE_PATTERN.findall(text))
+            if files and files != {stages.get(citation)}:
+                raise civic_ai.ModelServiceError(
+                    "A file claim must cite its own evidence."
+                )
         by_file = value["agenda"]
         if by_file is None and not points:
             return []
@@ -229,6 +231,7 @@ def _summary_instructions(compact):
         task = (
             "Write one brief subject phrase for each keyed agenda file. Aim for "
             "six to twelve words: the substantive action and place or purpose. "
+            "Keep the specific place or block when it identifies the proposal. "
             "Omit file numbers, citations in prose, statute headings, parcel lists, "
             "addresses, meeting logistics and caveats. The site supplies the file "
             "labels, meeting date and qualification on passage. Return null agenda "
@@ -238,7 +241,8 @@ def _summary_instructions(compact):
         task = (
             "Preserve the subjects, dates, amounts and qualifications of the previous "
             "answer. Put each named agenda file in its keyed field and reserve points "
-            "for other essential facts. If a faithful summary cannot be supported, "
+            "for other essential facts such as a stage in its own dated passage. "
+            "If a faithful summary cannot be supported, "
             "return empty points and null agenda when applicable. "
         )
     return (
@@ -256,6 +260,13 @@ def _generate(question, previous_answer, rows):
     ids = [row["chunk_id"] for row in rows]
     agenda = _agenda_sources(previous_answer, rows)
     scope = _agenda_scope(rows) if agenda else None
+    # A dated-stage passage can support an additional fact that the item cannot.
+    stages = {
+        row["chunk_id"]: row.get("metadata", {}).get("matter_file")
+        for row in rows
+        if row.get("kind") == "agenda_stage"
+    }
+    compact = bool(scope) and not stages
     packet = {
         "request": question,
         "previous_answer": previous_answer[:6000],
@@ -272,7 +283,7 @@ def _generate(question, previous_answer, rows):
     }
     result = civic_ai.generate_response(
         {
-            "instructions": _summary_instructions(bool(scope)),
+            "instructions": _summary_instructions(compact),
             "input": json.dumps(packet, ensure_ascii=False),
             "tool_choice": "none",
             "max_output_tokens": 1024,
@@ -281,12 +292,12 @@ def _generate(question, previous_answer, rows):
                     "type": "json_schema",
                     "name": "newark_reply_summary",
                     "strict": True,
-                    "schema": _summary_schema(ids, agenda, compact=bool(scope)),
+                    "schema": _summary_schema(ids, agenda, compact=compact),
                 }
             },
         }
     )
-    points = _summary_points(result, ids, agenda, compact=bool(scope))
+    points = _summary_points(result, ids, agenda, stages, compact=compact)
     if not points:
         return civic_assistant.declined(
             "I don’t have enough cited evidence to summarize that answer."
@@ -294,10 +305,9 @@ def _generate(question, previous_answer, rows):
     lines = [text for text, _ in points]
     citations = [citation for _, citation in points]
     if scope:
-        day, meeting_id = scope
-        lines = [f"{day} agenda", *(f"• {line}" for line in lines)]
+        lines = [f"{scope[0]} agenda", *(f"• {line}" for line in lines)]
         lines.append("The agenda alone does not establish a vote or passage.")
-        citations.insert(0, meeting_id)
+        citations.insert(0, scope[1])
     summary = {
         "answer": ("\n" if scope else " ").join(lines),
         "citation_ids": list(dict.fromkeys(citations)),

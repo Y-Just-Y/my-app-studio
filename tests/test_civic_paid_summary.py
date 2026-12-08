@@ -50,7 +50,7 @@ complete = {
 }
 
 
-def summarize(monkeypatch, reply):
+def summarize(monkeypatch, reply, prior=turn):
     requests = []
 
     def provider(payload):
@@ -69,7 +69,7 @@ def summarize(monkeypatch, reply):
     monkeypatch.setattr(civic_ai, "generate_response", provider)
     try:
         return (
-            civic_followup.answer("Can you summarize that?", turn, use_ai=True),
+            civic_followup.answer("Can you summarize that?", prior, use_ai=True),
             requests,
         )
     finally:
@@ -160,3 +160,31 @@ def test_model_can_abstain_without_citations_or_a_second_charge(monkeypatch):
     answer, _ = summarize(monkeypatch, {"agenda": None})
     assert answer["insufficient_evidence"] and not answer["citation_ids"]
     assert not answer["sources"]
+
+
+def test_dated_agenda_stage_keeps_its_own_evidence_in_file_rewrite(monkeypatch):
+    stage = source(
+        "agenda_stage", "newark-agenda-stage-205", "First Reading", "26-1538"
+    )
+    prior = deepcopy(turn)
+    prior["result"]["answer"] += " The 26-1538 item was listed under First Reading."
+    prior["result"]["sources"].append(stage)
+    prior["result"]["citation_ids"].append(stage["chunk_id"])
+    reply = deepcopy(complete)
+    reply["points"] = [
+        {
+            "text": "26-1538 was listed for First Reading.",
+            "citation_id": stage["chunk_id"],
+        }
+    ]
+    result, (request,) = summarize(monkeypatch, reply, prior)
+    assert {"points", "agenda"} == set(
+        request["text"]["format"]["schema"]["properties"]
+    )
+    assert (
+        "First Reading" in result["answer"]
+        and stage["chunk_id"] in result["citation_ids"]
+    )
+    reply["points"][0]["text"] = "26-1613 was listed for First Reading."
+    with pytest.raises(civic_ai.ModelServiceError):
+        summarize(monkeypatch, reply, prior)

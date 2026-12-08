@@ -114,11 +114,12 @@ The free recap keeps each agenda bullet, its file number and any documented
 stage while shortening repeated wording. A paid recap asks the model for a
 short point with a citation for each agenda file named in the previous answer.
 Each file’s citation must come from its own previously cited item. The server
-checks the returned points before displaying them. For a single dated agenda,
-the model returns one subject of up to 12 words per file. The site adds each
-file number, states the meeting date and evidence limit once, and puts links
-to the meeting and agenda items in the evidence panel. Generating the paid
-recap uses one model request.
+checks the returned points before displaying them. When the sources are a
+meeting schedule and its agenda items, the model returns one subject of up to
+12 words per file. The site adds each file number, states the meeting date
+and evidence limit once, and puts links to the meeting and agenda items in the
+evidence panel. A separately cited reading stage can supply additional detail.
+Generating the paid recap uses one model request.
 
 While waiting, animated dots accompany a message indicating saved-record search
 or AI generation. Reduced-motion settings keep the dots still.
