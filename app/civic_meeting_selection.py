@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 import re
 from zoneinfo import ZoneInfo
 
-from app import civic_briefings
+from app import civic_briefings, civic_live_council
 
 MONTHS = {
     name.lower(): number
@@ -16,13 +16,16 @@ MONTH_PATTERN = "|".join(sorted(MONTHS, key=len, reverse=True))
 _DATE = re.compile(
     rf"\b({MONTH_PATTERN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:,?\s+(\d{{4}}))?\b", re.I
 )
+_ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_US_DATE = re.compile(r"(?<![\w/])(\d+)/(\d+)(?:/(\d+(?:/\d+)*))?(?![\w/])")
+_US_DASH_DATE = re.compile(r"(?<![\w-])(\d{1,2})-(\d{1,2})-(\d+)(?![\w-])")
 YEAR_PATTERN = re.compile(r"(?<![\w-])(?:19|20|21)\d{2}\b")
 DIRECTION = re.compile(r"\b(?:next|upcoming|last|previous|latest|recent)\b", re.I)
 _UNSUPPORTED_PERIOD = re.compile(
-    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-    r"(?:last|this|next|previous)\s+(?:week|month|year))\b",
+    r"\b(?:last|this|next|previous)\s+(?:week|month|year)\b",
     re.I,
 )
+_WEEKDAY = re.compile(r"\b(?:" + "|".join(calendar.day_name) + r")\b", re.I)
 
 
 def current_time(value=None):
@@ -33,42 +36,52 @@ def current_time(value=None):
     return moment.astimezone(ZoneInfo("America/New_York"))
 
 
-def _explicit_date(question):
-    """Resolve explicit calendar fields only; do not guess an omitted year."""
-    if len(set(YEAR_PATTERN.findall(question))) > 1 or (
-        len(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", question))
-        + len(_DATE.findall(question))
-        > 1
-    ):
-        return {"invalid": True}
-    iso = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", question)
-    if iso:
-        try:
-            day = date.fromisoformat(iso[1])
-        except ValueError:
+def _calendar_fields(match, separate_year):
+    if match.re is _ISO_DATE:
+        year, month, day = match.groups()
+    else:
+        month, day, year = match.groups()
+        if match.re is _DATE:
+            month = MONTHS[month.lower()]
+        elif len(month) > 2 or len(day) > 2 or (year and len(year) not in {2, 4}):
             return {"invalid": True}
-        return {"year": day.year, "month": day.month, "day": day.day}
-    match = _DATE.search(question)
-    if not match:
-        month = re.search(rf"\b({MONTH_PATTERN})\b", question, re.I)
-        years = YEAR_PATTERN.findall(question)
-        if (
-            month
-            and month[0].lower() == "may"
-            and re.match(r"may\s+i\b", question, re.I)
-        ):
-            month = None
-        return {
-            **({"year": int(years[0])} if years else {}),
-            **({"month": MONTHS[month[1].lower()]} if month else {}),
-        }
-    month, day = MONTHS[match[1].lower()], int(match[2])
-    year = int(match[3]) if match[3] else None
+    # Civic's US shorthand uses the 2000s. A four-digit year is always literal.
+    if year and len(year) == 2:
+        year = "20" + year
+    if year and separate_year and year != separate_year:
+        return {"invalid": True}
+    year = year or separate_year
     try:
-        date(year or 2000, month, day)
+        parsed = date(int(year or 2000), int(month), int(day))
     except ValueError:
         return {"invalid": True}
-    return {"month": month, "day": day, **({"year": year} if year else {})}
+    return {
+        "month": parsed.month,
+        "day": parsed.day,
+        **({"year": parsed.year} if year else {}),
+    }
+
+
+def _explicit_date(question):
+    """Resolve explicit calendar fields only; do not guess an omitted year."""
+    dates = [
+        match
+        for pattern in (_ISO_DATE, _US_DATE, _US_DASH_DATE, _DATE)
+        for match in pattern.finditer(question)
+    ]
+    years = set(YEAR_PATTERN.findall(question))
+    if len(years) > 1 or len(dates) > 1:
+        return {"invalid": True}
+    year = next(iter(years), None)
+    if dates:
+        return _calendar_fields(dates[0], year)
+    fields = {"year": int(year)} if year else {}
+    month = re.search(rf"\b({MONTH_PATTERN})\b", question, re.I)
+    if month and not (
+        month[0].lower() == "may" and re.match(r"may\s+i\b", question, re.I)
+    ):
+        fields["month"] = MONTHS[month[1].lower()]
+    return fields
 
 
 def date_constraint(question, moment=None):
@@ -85,7 +98,13 @@ def date_constraint(question, moment=None):
         day = current_time(moment).date() + timedelta(days=relative[0])
         if not matches(day, constraint):
             return {"invalid": True}
-        return {"year": day.year, "month": day.month, "day": day.day}
+        constraint = {"year": day.year, "month": day.month, "day": day.day}
+    weekdays = {day.casefold() for day in _WEEKDAY.findall(question)}
+    if weekdays and (
+        constraint.keys() != {"year", "month", "day"}
+        or weekdays != {date(**constraint).strftime("%A").casefold()}
+    ):
+        return {"invalid": True}
     return constraint
 
 
@@ -156,7 +175,7 @@ def select(database, question, moment=None, *, default_past=False):
             return False
         if future is None:
             return True
-        if str(row["metadata"].get("status", "")).lower() in {"canceled", "cancelled"}:
+        if civic_live_council.canceled(row["metadata"]):
             return False
         if starts:
             return (starts.timestamp() > moment.timestamp()) == future
@@ -185,19 +204,20 @@ def select(database, question, moment=None, *, default_past=False):
     else:
         dated.sort(key=lambda pair: pair[1], reverse=True)
     if constraint and len(dated) > 1:
-        return None, (
-            "More than one saved meeting matches. Please include a complete date "
-            "and year; this answer cannot choose between those listings."
+        clarification = (
+            "Open the meeting listings in the Briefing desk to choose a session."
+            if constraint.keys() == {"year", "month", "day"}
+            else "Please include the full date and year."
         )
-    return (
-        (dated[0][0], None)
-        if dated
-        else (
-            None,
-            (
-                "I don’t have a matching verified schedule in this selected "
-                "collection. Missing records in this partial calendar do not "
-                "mean no meeting exists."
-            ),
-        )
+        return None, "More than one saved meeting matches. " + clarification
+    if dated:
+        return dated[0][0], None
+    requested = ""
+    if constraint.keys() == {"year", "month", "day"}:
+        day = date(**constraint)
+        requested = f" for {calendar.month_name[day.month]} {day.day}, {day.year}"
+    return None, (
+        f"I don’t have a matching verified schedule{requested} in this selected "
+        "collection. Missing records in this partial calendar do not mean "
+        "no meeting exists."
     )

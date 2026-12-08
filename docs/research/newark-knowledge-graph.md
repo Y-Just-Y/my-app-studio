@@ -44,6 +44,13 @@ database service, model calls or embedding calls.
 
 ## Query paths
 
+For a question such as **“What was the 12/2/26 meeting about?”**, free mode
+first resolves the day to a meeting. It then walks from the meeting to its
+agenda entries in the same SQLite read snapshot used by the meeting profile.
+A conflicting item date excludes that entry. Older entries with only a matching
+official event ID can supply a topic. A historical stage needs dated evidence.
+The reply cites the current meeting and the agenda passages it actually used.
+
 1. Free exact-file questions use a bounded current SQLite snapshot. Up to three
    dated appearances are displayed with source citations. When a comparison
    question has a selected date or meeting, the response stays on that meeting.

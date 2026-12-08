@@ -13,6 +13,12 @@ MAX_OCCURRENCES = 3
 MAX_RELATIONSHIPS = 10
 _MAX_MATCHES = 12
 _DATE_PARTS = {"year": (1, 4), "month": (6, 2), "day": (9, 2)}
+# Discard contradictory source identities before either bounded graph query.
+_ITEM_ID_WHERE = """AND (json_extract(metadata, '$.event_item_id') IS NULL OR (
+    json_type(metadata, '$.event_item_id') = 'integer'
+    AND json_extract(metadata, '$.event_item_id') BETWEEN 1 AND 9999999999999
+    AND source_id = 'newark-agenda-' || json_extract(metadata, '$.event_item_id')
+))"""
 
 
 def file_numbers(question):
@@ -56,24 +62,75 @@ def _file(row):
     )
 
 
+def _item_id_matches(row):
+    item_id = row["metadata"].get("event_item_id")
+    return item_id is None or (
+        _positive_id(item_id) and row["source_id"] == f"newark-agenda-{item_id}"
+    )
+
+
 def _agenda_item(row):
     return (
         _kind(row) == "agenda_item"
         and civic_store.agenda_stage_source_id(row["source_id"]) is not None
+        and _item_id_matches(row)
         and _event(row) is not None
         and _day(row) is not None
         and _file(row) is not None
     )
 
 
-def _listed_at(item, meeting):
-    return bool(
+def _meeting_event(meeting):
+    if (
         meeting
         and _kind(meeting) == "meeting"
-        and _event(meeting) == _event(item)
-        and meeting["source_id"] == f"newark-meeting-{_event(item)}"
-        and _day(meeting) == _day(item)
+        and (event_id := _event(meeting)) is not None
+        and meeting["source_id"] == f"newark-meeting-{event_id}"
+    ):
+        return event_id
+    return None
+
+
+def _listed_at(item, meeting, *, allow_undated_topic=False):
+    event_id = _event(item)
+    if (
+        event_id is None
+        or _meeting_event(meeting) != event_id
+        or not _item_id_matches(item)
+    ):
+        return False
+    if allow_undated_topic and item["metadata"].get("meeting_date") is None:
+        return True
+    day = _day(item)
+    return day is not None and _day(meeting) == day
+
+
+def meeting_agenda(connection, meeting):
+    """Walk a meeting to its saved agenda topics in the caller's read snapshot."""
+    event_id = _meeting_event(meeting)
+    if event_id is None:
+        return []
+    # Older imports recorded the Legistar event ID alone. It identifies a topic
+    # on the agenda, while a dated stage still requires its own matching evidence.
+    rows = connection.execute(
+        f"""SELECT source_id, title, url, version, metadata FROM civic_sources
+           WHERE json_extract(metadata, '$.kind') = 'agenda_item'
+             AND json_type(metadata, '$.event_id') = 'integer'
+             AND json_extract(metadata, '$.event_id') = ?
+             AND (json_extract(metadata, '$.meeting_date') = ?
+                  OR json_extract(metadata, '$.meeting_date') IS NULL)
+             {_ITEM_ID_WHERE}
+           ORDER BY json_extract(metadata, '$.meeting_date') IS NULL, source_id
+           LIMIT 25""",
+        (event_id, _day(meeting)),
     )
+    items = (civic_store.source_row(row) for row in rows)
+    return [
+        item
+        for item in items
+        if civic_store.official_source_url(item["url"])
+        and _listed_at(item, meeting, allow_undated_topic=True)
+    ]
 
 
 def _stage_details(row):
@@ -109,6 +166,7 @@ def _matching_items(connection, number, event_id, date_fields):
               AND json_extract(metadata, '$.matter_file') = ?
               AND (? IS NULL OR json_extract(metadata, '$.event_id') = ?)
               {date_where}
+              {_ITEM_ID_WHERE}
             ORDER BY json_extract(metadata, '$.meeting_date') DESC, source_id
             LIMIT ?
             """,

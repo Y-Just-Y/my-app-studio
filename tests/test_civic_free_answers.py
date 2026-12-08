@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 from app import civic_ai, civic_documents, civic_etl, civic_free_answers as free
-from app import civic_live, civic_meeting_speakers, civic_store
+from app import civic_live, civic_meeting_selection, civic_meeting_speakers, civic_store
 from app.main import create_app
 from test_civic_assistant import _cache
 
@@ -311,6 +311,137 @@ def test_natural_brief_keeps_explicit_date_and_unrelated_intent_boundaries(saved
     assert "meeting_context" not in budget and "$100.00" in budget["answer"]
 
 
+@pytest.mark.parametrize("prior_meeting", [False, True], ids=["fresh", "followup"])
+def test_dated_questions_use_the_matching_agenda_even_after_another_meeting(
+    saved, tmp_path, prior_meeting
+):
+    # Include a later meeting and an earlier selected profile in the same collection.
+    documents = _past_context(saved)
+    saved.database = tmp_path / "dated-agenda.sqlite3"
+    civic_store.initialize(saved.database)
+    civic_store.upsert_documents(
+        saved.database, [*documents, saved.documents[2], saved.documents[4]]
+    )
+    old_profile = {
+        "context_source_id": "newark-meeting-75",
+        "context_source_version": 1,
+    }
+    for question in (
+        "what 12/2/26 meeting about",
+        "What did they discuss on 12/2/26?",
+        "What did the council talk about on 12/2/26?",
+        "What was on the agenda 12/2/26?",
+        "Tell me about the meeting on (12/2/26).",
+        "Summarize the 12/02/2026 council meeting.",
+        "Summarize the 12-2-26 council meeting.",
+        "What was on the agenda Wednesday, 12-02-2026?",
+        "What was the December 2nd, 2026 meeting about?",
+        "What was the 2026-12-02 meeting about?",
+    ):
+        result = _answer(saved, question, **(old_profile if prior_meeting else {}))
+        assert result["meeting_context"]["source_id"] == "newark-meeting-71", question
+        assert not result["insufficient_evidence"], question
+        assert "Park accessibility improvements" in result["answer"], question
+        assert "newark-agenda-411-v1-001" in result["citation_ids"], question
+        assert "UNRELATED_MEETING_CANARY" not in json.dumps(result)
+
+    missing = _answer(saved, "What was the 12/22/26 meeting about?", **old_profile)
+    assert missing["insufficient_evidence"] and not missing["citation_ids"]
+    assert "December 22, 2026" in missing["answer"]
+    assert "meeting_context" not in missing
+
+    context = old_profile if prior_meeting else {}
+    traffic = _answer(
+        saved, "What was on the agenda on 12-2-26 about traffic safety?", **context
+    )
+    assert not traffic["insufficient_evidence"]
+    assert "newark-agenda-412-v1-001" in traffic["citation_ids"]
+    assert "newark-agenda-411-v1-001" not in traffic["citation_ids"]
+    voted = _answer(
+        saved,
+        "Did the council approve the traffic project at the 12/2/26 meeting?",
+        **context,
+    )
+    assert voted["insufficient_evidence"] and not voted["citation_ids"]
+    remarks = _answer(saved, "What did they say about traffic on 12/2/26?", **context)
+    assert remarks["meeting_context"]["source_id"] == "newark-meeting-71"
+    assert remarks["insufficient_evidence"] and not remarks["citation_ids"]
+    assert "does not establish what anyone said" in remarks["answer"]
+    for question in (
+        "What time was the 12/2/26 meeting?",
+        "Where was the Wednesday, December 2nd, 2026 meeting?",
+        "What time did the council meet on 12/2/26?",
+    ):
+        schedule = _answer(saved, question, **context)
+        assert "12:30 PM Eastern" in schedule["answer"]
+        assert "Council Chamber" in schedule["answer"]
+        assert len(schedule["citation_ids"]) == 1
+
+
+def test_numeric_meeting_dates_require_one_valid_unambiguous_listing(saved):
+    for question, message in (
+        ("What was the 12/02/26 meeting about?", "More than one saved meeting"),
+        ("What was the 11/5 meeting about?", "More than one saved meeting"),
+        ("What was the 2/30/26 meeting about?", "one valid"),
+        ("What was the 12/2/2 meeting about?", "one valid"),
+        ("What was the 12/2/26/1 meeting about?", "one valid"),
+        ("What was the Thursday, 12/2/26 meeting about?", "one valid"),
+        ("What was the agenda yesterday (12/2/26)?", "one valid"),
+        ("What was the agenda on 2/29/26?", "one valid"),
+        ("What was the agenda on 2/29/24?", "February 29, 2024"),
+        ("What about the 11/5/25 and 12/3/26 meetings?", "one valid"),
+        ("What about the 11/5/25 and December 2, 2026 meetings?", "one valid"),
+    ):
+        result = _answer(saved, question)
+        assert result["insufficient_evidence"] and message in result["answer"], question
+        assert not result["citation_ids"] and "meeting_context" not in result
+    assert "meeting_context" not in _answer(
+        saved, "What was the temperature on 12/2/26?"
+    )
+
+
+def test_calendar_dates_observe_centuries_year_boundaries_and_local_midnight():
+    leap = {"year": 2000, "month": 2, "day": 29}
+    for form in ("02/29/00", "2/29/2000", "02-29-2000", "2000-02-29"):
+        assert civic_meeting_selection.date_constraint(form) == leap
+    for form in ("2/29/1900", "11/31/26", "11/5/25 and 2026", "2/29 in 2025"):
+        assert civic_meeting_selection.date_constraint(form) == {"invalid": True}
+    assert civic_meeting_selection.date_constraint("ordinance 26-1443") == {}
+    instant = datetime(2027, 1, 1, 3, 0, tzinfo=timezone.utc)
+    assert civic_meeting_selection.date_constraint("today (12/31/26)", instant) == {
+        "month": 12,
+        "day": 31,
+        "year": 2026,
+    }
+    assert civic_meeting_selection.date_constraint("tomorrow (1/1/27)", instant) == {
+        "month": 1,
+        "day": 1,
+        "year": 2027,
+    }
+
+
+def test_dated_cancellation_is_cited_and_skipped_by_previous_meeting(saved):
+    canceled = deepcopy(saved.documents[4])
+    canceled["metadata"]["cancelled"] = True  # Legistar ETL's public cancellation flag.
+    civic_store.upsert_documents(saved.database, [canceled])
+    for question in (
+        "Was the 11/5/26 meeting canceled?",
+        "What happened at the 11/5/26 meeting?",
+    ):
+        reply = _answer(saved, question)
+        assert "November 5, 2026 meeting as canceled" in reply["answer"]
+        assert not reply["insufficient_evidence"]
+        assert len(reply["citation_ids"]) == 1
+        assert reply["sources"][0]["source_id"] == canceled["source_id"]
+        assert reply["sources"][0]["metadata"]["cancelled"] is True
+    previous = _answer(
+        saved,
+        "When was the previous council meeting?",
+        now=NOW.replace(month=11, day=6),
+    )
+    assert previous["sources"][0]["source_id"] == "newark-meeting-76"
+
+
 def test_free_speaker_intent_needs_separate_versioned_evidence(saved, monkeypatch):
     _past_context(saved)
     meeting = civic_store.get_source(saved.database, "newark-meeting-71")
@@ -604,7 +735,16 @@ def test_ordinance_graph_replies_cite_meetings_items_and_dated_stage(
     assert "November 24, 2026" in date_match["answer"]
     assert "December 3, 2026" not in json.dumps(date_match)
     assert "newark-agenda-stage-9101-v1-001" in date_match["citation_ids"]
-    assert len(preflight_queries) == 3
+    scoped = _answer(
+        saved,
+        "Which agenda sources link ordinance 26-1443 to this meeting on 11/24/26?",
+        context_source_id="newark-meeting-73",
+        context_source_version=1,
+    )
+    assert scoped["retrieval"] == "relationship_graph"
+    assert scoped["meeting_context"]["source_id"] == "newark-meeting-71"
+    assert set(scoped["citation_ids"]) == set(date_match["citation_ids"])
+    assert len(preflight_queries) == 4
 
 
 def test_ordinance_graph_refuses_outcomes_and_ambiguous_matter_identity(saved):

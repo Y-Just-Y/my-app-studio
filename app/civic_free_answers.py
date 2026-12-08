@@ -12,6 +12,7 @@ from app import (
     civic_graph_answer,
     civic_live,
     civic_meeting_answer,
+    civic_live_council,
     civic_meeting_selection,
     civic_meeting_speakers,
     civic_schedule_answer,
@@ -23,6 +24,14 @@ _WEATHER = re.compile(
     r"\b(?:weather|forecast|temperature|raining|rain|snow|cloudy|sunny|wind)\b", re.I
 )
 _STATISTICS = re.compile(r"\b(?:census|population|poverty|household income)\b", re.I)
+_DISCUSSION = re.compile(
+    r"\bwhat\s+(?:did\s+they\s+(?:discuss|talk\s+about|cover)|"
+    r"was\s+(?:discussed|covered))\b",
+    re.I,
+)
+_REMARKS = re.compile(
+    r"\bwhat\s+did\s+(?:they|the\s+(?:city\s+)?council)\s+say\b", re.I
+)
 _FILLER = set(
     "s much many tell give show explain list find saved source sources record records "
     "new jersey nj available current currently today now right this year years "
@@ -32,10 +41,11 @@ _FILLER = set(
 )
 _MEETING_TERMS = set(
     "schedule scheduled schedules time times date dates location locations place "
-    "held start starts listed listing listings council municipal meeting meetings "
+    "held start starts listed listing listings council municipal meet meeting meetings "
     "agenda agendas topic topics summary summarize summarise overview discuss "
     "discussed last previous latest next upcoming recent before after month months "
-    "today tomorrow yesterday".split()
+    "today tomorrow yesterday monday tuesday wednesday thursday friday saturday "
+    "sunday".split()
 )
 _ORDINANCE_LINK = re.compile(
     r"\b(?:which|what|list|show|find)\s+"
@@ -53,8 +63,23 @@ _SELECTED_LINK = re.compile(
 )
 _ORDINANCE_OUTCOME = re.compile(
     r"\b(?:vote[ds]?|pass(?:ed)?|approv(?:e[ds]?|al)|adopt(?:ed|ion)?|"
-    r"enact(?:ed|ment)?|minutes|attendance|attended|occurred)\b"
+    r"enact(?:ed|ment)?|roll[-\s]+call|ballots?|minutes|attendance|attended|occurred)\b"
     r"|\b(?:prove|confirm|record|verify|evidence)\b.{0,60}\bfinal passage\b",
+    re.I,
+)
+_NEGATIVE_LISTING = re.compile(
+    r"\b(?:not|never|(?:did|does|do|was|were)n['’]?t)\s+"
+    r"(?:(?:it|the|this|that|ordinance|file|matter|item|[0-9-]+|actually)\s+){0,4}"
+    r"(?:list(?:ed)?|appear(?:ed)?|included?|contain(?:ed)?|mention(?:ed)?|"
+    r"show(?:n)?|on\s+(?:the\s+)?agenda|have|carry)\b"
+    r"|\b(?:meetings?|agendas?|records?)\s+(?:omitted|excluded|left\s+off)\b"
+    r"|\b(?:omitted|excluded|absent|missing)\s+from\s+(?:the\s+)?"
+    r"(?:meetings?|agendas?|records?)\b",
+    re.I,
+)
+_FILE_ATTRIBUTION = re.compile(
+    r"\bwho\b.{0,70}\b(?:introduc(?:e[ds]?|ing)|"
+    r"sponsor(?:ed|s)?|author(?:ed)?|present(?:ed)?|moved|seconded)\b",
     re.I,
 )
 _AGENDA_STAGE = re.compile(
@@ -145,10 +170,10 @@ def _meeting_intent(question):
     ) or civic_meeting_answer.speaker_question(question):
         return True
     reference = re.search(r"\b(?:meetings?|council|agenda)\b", question, re.I)
-    if reference and (
-        civic_meeting_selection.DIRECTION.search(question)
-        or civic_meeting_selection.date_constraint(question)
-    ):
+    dated = civic_meeting_selection.date_constraint(question)
+    if reference and (dated or civic_meeting_selection.DIRECTION.search(question)):
+        return True
+    if dated and (_DISCUSSION.search(question) or _REMARKS.search(question)):
         return True
     intent = re.search(
         r"\b(?:when|where|time|date|location|scheduled?|next|upcoming|last|previous|"
@@ -200,6 +225,11 @@ def _speaker_evidence(database, question, profile):
 
 
 def _context_reply(database, question, context, *, defaulted=False):
+    if _REMARKS.search(question):
+        return _missing(
+            "The saved agenda shows the listed topics. It does not establish what "
+            "anyone said. Check the meeting profile for minutes or a recording."
+        )
     profile = context["profile"]
     speakers = _speaker_evidence(database, question, profile)
     composed = civic_meeting_answer.compose(
@@ -230,6 +260,8 @@ def _context_reply(database, question, context, *, defaulted=False):
         missing=composed["missing"],
         used=used,
     )
+    if any(card["metadata"].get("kind") == "agenda_item" for card in used):
+        result["retrieval"] = "relationship_graph"
     if details := composed.get("details"):
         result["answer_details"] = details
     return result
@@ -248,9 +280,10 @@ def _remember_meeting(result, context):
 
 
 def _schedule_question(question):
+    terms = _terms(re.sub(r"\b\d{1,2}(?:st|nd|rd|th)\b", "", question, flags=re.I))
     return bool(
         re.search(r"\b(?:when|where|time|date|location|scheduled?)\b", question, re.I)
-    ) and not _terms(question).difference(_MEETING_TERMS)
+    ) and not terms.difference(_MEETING_TERMS)
 
 
 def _schedule(database, question, chosen):
@@ -265,6 +298,13 @@ def _schedule(database, question, chosen):
     day = civic_meeting_selection.record_date(packet[0])
     if day is None:
         return _missing("There is no verified date in this saved meeting record.")
+    if civic_live_council.canceled(metadata):
+        cards[0]["metadata"]["cancelled"] = True
+        return _reply(
+            f"The saved council listing marks the {day:%B} {day.day}, {day.year} "
+            "meeting as canceled.",
+            cards[:1],
+        )
     parts = [f"The council meeting was listed for {day.isoformat()}"]
     if metadata.get("meeting_time"):
         parts.append("at " + metadata["meeting_time"])
@@ -281,10 +321,13 @@ def _schedule(database, question, chosen):
         and not metadata.get("location")
     )
     if missing:
-        if not linked:
-            return _quoted_excerpt(cards[0], cards, cards[0]["text"])
-        return _missing(
-            " ".join(parts) + ". The requested time or location is not saved.", cards
+        return (
+            _missing(
+                " ".join(parts) + ". The requested time or location is not saved.",
+                cards,
+            )
+            if linked
+            else _quoted_excerpt(cards[0], cards, cards[0]["text"])
         )
     text = " ".join(parts) + ". The saved calendar is partial."
     return _reply(text + " A listing does not confirm that a meeting happened.", cards)
@@ -306,7 +349,9 @@ def _meeting(database, question, moment, *, selected=None):
     context = civic_sources.meeting_context(database, chosen["source_id"])
     if context and context["profile"]["source_version"] != chosen["version"]:
         return _missing("The selected listing changed during lookup. Please ask again.")
-    if not _schedule_question(question):
+    if not (
+        _schedule_question(question) or civic_live_council.canceled(chosen["metadata"])
+    ):
         if context is None:
             return _missing(
                 "No current public meeting context is saved for that listing."
@@ -678,8 +723,12 @@ def _relationship_reply(packet, question):
     }
 
 
-def _relationship_scope(database, question, moment, reference):
+def _relationship_scope(database, question, moment, reference, constraint):
+    if constraint.get("invalid"):
+        return None, "Choose one valid date or saved meeting."
     if _SELECTED_LINK.search(question):
+        if "day" in constraint:
+            return civic_meeting_selection.select(database, question, moment)
         return _selected_meeting(database, reference)
     if civic_meeting_selection.DIRECTION.search(question):
         return civic_meeting_selection.select(database, question, moment)
@@ -717,6 +766,26 @@ def _lookup_relationship(database, file_number, question, constraint, selected):
     return result
 
 
+def _unsupported_link_claim(question):
+    if _ORDINANCE_OUTCOME.search(question):
+        return (
+            "The saved agenda links do not establish votes, approval or final passage."
+        )
+    if _NEGATIVE_LISTING.search(question):
+        return (
+            "The saved collection is partial. "
+            "It cannot establish which meetings omitted a file."
+        )
+    if civic_meeting_answer.speaker_question(question) or _FILE_ATTRIBUTION.search(
+        question
+    ):
+        return (
+            "The agenda links do not identify who spoke about, "
+            "introduced or sponsored this file."
+        )
+    return None
+
+
 def _relationship_answer(database, question, moment, reference):
     if not _ORDINANCE_LINK.search(question):
         return None
@@ -725,17 +794,15 @@ def _relationship_answer(database, question, moment, reference):
         return None
     if len(files) != 1:
         return _missing("Choose one agenda file number to look up its saved links.")
-    if _ORDINANCE_OUTCOME.search(question):
-        return _missing(
-            "The saved agenda links do not establish votes, approval or final passage."
-        )
+    if reason := _unsupported_link_claim(question):
+        return _missing(reason)
     question_without_file = civic_graph.FILE_PATTERN.sub("", question)
-    selected, failure = _relationship_scope(
-        database, question_without_file, moment, reference
-    )
     constraint = civic_meeting_selection.date_constraint(question_without_file, moment)
-    if failure or constraint.get("invalid"):
-        return _missing(failure or "Choose one valid date or saved meeting.")
+    selected, failure = _relationship_scope(
+        database, question_without_file, moment, reference, constraint
+    )
+    if failure:
+        return _missing(failure)
     return _lookup_relationship(database, files[0], question, constraint, selected)
 
 

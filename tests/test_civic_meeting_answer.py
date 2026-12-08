@@ -174,6 +174,21 @@ def test_topic_followup_uses_relevant_current_excerpt_first_without_schedule(con
     assert "Street resurfacing allocation" not in result["text"]
 
 
+def test_topic_and_record_type_must_both_match_before_citing_an_agenda_item(context):
+    cards = context["cards"]
+    cards[1]["metadata"]["matter_type"] = "Ordinance"
+    cards[2]["metadata"]["matter_type"] = "Ordinance"
+    selected = _compose(context, "What stage was the housing ordinance at?")
+    assert selected["used"] == [cards[1]["chunk_id"]]
+    assert "Street resurfacing" not in selected["text"]
+    no_match = _compose(context, "What stage was the park ordinance at?")
+    assert no_match["missing"] and not no_match["used"]
+    wrong_file = _compose(context, "What stage was housing ordinance 26-0999 at?")
+    assert wrong_file["missing"] and not wrong_file["used"]
+    ordinances = _compose(context, "Which ordinances were on the agenda?")
+    assert set(ordinances["used"]) == {row["chunk_id"] for row in cards[1:3]}
+
+
 def test_file_and_stage_questions_use_cited_card_fields_not_profile_only_claims(
     context,
 ):

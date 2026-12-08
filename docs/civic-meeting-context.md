@@ -47,6 +47,30 @@ weather, Census or explicit introduced-budget questions use their own saved data
 Both modes can send the question with a public meeting ID and positive source
 version. Paid requests bind their meeting reference to the request token.
 
+## Ask about a date
+
+Type **“what 12/2/26 meeting about”** in the widget or on the full Ask Newark
+page. In US month/day order, `12/2/26`, `12/02/2026` and `12-2-26` select
+the same day as `2026-12-02` and “December 2, 2026.” Two-digit years mean 2000–2099.
+A new date switches the conversation to that meeting. The widget’s **Full view**
+link carries the answer, citations and selected meeting into the full page.
+
+For December 2, the selected agenda includes file **26-1538** on private
+roadways and addresses for 911 and file **26-1613** on a redevelopment plan
+for Block 5090. The free answer follows links from the meeting to its saved
+agenda items and cites the passages it used. A vote, a speaker or a final
+decision needs additional evidence specific to that claim.
+[December 2 meeting profile](https://civic.lwdgyasteri.com/meetings/newark-meeting-302237)
+
+On December 8, 28 free chat checks passed against a copy of 22 public source
+records and 23 passages. The tests sent actual chat requests with outbound
+network access disabled. They covered date spellings, conversation changes,
+file and stage citations, speaker evidence, missing dates, weather and budget.
+The towing follow-up cited the November 24 towing item and its First Reading.
+A December 2 vote question returned insufficient evidence. A separate browser
+test opened the widget on another meeting, requested December 2, expanded the
+citations in full view and asked about a topic and a possible approval.
+
 ## Upcoming council meetings
 
 Ask **“When is the next council meeting?”** for the next scheduled council event.

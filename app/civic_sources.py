@@ -7,7 +7,7 @@ import sqlite3
 from urllib.parse import urlencode, urlsplit
 
 from app import civic_assistant, civic_live, civic_live_format, civic_meeting_media
-from app import civic_schedule_answer, civic_store
+from app import civic_graph, civic_schedule_answer, civic_store
 from app.civic_store import source_row
 
 SOURCE_ID = re.compile(r"[A-Za-z0-9._-]{1,100}")
@@ -307,22 +307,7 @@ def _read_record(database, source_id, *, with_evidence=False):
                     (source_id, source["version"]),
                 )
             ]
-            linked = []
-            event_id = source["metadata"].get("event_id")
-            if (
-                source["metadata"].get("kind") == "meeting"
-                and isinstance(event_id, int)
-                and not isinstance(event_id, bool)
-                and event_id > 0
-            ):
-                for item in connection.execute(
-                    "SELECT source_id,title,url,version,metadata FROM civic_sources "
-                    "WHERE json_extract(metadata,'$.kind')='agenda_item' "
-                    "AND json_extract(metadata,'$.event_id')=? "
-                    "ORDER BY source_id LIMIT 25",
-                    (event_id,),
-                ):
-                    linked.append(source_row(item))
+            linked = civic_graph.meeting_agenda(connection, source)
             stages = _read_stages(connection, [*linked, source])
             if with_evidence:
                 evidence = civic_store.context_chunks(

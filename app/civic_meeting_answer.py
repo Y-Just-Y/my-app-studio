@@ -1,8 +1,9 @@
 """Pure, bounded composition from one caller-supplied public meeting snapshot."""
 
+from datetime import date
 import re
 
-from app import civic_store
+from app import civic_graph, civic_store
 
 MAX_TEXT = 2000
 LIMIT = "The saved listing does not confirm what happened or whether any item passed."
@@ -28,6 +29,11 @@ _BRIEF_OVERVIEW = re.compile(
     r"(?:just|only)\s+(?:the\s+)?details)\b",
     re.I,
 )
+_AGENDA_TOPICS = re.compile(
+    r"\b(?:about(?=\s*[?.!]*$)|discuss(?:ed)?|covered|talk\s+about|"
+    r"on\s+the\s+agenda|agenda\s+topics)\b",
+    re.I,
+)
 _SPEAKER_QUESTION = re.compile(
     r"\bwho\b[^?!.]{0,80}\b(?:spoke|speak|spoken|speaking|talked|said|testified|"
     r"addressed|"
@@ -41,11 +47,13 @@ _SPEAKER_TERMS = set(
 )
 _GENERIC = set(
     "a an the and or to of for from in on at by with about it its this that these "
-    "those i we you your me my our can could would should do does did is are was "
-    "were be been have has had how what when where which who why please tell "
-    "show give get find know information data city newark civic municipal council "
+    "those i we you your me my our they them can could would should do does did "
+    "is are was were be been have has had how what when where which who why "
+    "please tell show give get find know information data city newark civic "
+    "municipal council "
     "meeting meetings agenda agendas event events most recent latest last previous "
-    "next upcoming one ones happened happen discussed discuss talked came up covered "
+    "next upcoming one ones happened happen discussed discuss talk talked came up "
+    "covered "
     "overview summary summarize summarise main point points highlight highlights "
     "topic topics list cover covers "
     "more details detail some context content contents recap brief briefly key "
@@ -93,7 +101,10 @@ def _words(value):
         for word in re.findall(r"[\w]+(?:-[\w]+)*", value.lower())
         if word not in _GENERIC
         and not word.isdecimal()
-        and not re.fullmatch(r"\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)", word)
+        and not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}|\d{1,2}-\d{1,2}-(?:\d{2}|\d{4})|\d{1,2}(?:st|nd|rd|th)",
+            word,
+        )
     }
 
 
@@ -187,8 +198,10 @@ def _matching(cards, source_id, version, kind, event_id=None):
     return result[:3]
 
 
-def _header(card, profile, *, defaulted=False):
+def _header(card, profile, *, defaulted=False, agenda_topics=False):
     metadata = card["metadata"]
+    if agenda_topics and not defaulted:
+        return _agenda_lead(card)
     facts = [
         _clean(metadata.get(key), size)
         for key, size in (
@@ -212,6 +225,15 @@ def _header(card, profile, *, defaulted=False):
     ):
         text += " Reported minutes label: " + minutes + "."
     return text
+
+
+def _agenda_lead(meeting):
+    """Introduce agenda topics using the date of the cited meeting record."""
+    try:
+        day = date.fromisoformat(meeting["metadata"].get("meeting_date", ""))
+    except (TypeError, ValueError):
+        return "The saved agenda includes these items."
+    return f"The saved agenda for {day:%B} {day.day}, {day.year} includes these items."
 
 
 def _excerpt(card, keywords, title):
@@ -274,6 +296,16 @@ def _ranked_items(profile, cards, meeting, keywords):
 
 def _score(card, keywords):
     metadata = card["metadata"]
+    files = {word for word in keywords if civic_graph.FILE_PATTERN.fullmatch(word)}
+    if files and metadata.get("matter_file") not in files:
+        return 0
+    types = keywords & {"ordinance", "resolution"}
+    if types:
+        kind = _clean(metadata.get("matter_type"), 45) or _title(card)
+        if not types & _words(kind):
+            return 0
+        # Shared record types cannot qualify an unrelated item for a topical answer.
+        keywords = keywords - types or types
     text_words = _words(
         " ".join(
             part
@@ -302,7 +334,17 @@ def _title_lead(identity, raw_title, keywords):
             candidate = re.sub(r"^by\s+", "", candidate, flags=re.I)
             if not keywords or keywords & _words(candidate):
                 label, clause = " on ", candidate
-        fragment = _window(clause, keywords, 145, purpose=label == " · ")
+        if label == " on " and not keywords:
+            # A closing parenthesis often encloses a long list of parcel addresses.
+            # Keep the complete purpose in the short reply and full title in details.
+            clause = re.sub(
+                r"\s+\(\d[\d\s,&-]+(?:ROUTES?|STREETS?|AVENUES?)\b[^()]*\)\s*[.]?$",
+                "",
+                clause,
+                flags=re.I,
+            )
+        maximum = 185 if label == " on " and not keywords else 145
+        fragment = _window(clause, keywords, maximum, purpose=label == " · ")
     return identity + label + (fragment.lower() if fragment.isupper() else fragment)
 
 
@@ -524,13 +566,20 @@ def compose(context, question, *, defaulted=False, speaker_evidence=None):
             "meeting. The collection is partial; this does not establish that "
             "the topic was absent."
         )
-    parts = (
-        []
-        if keywords
-        else [
-            (_header(meeting, profile, defaulted=defaulted), [meeting["chunk_id"]], "")
-        ]
-    )
+    parts = []
+    if not keywords:
+        parts.append(
+            (
+                _header(
+                    meeting,
+                    profile,
+                    defaulted=defaulted,
+                    agenda_topics=items and _AGENDA_TOPICS.search(question),
+                ),
+                [meeting["chunk_id"]],
+                "",
+            )
+        )
     if speaker:
         verified = compose_speakers(
             profile, meeting, question, evidence=speaker_evidence

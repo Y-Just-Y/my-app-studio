@@ -2,7 +2,13 @@
 
 import pytest
 
-from app import civic_graph, civic_store
+from app import (
+    civic_free_answers,
+    civic_graph,
+    civic_meeting_answer,
+    civic_sources,
+    civic_store,
+)
 
 
 def _document(source_id, **metadata):
@@ -102,6 +108,35 @@ def test_two_dated_occurrences_keep_their_distinct_stage_and_sources(graph_datab
     assert graph_database.read_bytes() == original
 
 
+def test_meeting_overview_uses_its_own_graph_neighbors_and_current_citations(
+    graph_database,
+):
+    """A free overview can cite only topics linked to its own public meeting."""
+    # Old agenda imports can identify the event without carrying a copy of its date.
+    legacy = _item(799, 601, None, file_number="26-0194")
+    del legacy["metadata"]["meeting_date"]
+    wrong_identity = _item(805, 601, "2026-12-05")
+    wrong_identity["metadata"]["event_item_id"] = 900
+    civic_store.upsert_documents(graph_database, [legacy, wrong_identity])
+    context = civic_sources.meeting_context(graph_database, "newark-meeting-601")
+    assert [row["source_id"] for row in context["profile"]["items"]] == [
+        "newark-agenda-801",
+        "newark-agenda-799",
+    ]
+    reply = civic_meeting_answer.compose(context, "What did they discuss on 12/5/26?")
+    assert (
+        set(reply["used"])
+        == {row["chunk_id"] for row in context["cards"]}
+        == {
+            "newark-meeting-601-v1-001",
+            "newark-agenda-801-v1-001",
+            "newark-agenda-799-v1-001",
+        }
+    )
+    assert not reply["missing"] and reply["method"] == "meeting_context"
+    assert "First Reading" not in reply["text"] and "Adopted" not in reply["text"]
+
+
 def test_conflicting_same_file_ids_are_not_combined(graph_database):
     civic_store.upsert_documents(
         graph_database,
@@ -110,6 +145,50 @@ def test_conflicting_same_file_ids_are_not_combined(graph_database):
     result = civic_graph.ordinance_context(graph_database, "26-1443")
     assert result["ambiguous"]
     assert not result["occurrences"] and not result["source_passages"]
+
+
+def test_relationship_claims_require_the_requested_kind_of_evidence(graph_database):
+    """Agenda listing edges cannot prove absence, identify speakers or verify a vote."""
+    for question in (
+        "Which meetings did not list ordinance 26-1443?",
+        "Which agendas omitted ordinance 26-1443?",
+        "When didn't ordinance 26-1443 appear on the agenda?",
+        "Which meetings took a roll call on ordinance 26-1443?",
+        "Which meetings list speakers who spoke for ordinance 26-1443?",
+        "What sources identify who introduced ordinance 26-1443?",
+    ):
+        reply = civic_free_answers.answer(graph_database, question)
+        assert reply["insufficient_evidence"] and not reply["citation_ids"], question
+        assert reply["model"] is None
+    positive = civic_free_answers.answer(
+        graph_database,
+        "I'm not sure which meetings listed ordinance 26-1443 on 11/24/26?",
+    )
+    assert positive["retrieval"] == "relationship_graph"
+    assert set(positive["citation_ids"]) == {
+        "newark-meeting-600-v1-001",
+        "newark-agenda-800-v1-001",
+        "newark-agenda-stage-800-v1-001",
+    }
+
+
+def test_conflicting_item_ids_cannot_crowd_out_valid_meeting_topics(graph_database):
+    """Discard false identities before applying either graph query's result cap."""
+    bad_rows = [_item(100 + i, 600, "2026-11-24") for i in range(26)]
+    for row in bad_rows:
+        row["metadata"]["event_item_id"] = 9900
+    civic_store.upsert_documents(graph_database, bad_rows)
+    overview = civic_sources.meeting_context(graph_database, "newark-meeting-600")
+    assert [item["source_id"] for item in overview["profile"]["items"]] == [
+        "newark-agenda-800",
+        "newark-agenda-803",
+    ]
+    history = civic_graph.ordinance_context(
+        graph_database, "26-1443", meeting_source_id="newark-meeting-600"
+    )
+    assert [row["item_source_id"] for row in history["occurrences"]] == [
+        "newark-agenda-800"
+    ]
 
 
 def test_expansion_returns_connected_current_sources_under_a_hard_budget(
