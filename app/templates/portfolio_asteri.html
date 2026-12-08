@@ -24,6 +24,7 @@
 
   <nav class="case-index container" aria-label="Case-study sections">
     <a href="#project-problem">What I built</a>
+    <a href="#asteri-preflight">ASTERI Preflight</a>
     <a href="#store-bot">Store Bot</a>
     <a href="#recorded-result">Release checks</a>
     <a href="#contribution">My role</a>
@@ -42,6 +43,19 @@
   <section id="store-bot" class="case-section container" aria-labelledby="store-bot-title">
     <div class="case-section-label"><h2 id="store-bot-title">LWDGY Store Bot</h2></div>
     <div class="case-prose"><p><strong>In development.</strong> I’m building a bot for the ASTERI storefront.</p></div>
+  </section>
+
+  <section id="asteri-preflight" class="case-section case-stack-section container" aria-labelledby="asteri-preflight-title">
+    <div class="section-heading">
+      <div><h2 id="asteri-preflight-title">ASTERI Preflight</h2></div>
+      <p>My local checker for the work that goes into an ASTERI release.</p>
+    </div>
+    <div class="case-layers">
+      <section><h3>Start with a known revision</h3><p>The release gate selects the intended Git commit and runs the application checks in a disposable, unprivileged container. The checker uses a clean environment so local setup and credentials stay out of the test run.</p></section>
+      <section><h3>Run the required checks</h3><p>The checker installs locked dependencies, checks TypeScript and the production build, and runs automated tests for Firestore rules, authentication, payments and other app behavior. It also runs browser tests and checks dependencies for high-severity vulnerabilities.</p></section>
+      <section><h3>Show what passed or failed</h3><p>Each stage records its result against the commit. A failing check stops the release from publishing the image. I can use the stage log to fix the failure and rerun the checks for the updated revision.</p></section>
+    </div>
+    <p class="case-footnote">Passing Preflight is one part of the release gate. Image verification and signing follow before deployment.</p>
   </section>
 
   <section id="recorded-result" class="case-section case-results container" aria-labelledby="results-title">

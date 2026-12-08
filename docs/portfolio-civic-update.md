@@ -103,3 +103,8 @@ update, so the checked-out project supplied the visual reference. The case links
 to `https://lwdgyasteri.store/` with the upcoming public launch noted. Its
 LWDGY Store Bot section identifies the project as in development. The earlier
 standalone URL redirects to that section.
+
+The ASTERI case also explains **ASTERI Preflight**, the portfolio name for
+the application checker in the local ASTERI Release Gate. It runs against a
+selected commit and records stage results from the isolated application checks.
+Image verification and signing are described in the release section.
