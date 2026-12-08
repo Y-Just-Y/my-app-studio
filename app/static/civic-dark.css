@@ -1,0 +1,31 @@
+/* The Civic shell selects this palette for Dark or a dark device in Auto. */
+:root {
+  color-scheme: dark;
+  --ink: #edf0e9;
+  --paper: #171c1e;
+  --surface: #22292c;
+  --accent: #f0a17d;
+  --line: #424c4d;
+  --muted: #bbc3bf;
+  --pale: #2a3234;
+  --orange: #f2a17b;
+}
+.field-help, .member-grid dt { color: var(--muted); }
+.error, [role="alert"] { color: #ffc2b4; }
+.briefings-page .briefings-error, .layout-error { border-color: #f0ad93; }
+.source-citation-missing { background: #48372c; border-left-color: #ffd0ad; }
+.source-citation-match { background: #253e31; border-left-color: #bbe3c5; }
+.research-page .civic-snapshot { background: #28352f; color: #f1f3ec; }
+.research-page .civic-snapshot p { color: #d9e0d7; }
+
+.civic-landing { --landing-soft: #273033; --meeting-paper: #302c26; --meeting-chip: #47382d; --meeting-live: #b9e0c4; }
+.civic-landing .live-snapshot { background: #28352f; color: #f1f3ec; }
+.civic-landing .live-snapshot .button { background: #edf0e9; color: #202622; }
+.civic-landing .live-snapshot p { color: #d9e0d7; }
+.civic-landing .live-snapshot .eyebrow { color: #f0a17d; }
+.civic-landing .feed-state[data-feed-state="ok"] { background: #253e31; color: #bbe3c5; }
+.civic-landing .feed-state:not([data-feed-state="ok"]) { background: #48372c; color: #ffd0ad; }
+.civic-landing .feed-notice { background: #473729; color: #f7d8b7; }
+.civic-landing .civic-art { background: #ad4a2a; }
+.legistar-state[data-state="available"]::before { background: #85bd90; }
+.legistar-state:is([data-state="restricted"], [data-state="overdue"])::before { background: #e1b066; }

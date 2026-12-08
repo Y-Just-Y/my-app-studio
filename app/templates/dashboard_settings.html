@@ -1,11 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Dashboard settings · {{ brand.name }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset_url('dashboard-layout.css') }}"><script src="{{ asset_url('civic-theme-settings.js') }}" defer></script>{% endblock %}
 {% block content %}
 <section class="dashboard-settings">
   <a class="layout-link" href="/">Back to your dashboard</a>
-  <p class="eyebrow">Your Civic account</p><h1>Make room for what matters.</h1>
-  <p>Choose the order, visibility and width of your dashboard sections. These choices belong to your account and are available when you sign in on another device.</p>
+  <h1>Dashboard settings</h1>
+  <form method="post" action="/settings/appearance" data-appearance-settings class="appearance-settings">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <fieldset aria-describedby="appearance-help">
+      <legend>Appearance</legend>
+      <p id="appearance-help" class="layout-help">Auto follows your device’s color setting. Your choice applies wherever you sign in to Civic.</p>
+      <div class="appearance-options">
+        {% for mode, label in [('auto', 'Auto'), ('light', 'Light'), ('dark', 'Dark')] %}
+        <label class="appearance-option">
+          <input type="radio" name="appearance" value="{{ mode }}"{% if (civic_theme|default('auto')) == mode %} checked{% endif %} required>
+          <span>{{ label }}</span><span class="appearance-swatch" data-swatch="{{ mode }}" aria-hidden="true"></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button class="button" type="submit">Save appearance</button>
+    <p class="appearance-status" aria-live="polite" aria-atomic="true" data-appearance-status>{% if appearance_error %}{{ appearance_error }}{% elif appearance_saved %}Appearance saved.{% endif %}</p>
+  </form>
+  <h2>Dashboard layout</h2>
   <p class="layout-help">Use positions 1–7 once each. Standard sections share a row on larger screens; wide sections fill the row. On a phone, every visible section uses the full width. Hidden sections stay in this list so you can show them again.</p>
   {% if error %}<p class="layout-notice layout-error" role="alert">{{ error }}</p>{% endif %}
   {% if layout.get('notice') %}<p class="layout-notice" role="status">{{ layout.notice }}</p>{% endif %}

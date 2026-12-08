@@ -42,27 +42,6 @@
   pointer-events: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ink: #edf0e9;
-    --paper: #171c1e;
-    --surface: #22292c;
-    --accent: #f0a17d;
-    --line: #424c4d;
-    --muted: #bbc3bf;
-    --pale: #2a3234;
-    --orange: #f2a17b;
-  }
-  .field-help, .member-grid dt { color: var(--muted); }
-  .error, [role="alert"] { color: #ffc2b4; }
-  .briefings-page .briefings-error, .layout-error { border-color: #f0ad93; }
-  .source-citation-missing { background: #48372c; border-left-color: #ffd0ad; }
-  .source-citation-match { background: #253e31; border-left-color: #bbe3c5; }
-  .research-page .civic-snapshot { background: #28352f; color: #f1f3ec; }
-  .research-page .civic-snapshot p { color: #d9e0d7; }
-}
-
 @keyframes civic-enter {
   from { opacity: .72; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }

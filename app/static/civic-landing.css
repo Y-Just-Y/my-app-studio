@@ -181,19 +181,6 @@
   .civic-landing .landing-hero h1 { max-width: none; font-size: clamp(2rem, 10.2vw, 2.35rem); }
   .landing-hero-actions { grid-template-columns: 1fr; }
 }
-@media (prefers-color-scheme: dark) {
-  .civic-landing { --landing-soft: #273033; --meeting-paper: #302c26; --meeting-chip: #47382d; --meeting-live: #b9e0c4; }
-  .civic-landing .live-snapshot { background: #28352f; color: #f1f3ec; }
-  .civic-landing .live-snapshot .button { background: #edf0e9; color: #202622; }
-  .civic-landing .live-snapshot p { color: #d9e0d7; }
-  .civic-landing .live-snapshot .eyebrow { color: #f0a17d; }
-  .civic-landing .feed-state[data-feed-state="ok"] { background: #253e31; color: #bbe3c5; }
-  .civic-landing .feed-state:not([data-feed-state="ok"]) { background: #48372c; color: #ffd0ad; }
-  .civic-landing .feed-notice { background: #473729; color: #f7d8b7; }
-  .civic-landing .civic-art { background: #ad4a2a; }
-  .legistar-state[data-state="available"]::before { background: #85bd90; }
-  .legistar-state:is([data-state="restricted"], [data-state="overdue"])::before { background: #e1b066; }
-}
 @keyframes city-photo-settle {
   from { transform: scale(1.035); }
   to { transform: scale(1); }

@@ -13,6 +13,11 @@ from app import security
 from app.features.accounts import api_csrf, render
 
 router = APIRouter()
+LAYOUT_FIELDS = {"csrf_token", "revision", "action"} | {
+    prefix + key
+    for key in preferences.KEYS
+    for prefix in ("position_", "width_", "visible_")
+}
 
 
 async def _body(request, maximum=8192):
@@ -119,6 +124,8 @@ def _settings(request, user, feedback=None):
             "error": feedback.get("error"),
             "conflict": feedback.get("conflict", False),
             "saved": request.query_params.get("saved") == "1",
+            "appearance_saved": request.query_params.get("appearance_saved") == "1",
+            "appearance_error": feedback.get("appearance_error"),
         },
         status=feedback.get("status", 200),
     )
@@ -136,7 +143,7 @@ def dashboard_settings(request: Request):
     return _settings(request, user)
 
 
-async def _form(request):
+async def _form(request, expected):
     if request.headers.get("content-type", "").partition(";")[0] != (
         "application/x-www-form-urlencoded"
     ):
@@ -151,15 +158,35 @@ async def _form(request):
     except (ValueError, UnicodeError):
         raise HTTPException(422, "Submit each dashboard field once.") from None
     values = dict(pairs)
-    expected = {"csrf_token", "revision", "action"} | {
-        prefix + key
-        for key in preferences.KEYS
-        for prefix in ("position_", "width_", "visible_")
-    }
     if len(values) != len(pairs) or set(values) - expected:
         raise HTTPException(422, "Submit only the dashboard fields shown.")
     security.require_csrf(request, values.pop("csrf_token", None))
     return values
+
+
+@router.post("/settings/appearance", include_in_schema=False)
+async def save_appearance_settings(request: Request):
+    """An enhanced settings form and its native fallback share the same write."""
+    user = security.require_user(request)
+    _no_selector(request)
+    values = await _form(request, {"csrf_token", "appearance"})
+    theme = values.get("appearance")
+    wants_json = any(
+        item.strip() == "application/json"
+        for item in request.headers.get("accept", "").split(",")
+    )
+    try:
+        preferences.save_appearance(request.app.state.settings, user["id"], theme)
+    except (preferences.PreferenceUnavailable, ValueError) as error:
+        status = 503 if isinstance(error, preferences.PreferenceUnavailable) else 422
+        if wants_json:
+            return _private({"detail": str(error)}, status)
+        return _settings(
+            request, user, {"appearance_error": str(error), "status": status}
+        )
+    if wants_json:
+        return _private({"appearance": theme})
+    return RedirectResponse("/settings/dashboard?appearance_saved=1", status_code=303)
 
 
 def _form_layout(values):
@@ -200,7 +227,7 @@ def _form_layout(values):
 async def save_dashboard_settings(request: Request):
     """The complete settings form works without JavaScript."""
     user = security.require_user(request)
-    values = await _form(request)
+    values = await _form(request, LAYOUT_FIELDS)
     try:
         preferences.save(request.app.state.settings, user["id"], _form_layout(values))
         return RedirectResponse("/settings/dashboard?saved=1", status_code=303)

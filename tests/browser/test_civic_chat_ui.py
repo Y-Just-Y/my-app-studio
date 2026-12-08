@@ -66,6 +66,7 @@ def _html(signed_in, allowance, path="/ask", source_reader=None, conversation=No
     )
     environment.globals["civic_conversation_state"] = lambda _request: conversation
     environment.globals["asset_url"] = assets.asset_url
+    environment.globals["civic_appearance"] = lambda _settings, _user: "auto"
     environment.globals["source_page_url"] = civic_sources.source_page_url
     environment.globals["civic_widget_allowance"] = lambda _request, _user: allowance
     state = SimpleNamespace(
@@ -150,6 +151,7 @@ def _mount(page, *, signed_in=True, allowance=None, path="/ask", source_reader=N
         "site.css",
         "civic-chat.css",
         "civic-shell.css",
+        "civic-dark.css",
         "civic-chat-page.css",
         "civic-widget.css",
         "civic-widget.js",

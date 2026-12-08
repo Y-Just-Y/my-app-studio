@@ -25,7 +25,10 @@ Verification receipts below distinguish implementation from hosted results.
 4. Sign in, select **Customize dashboard**, then use **Up**, **Down**, **Width**
    and **Hide**. Choose **Save layout** or **Cancel changes**. **Dashboard settings**
    lists every section, including hidden ones; select its Show checkbox to restore
-   it, or choose **Reset to defaults**. Changes belong to your account.
+   it, or choose **Reset to defaults**. Under **Appearance**, choose **Auto** to
+   follow the device or select **Light** or **Dark**. Civic saves the selection
+   to your account separately from the dashboard layout. With JavaScript
+   disabled, select the option and press **Save appearance**.
 5. Open a meeting's source page for its profile: schedule/location, an overview,
    selected agenda topics and their file numbers/types/reported statuses,
    available agenda/minutes documents, recording and **Create briefing**.

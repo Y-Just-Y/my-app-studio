@@ -1,4 +1,4 @@
-"""One account-owned, bounded dashboard layout in the existing account database."""
+"""Account-owned Civic appearance and dashboard layout in the account database."""
 
 import hashlib
 import hmac
@@ -21,6 +21,7 @@ WIDGETS = (
 )
 KEYS = tuple(widget["key"] for widget in WIDGETS)
 MAX_REVISION = 2_147_483_647
+APPEARANCES = ("auto", "light", "dark")
 
 
 class Widget(BaseModel):
@@ -71,6 +72,40 @@ def initialize(settings):
                  revision INTEGER NOT NULL CHECK(revision >= 1),
                  widgets_json TEXT NOT NULL CHECK(length(widgets_json) <= 4096)
                )""")
+
+
+def appearance(settings, user):
+    """Use the device setting for guests, older accounts or unreadable preferences."""
+    if not user or not user.get("id"):
+        return "auto"
+    try:
+        with database.connect(settings) as connection:
+            row = connection.execute(
+                "SELECT theme FROM civic_appearance WHERE user_id=?", (user["id"],)
+            ).fetchone()
+    except sqlite3.Error:
+        return "auto"
+    return row["theme"] if row and row["theme"] in APPEARANCES else "auto"
+
+
+def save_appearance(settings, user_id, theme):
+    """Save this one value without touching the layout or its revision."""
+    if theme not in APPEARANCES:
+        raise ValueError("Choose Auto, Light or Dark.")
+    try:
+        with database.connect(settings) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE IF NOT EXISTS civic_appearance (
+                user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                theme TEXT NOT NULL CHECK(theme IN ('auto','light','dark'))
+            )""")
+            connection.execute(
+                """INSERT INTO civic_appearance(user_id,theme) VALUES(?,?)
+                   ON CONFLICT(user_id) DO UPDATE SET theme=excluded.theme""",
+                (user_id, theme),
+            )
+    except sqlite3.Error:
+        raise PreferenceUnavailable("Your appearance could not be saved.") from None
 
 
 def default_layout(revision=0):

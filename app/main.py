@@ -95,6 +95,9 @@ def create_app(settings=None):
     application.state.brand = branding.load_brand
     application.state.templates = Jinja2Templates(directory=APP_ROOT / "templates")
     application.state.templates.env.globals["asset_url"] = assets.asset_url
+    application.state.templates.env.globals["civic_appearance"] = (
+        civic_preferences.appearance
+    )
     application.state.templates.env.globals["source_page_url"] = (
         civic_sources.source_page_url
     )
