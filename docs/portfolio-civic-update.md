@@ -89,3 +89,16 @@ publication checkpoint; the Linux result applies to the pinned functional source
 Final receipt and screenshot commits are documentation only. Keep the PR draft
 for review, and inspect the latest head checks before any merge. No new graded
 submission or independent human review is claimed.
+
+## Project branding refresh · December 8, 2026
+
+The portfolio home now opens dedicated project pages from each featured card.
+The Civic case uses the live product’s logo, light paper palette and an existing
+dated Ask Newark screenshot. It leads with a short project description and links
+to the dashboard and chatbot. Newark Briefing Desk uses the same Civic palette.
+
+The ASTERI case uses the storefront source’s warm cream, clay and blush palette
+and its original landing photograph. The storefront request timed out during the
+update, so the checked-out project supplied the visual reference. The case links
+to `https://lwdgyasteri.store/` with the upcoming public launch noted. LWDGY Store
+Bot has its own in-development page with a link to the related storefront.

@@ -6,14 +6,20 @@ from fastapi.responses import FileResponse
 from app.assets import STATIC_ROOT
 
 router = APIRouter()
+PORTFOLIO_IMAGES = {
+    "logo.svg": "image/svg+xml",
+    "portfolio-asteri-hero.jpg": "image/jpeg",
+    "portfolio-civic-context.jpg": "image/jpeg",
+    "portfolio-civic-answer.jpg": "image/jpeg",
+}
 
 
 @router.get("/portfolio/static/{name}", include_in_schema=False)
 def portfolio_image(name: str):
-    """Keep two public case images within the personal host's existing namespace."""
-    if name not in {"portfolio-civic-context.jpg", "portfolio-civic-answer.jpg"}:
+    """Keep approved public case images within the personal host's namespace."""
+    if name not in PORTFOLIO_IMAGES:
         raise HTTPException(404, "Portfolio image not found.")
-    return FileResponse(STATIC_ROOT / name, media_type="image/jpeg")
+    return FileResponse(STATIC_ROOT / name, media_type=PORTFOLIO_IMAGES[name])
 
 
 @router.get("/portfolio", include_in_schema=False)
@@ -29,6 +35,14 @@ def asteri_case_study(request: Request):
     """Present a public summary without exposing the private project sources."""
     return request.app.state.templates.TemplateResponse(
         request=request, name="portfolio_asteri.html", context={}
+    )
+
+
+@router.get("/portfolio/projects/store-bot", include_in_schema=False)
+def store_bot_project(request: Request):
+    """Introduce the user's in-progress storefront bot project."""
+    return request.app.state.templates.TemplateResponse(
+        request=request, name="portfolio_store_bot.html", context={}
     )
 
 

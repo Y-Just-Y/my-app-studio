@@ -18,12 +18,17 @@ INTRODUCTION = (
 
 def test_case_images_use_the_existing_personal_host_namespace_only(client):
     """Same-origin images work without opening unrelated static or private files."""
-    body = client.get("/portfolio/projects/rag").text
-    for name in ("portfolio-civic-context.jpg", "portfolio-civic-answer.jpg"):
+    body = client.get("/portfolio").text + client.get("/portfolio/projects/rag").text
+    for name, media in (
+        ("portfolio-civic-context.jpg", "image/jpeg"),
+        ("portfolio-civic-answer.jpg", "image/jpeg"),
+        ("portfolio-asteri-hero.jpg", "image/jpeg"),
+        ("logo.svg", "image/svg+xml"),
+    ):
         assert f'src="/portfolio/static/{name}?v=' in body
         image = client.get("/portfolio/static/" + name)
         assert image.status_code == 200
-        assert image.headers["content-type"] == "image/jpeg"
+        assert image.headers["content-type"] == media
         assert image.content == (STATIC_ROOT / name).read_bytes()
     for name in ("civic.js", "portfolio.css", "development-secret", "unknown.jpg"):
         assert client.get("/portfolio/static/" + name).status_code == 404
@@ -50,7 +55,14 @@ class PageLinks(HTMLParser):
 
 
 @pytest.mark.parametrize(
-    "path", ["/portfolio", "/portfolio/projects/rag", "/portfolio/projects/group"]
+    "path",
+    [
+        "/portfolio",
+        "/portfolio/projects/rag",
+        "/portfolio/projects/group",
+        "/portfolio/projects/asteri",
+        "/portfolio/projects/store-bot",
+    ],
 )
 def test_portfolio_pages_are_public_readonly_and_keep_valid_local_anchors(
     client, monkeypatch, path
@@ -92,6 +104,7 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
         "/portfolio/projects/rag",
         "/portfolio/projects/group",
         "/portfolio/projects/asteri",
+        "/portfolio/projects/store-bot",
     ):
         assert f'href="{destination}"' in response.text
     assert "Group project case study" not in response.text
@@ -106,6 +119,15 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
     assert "Recorded October 9, 2026" in asteri.text
     assert "the release was not rerun for the page" in asteri.text
     assert "I owned LWDGY ASTERI end to end" in asteri.text
+    assert 'href="https://lwdgyasteri.store/"' in asteri.text
+    bot = client.get("/portfolio/projects/store-bot")
+    assert bot.status_code == 200 and "LWDGY Store Bot" in bot.text
+    assert "In development" in bot.text
+    assert 'href="https://lwdgyasteri.store/"' in bot.text
+    assert (
+        'href="https://civic.lwdgyasteri.com/"'
+        in client.get("/portfolio/projects/rag").text
+    )
 
 
 def test_group_case_distinguishes_ai_work_human_evidence_and_release_contract(client):

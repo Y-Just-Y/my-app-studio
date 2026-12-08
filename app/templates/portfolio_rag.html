@@ -2,12 +2,22 @@
 {% block title %}Newark Civic Pulse RAG case study · Derrick Parker{% endblock %}
 {% block description %}A Newark civic dashboard with contextual free answers, optional grounded AI, readable source records and dated release evidence.{% endblock %}
 {% block content %}
-<article class="case-study evidence-case rag-case">
-  <div class="container"><a class="case-back" href="/portfolio#work"><span aria-hidden="true">←</span> Selected work</a></div>
-  <header class="case-hero container">
-    <div><p class="eyebrow">Individual case / ETL &amp; retrieval</p><h1>Newark<br> <span>Civic Pulse.</span></h1><p class="case-lede">Public records, useful context, visible evidence.</p><p class="case-summary">A customizable civic dashboard connects selected Newark records to readable sources, contextual free answers and optional AI assistance.</p><div class="case-actions"><a class="button" href="https://civic.lwdgyasteri.com/">Explore Civic</a><a class="text-link" href="https://civic.lwdgyasteri.com/ask">Try Ask Newark</a></div></div>
-    <aside class="case-snapshot" aria-label="RAG project snapshot"><p class="eyebrow">Recorded December 3, 2026</p><dl><div><dt>Application</dt><dd>Python / FastAPI on the existing Linux host</dd></div><div><dt>Storage &amp; search</dt><dd>SQLite FTS5 and sqlite-vec; real OpenAI embeddings</dd></div><div><dt>Dated coverage</dt><dd>19 sources, 20 passages; 11 with compatible vectors</dd></div><div><dt>Assistance</dt><dd>AI-assisted implementation, research and technical checks</dd></div></dl></aside>
-  </header>
+<article class="case-study evidence-case rag-case civic-branded-case">
+  <div class="civic-case-cover">
+    <div class="container"><a class="case-back" href="/portfolio#work"><span aria-hidden="true">←</span> Selected work</a></div>
+    <header class="civic-case-feature container">
+      <div class="civic-case-copy">
+        <div class="civic-masthead"><img src="/portfolio{{ asset_url('logo.svg') }}" width="44" height="44" alt=""><span>Newark, New Jersey<span class="civic-masthead-subtitle">Independent student project</span></span></div>
+        <h1>Newark <span class="civic-case-name">Civic Pulse<span class="civic-case-dot">.</span></span></h1>
+        <p>I built a dashboard for exploring Newark’s public records. Ask Newark answers questions and shows the city records behind each answer.</p>
+        <div class="case-actions"><a class="button" href="https://civic.lwdgyasteri.com/">Visit Newark Civic Pulse <span aria-hidden="true">↗</span></a><a class="text-link" href="https://civic.lwdgyasteri.com/ask">Try Ask Newark <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="civic-case-preview">
+        <img src="/portfolio{{ asset_url('portfolio-civic-context.jpg') }}" width="1280" height="720" alt="A Newark council meeting profile with the Ask Newark widget open">
+        <figcaption>Ask Newark on a council meeting profile</figcaption>
+      </figure>
+    </header>
+  </div>
   <nav class="case-index container" aria-label="RAG case-study sections"><a href="#rag-experience">Experience</a><a href="#rag-pipeline">Pipeline</a><a href="#rag-trace">Recorded trace</a><a href="#rag-release">Release checks</a><a href="#rag-limits">Limits</a><a href="#rag-contribution">Contribution</a></nav>
 
   <section id="rag-experience" class="case-section case-stack-section container" aria-labelledby="rag-experience-title">
@@ -25,7 +35,7 @@
   </section>
 
   <section id="rag-pipeline" class="case-section case-stack-section container" aria-labelledby="rag-pipeline-title">
-    <div class="section-heading"><div><p class="eyebrow">02 / The pipeline</p><h2 id="rag-pipeline-title">Preserve the source<br>through each step.</h2></div><p>Saved evidence and generated wording have separate roles.</p></div>
+    <div class="section-heading"><div><p class="eyebrow">02 / The pipeline</p><h2 id="rag-pipeline-title">Preserve the source<br>through each step.</h2></div><p>Python and FastAPI, with SQLite FTS5, sqlite-vec and real OpenAI embeddings.</p></div>
     <ol class="case-pipeline">
       <li><strong>Extract</strong><p>Import bounded official council records and reviewed introduced-budget PDF extracts. Nightly recording discovery checks Newark’s official RSS feed at 3:15 a.m. Eastern, matching body, date and scheduled time as delayed recordings appear.</p></li>
       <li><strong>Transform &amp; load</strong><p>Normalize dates, status and publisher links into versioned SQLite passages with IDs and hashes. Official event IDs connect meetings and agenda items. Scheduled data checks retain their own dates; missing values never become zero.</p></li>

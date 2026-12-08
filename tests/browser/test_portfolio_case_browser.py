@@ -136,3 +136,25 @@ def test_civic_case_shows_unchanged_dated_images_and_keyboard_history(page, clie
     assert summary.evaluate("node => getComputedStyle(node).outlineStyle") != "none"
     page.keyboard.press("Enter")
     expect(trace).to_be_hidden()
+
+
+def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, client):
+    """All three branded cards lead to readable project pages with store CTAs."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    _visit(page, client, "/portfolio")
+    for project, action, destination in (
+        (
+            "Newark Civic Pulse",
+            "Visit Newark Civic Pulse",
+            "https://civic.lwdgyasteri.com/",
+        ),
+        ("LWDGY ASTERI", "Visit the ASTERI storefront", "https://lwdgyasteri.store/"),
+        ("LWDGY Store Bot", "Visit the LWDGY storefront", "https://lwdgyasteri.store/"),
+    ):
+        page.goto(str(client.base_url).rstrip("/") + "/portfolio")
+        page.get_by_role("link", name=project).click()
+        expect(page.get_by_role("heading", level=1)).to_contain_text(project)
+        expect(page.get_by_role("link", name=action)).to_have_attribute(
+            "href", destination
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
