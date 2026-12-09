@@ -108,3 +108,9 @@ The ASTERI case also explains **ASTERI Preflight**, the portfolio name for
 the application checker in the local ASTERI Release Gate. It runs against a
 selected commit and records stage results from the isolated application checks.
 Image verification and signing are described in the release section.
+
+## Storefront and contact links · December 9, 2026
+
+The ASTERI case now links to the live storefront at `https://lwdgyasteri.com/`.
+The portfolio’s Contact section includes Derrick’s LinkedIn profile, NJIT email
+and GitHub profile.

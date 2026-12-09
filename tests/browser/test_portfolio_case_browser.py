@@ -49,14 +49,20 @@ def test_contact_is_keyboard_reachable_and_keeps_approved_email_and_profile(
     page.keyboard.press("Enter")
     expect(page.locator("#contact")).to_be_in_viewport()
     page.keyboard.press("Tab")
-    profile = page.get_by_role("link", name="View GitHub profile")
-    expect(profile).to_be_focused()
-    expect(profile).to_have_attribute("href", "https://github.com/Y-Just-Y")
+    linkedin = page.locator("#contact").get_by_role("link", name="Connect on LinkedIn")
+    expect(linkedin).to_be_focused()
+    expect(linkedin).to_have_attribute(
+        "href", "https://www.linkedin.com/in/derrick-parker-032968354/"
+    )
     page.keyboard.press("Tab")
     email = page.get_by_role("link", name="Email Derrick · dfp@njit.edu")
     expect(email).to_be_focused()
     expect(email).to_have_attribute("href", "mailto:dfp@njit.edu")
     expect(page.locator('a[href^="mailto:"]')).to_have_count(1)
+    page.keyboard.press("Tab")
+    profile = page.get_by_role("link", name="View GitHub profile")
+    expect(profile).to_be_focused()
+    expect(profile).to_have_attribute("href", "https://github.com/Y-Just-Y")
 
 
 def test_new_cases_open_from_home_and_remain_legible_at_390px(page, client):
@@ -149,7 +155,7 @@ def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, clie
             "Visit Newark Civic Pulse",
             "https://civic.lwdgyasteri.com/",
         ),
-        ("LWDGY ASTERI", "Visit the ASTERI storefront", "https://lwdgyasteri.store/"),
+        ("LWDGY ASTERI", "Visit the ASTERI storefront", "https://lwdgyasteri.com/"),
     ):
         page.goto(str(client.base_url).rstrip("/") + "/portfolio")
         page.get_by_role("link", name=project).click()

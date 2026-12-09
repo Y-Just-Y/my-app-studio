@@ -110,6 +110,9 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
     assert 'id="contact"' in response.text
     assert "View GitHub profile" in response.text
     assert 'href="mailto:dfp@njit.edu"' in response.text
+    assert (
+        'href="https://www.linkedin.com/in/derrick-parker-032968354/"' in response.text
+    )
     assert "Email Derrick · dfp@njit.edu" in response.text
     assert 'href="https://github.com/Y-Just-Y"' in response.text
     asteri = client.get("/portfolio/projects/asteri")
@@ -117,7 +120,8 @@ def test_home_links_real_cases_and_profile_without_rewriting_approved_intro(clie
     assert "Recorded October 9, 2026" in asteri.text
     assert "the release was not rerun for the page" in asteri.text
     assert "I owned LWDGY ASTERI end to end" in asteri.text
-    assert 'href="https://lwdgyasteri.store/"' in asteri.text
+    assert 'href="https://lwdgyasteri.com/"' in asteri.text
+    assert "Public launch coming soon" not in asteri.text
     assert (
         'href="https://civic.lwdgyasteri.com/"'
         in client.get("/portfolio/projects/rag").text

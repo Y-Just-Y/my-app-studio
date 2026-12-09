@@ -269,7 +269,6 @@
 
 .asteri-case .case-actions .button:hover { background: var(--blue); }
 .asteri-case .case-actions .text-link { color: var(--blue); font-size: .88rem; }
-.asteri-case .asteri-availability { color: var(--muted); font-size: .86rem; margin: 12px 0 0; }
 
 .asteri-case .asteri-photo {
   margin: 0;
