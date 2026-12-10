@@ -119,5 +119,6 @@ and GitHub profile.
 
 The portfolio opens with LWDGY ASTERI and Newark Civic Pulse. Each project
 shows Derrick’s role and links directly to the live site and the technical case
-study. The shared masthead links to Contact. The original introduction and
-hosting story are in About.
+study. The shared masthead places Derrick’s email and LinkedIn next to his
+name on every portfolio page. The original introduction and hosting story
+are in About.

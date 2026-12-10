@@ -58,11 +58,50 @@ def test_contact_is_keyboard_reachable_and_keeps_approved_email_and_profile(
     email = page.get_by_role("link", name="Email Derrick · dfp@njit.edu")
     expect(email).to_be_focused()
     expect(email).to_have_attribute("href", "mailto:dfp@njit.edu")
-    expect(page.locator('a[href^="mailto:"]')).to_have_count(1)
+    expect(page.locator('#contact a[href^="mailto:"]')).to_have_count(1)
     page.keyboard.press("Tab")
     profile = page.get_by_role("link", name="View GitHub profile")
     expect(profile).to_be_focused()
     expect(profile).to_have_attribute("href", "https://github.com/Y-Just-Y")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_shared_header_displays_name_email_and_linkedin_on_entry(page, client, width):
+    """Visitors can identify and contact Derrick from the top of every project."""
+    page.set_viewport_size({"width": width, "height": 800})
+    _visit(page, client, "/portfolio")
+    for path in (
+        "/portfolio",
+        "/portfolio/projects/asteri",
+        "/portfolio/projects/rag",
+        "/portfolio/projects/group",
+    ):
+        page.goto(str(client.base_url).rstrip("/") + path)
+        header = page.get_by_role("banner")
+        name = header.get_by_role("link", name="Derrick Parker portfolio home")
+        expect(name).to_be_in_viewport(ratio=1)
+        assert name.evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 29
+        contacts = header.locator(".masthead-contact")
+        email = contacts.get_by_role(
+            "link", name="Email Derrick Parker at dfp@njit.edu"
+        )
+        linkedin = contacts.get_by_role("link", name="Derrick Parker on LinkedIn")
+        expect(email).to_have_attribute("href", "mailto:dfp@njit.edu")
+        expect(linkedin).to_have_attribute(
+            "href", "https://www.linkedin.com/in/derrick-parker-032968354/"
+        )
+        for link in (email, linkedin):
+            expect(link).to_be_in_viewport(ratio=1)
+        identity_box = name.bounding_box()
+        contact_box = contacts.bounding_box()
+        assert contact_box["x"] >= identity_box["x"] + identity_box["width"]
+        name_center_y = identity_box["y"] + identity_box["height"] / 2
+        assert (
+            contact_box["y"]
+            <= name_center_y
+            <= contact_box["y"] + contact_box["height"]
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_new_cases_open_from_home_and_remain_legible_at_390px(page, client):

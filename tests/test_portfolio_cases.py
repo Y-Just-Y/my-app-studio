@@ -82,7 +82,7 @@ def test_portfolio_pages_are_public_readonly_and_keep_valid_local_anchors(
     addresses = set(
         re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", response.text)
     )
-    assert addresses == ({"dfp@njit.edu"} if path == "/portfolio" else set())
+    assert addresses == {"dfp@njit.edu"}
     page = PageLinks()
     page.feed(response.text)
     assert len(page.identifiers) == len(set(page.identifiers))
