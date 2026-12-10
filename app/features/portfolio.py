@@ -7,6 +7,7 @@ from app.assets import STATIC_ROOT
 
 router = APIRouter()
 PORTFOLIO_IMAGES = {
+    "newark-city-hall-small.webp": "image/webp",
     "logo.svg": "image/svg+xml",
     "portfolio-asteri-hero.jpg": "image/jpeg",
     "portfolio-civic-context.jpg": "image/jpeg",

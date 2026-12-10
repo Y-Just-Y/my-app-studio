@@ -23,6 +23,7 @@ def test_case_images_use_the_existing_personal_host_namespace_only(client):
         ("portfolio-civic-context.jpg", "image/jpeg"),
         ("portfolio-civic-answer.jpg", "image/jpeg"),
         ("portfolio-asteri-hero.jpg", "image/jpeg"),
+        ("newark-city-hall-small.webp", "image/webp"),
         ("logo.svg", "image/svg+xml"),
     ):
         assert f'src="/portfolio/static/{name}?v=' in body

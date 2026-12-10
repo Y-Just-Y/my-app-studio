@@ -114,3 +114,10 @@ Image verification and signing are described in the release section.
 The ASTERI case now links to the live storefront at `https://lwdgyasteri.com/`.
 The portfolio’s Contact section includes Derrick’s LinkedIn profile, NJIT email
 and GitHub profile.
+
+## Featured work · December 10, 2026
+
+The portfolio opens with LWDGY ASTERI and Newark Civic Pulse. Each project
+shows Derrick’s role and links directly to the live site and the technical case
+study. The shared masthead links to Contact. The original introduction and
+hosting story are in About.

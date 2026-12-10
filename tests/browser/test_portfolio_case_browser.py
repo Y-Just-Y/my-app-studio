@@ -68,12 +68,12 @@ def test_contact_is_keyboard_reachable_and_keeps_approved_email_and_profile(
 def test_new_cases_open_from_home_and_remain_legible_at_390px(page, client):
     """Case navigation and body sizes work at desktop and narrow widths."""
     _visit(page, client, "/portfolio")
-    for label, heading in (
-        ("Read the RAG case study", "Newark Civic Pulse."),
-        ("Read the group case study", "Newark Briefing Desk."),
+    for destination, heading in (
+        ("/portfolio/projects/rag", "Newark Civic Pulse."),
+        ("/portfolio/projects/group", "Newark Briefing Desk."),
     ):
         page.goto(str(client.base_url).rstrip("/") + "/portfolio")
-        page.get_by_role("link", name=label).click()
+        page.locator(f'main a[href="{destination}"]').first.click()
         expect(page.get_by_role("heading", level=1)).to_have_text(heading)
         for width in (1280, 390):
             page.set_viewport_size({"width": width, "height": 844})
@@ -144,27 +144,53 @@ def test_civic_case_shows_unchanged_dated_images_and_keyboard_history(page, clie
     expect(trace).to_be_hidden()
 
 
-def test_branded_project_cards_open_the_correct_live_links_on_a_phone(page, client):
-    """Both project cards lead to readable cases and the ASTERI Store Bot note."""
-    page.set_viewport_size({"width": 390, "height": 844})
+@pytest.mark.parametrize("width,height", [(390, 844), (1280, 800)])
+def test_featured_projects_offer_live_sites_and_case_studies(
+    page, client, width, height
+):
+    """An interviewer can see the first project's live link on arrival."""
+    page.set_viewport_size({"width": width, "height": height})
     _visit(page, client, "/portfolio")
-    expect(page.locator(".brand-grid .brand-card")).to_have_count(2)
-    for project, action, destination in (
+    expect(page.get_by_role("heading", level=1)).to_have_text("Selected work")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    cards = page.locator("#work article")
+    projects = (
+        (
+            "LWDGY ASTERI",
+            "https://lwdgyasteri.com/",
+            "/portfolio/projects/asteri",
+            "Open storefront",
+            "Visit the ASTERI storefront",
+        ),
         (
             "Newark Civic Pulse",
-            "Visit Newark Civic Pulse",
             "https://civic.lwdgyasteri.com/",
+            "/portfolio/projects/rag",
+            "Open Civic Pulse",
+            "Visit Newark Civic Pulse",
         ),
-        ("LWDGY ASTERI", "Visit the ASTERI storefront", "https://lwdgyasteri.com/"),
+    )
+    for index, (project, destination, case_path, live_action, case_action) in enumerate(
+        projects
     ):
-        page.goto(str(client.base_url).rstrip("/") + "/portfolio")
-        page.get_by_role("link", name=project).click()
+        if index:
+            page.goto(str(client.base_url).rstrip("/") + "/portfolio")
+        card = cards.nth(index)
+        expect(card.get_by_role("heading", name=project, exact=True)).to_be_visible()
+        live = card.get_by_role("link", name=live_action)
+        expect(live).to_have_attribute("href", destination)
+        if index == 0 or width >= 1280:
+            expect(live).to_be_in_viewport(ratio=1)
+        case = card.get_by_role("link", name=f"{project} case study", exact=True)
+        expect(case).to_have_attribute("href", case_path)
+        case.click()
         expect(page.get_by_role("heading", level=1)).to_contain_text(project)
-        expect(page.get_by_role("link", name=action)).to_have_attribute(
+        expect(page.get_by_role("link", name=case_action)).to_have_attribute(
             "href", destination
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.get_by_role("link", name="Store Bot", exact=True).click()
-    note = page.get_by_role("region", name="LWDGY Store Bot")
-    expect(note).to_be_in_viewport()
-    expect(note).to_contain_text("In development")
+        if case_path == "/portfolio/projects/asteri":
+            page.get_by_role("link", name="Store Bot", exact=True).click()
+            note = page.get_by_role("region", name="LWDGY Store Bot")
+            expect(note).to_be_in_viewport()
+            expect(note).to_contain_text("In development")

@@ -72,71 +72,83 @@
   .group-work .status { white-space: normal; }
 }
 
-.portfolio-note {
-  background: var(--blue-pale);
-  border-block-start: 3px solid var(--blue);
-  padding: clamp(24px, 4vw, 42px);
+/* The shared portfolio masthead and project covers use the same ink and paper palette. */
+.portfolio {
+  --ink: #172f3b;
+  --paper: #f7f5ee;
+  --muted: #4d5f65;
+  --line: #cdd1ca;
 }
-.portfolio-note h2 { font: 400 clamp(1.8rem, 3vw, 2.35rem)/1.06 var(--serif); }
-.portfolio-note p { color: var(--muted); margin: 0; max-width: 42ch; }
-
-.brand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.brand-card { display: grid; }
-.brand-card-link {
+.portfolio-masthead { background: var(--ink); color: #fffaf0; }
+.portfolio-masthead .site-header { border: 0; padding-block: 17px; }
+.site-header .identity small { color: #c3d0d2; }
+.site-header .monogram {
+  background: #eee7d6;
+  color: var(--ink);
+  font: 700 1.15rem/1 var(--serif);
+}
+.site-header nav { font-size: .84rem; }
+.site-header .profile-link { border-color: #69808a; }
+.portfolio-masthead a:hover { text-decoration: underline; }
+.showcase { border-top: 0; padding-block: clamp(22px, 3.2vw, 44px) 40px; }
+.showcase-heading { margin-bottom: clamp(18px, 2vw, 28px); }
+.showcase-heading .eyebrow { font-size: .72rem; color: #854728; margin-bottom: 5px; }
+.showcase-heading h1 {
+  font: 500 clamp(2.75rem, 5.4vw, 4.75rem)/1.02 var(--serif);
+  letter-spacing: -.065em;
+  margin: 0;
+}
+.brand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 26px); }
+.brand-card {
+  display: flex;
+  flex-direction: column;
+  background: #fffdf8;
+  border-color: #c9cec7;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.project-cover {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-rows: 184px 1fr;
-  text-decoration: none;
+  align-items: end;
+  min-height: clamp(156px, 16.5vw, 212px);
+  background: #f1e4d4;
+  color: #402b24;
 }
-.brand-card-link:hover .brand-card-action { text-decoration: underline; }
-.brand-card-art { overflow: hidden; position: relative; }
-.brand-card-body { display: flex; flex-direction: column; padding: 24px; }
-.brand-card-body h3 { font-size: 1.45rem; margin: 0 0 10px; }
-.brand-card-body p { color: var(--muted); font-size: .95rem; margin: 0 0 17px; }
-.brand-card-action {
+.cover-photo { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 55%; height: 100%; object-fit: cover; object-position: 50% 44%; }
+.asteri-card .project-cover::before,
+.civic-card .project-cover::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.asteri-card .project-cover::before { background: linear-gradient(90deg, #f1e4d4 0% 44%, transparent 62%); }
+.civic-card .project-cover { background: #243a39; color: #fff9e9; }
+.civic-card .cover-photo { width: 82%; object-position: 50% 34%; }
+.civic-card .project-cover::before { background: linear-gradient(90deg, #203735 7%, #203735f2 35%, #20373550 70%, #20373520); }
+.cover-copy { padding: clamp(16px, 2.2vw, 28px); }
+.cover-type {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  color: var(--blue);
-  font-size: .88rem;
-  font-weight: 700;
+  gap: 8px;
+  margin: 0 0 10px;
+  font: 700 .69rem/1.3 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .12em;
 }
-
-.civic-card-art {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  align-items: center;
-  gap: 15px;
-  padding: 22px;
-  border-top: 4px solid #f46a35;
-  background: #faf6ed;
-  color: #242622;
-}
-.civic-card-art img { display: block; width: 44px; height: 44px; }
-.civic-card-art > span { text-transform: uppercase; font: 700 .72rem/1.3 system-ui, sans-serif; letter-spacing: .08em; }
-.civic-card-art strong { grid-column: 1 / -1; font-size: clamp(1.42rem, 2.5vw, 2.06rem); letter-spacing: -.06em; line-height: 1; }
-
-.asteri-card-art { background: #fffaf5; color: #3d2b1f; }
-.asteri-card-art strong {
-  position: relative;
-  display: block;
-  padding: 54px 22px 0;
-  font: 400 clamp(1.7rem, 3vw, 2.7rem)/.91 "Playfair Display", Georgia, serif;
-  letter-spacing: -.06em;
-}
-.asteri-card-art img {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 47%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 42%;
-  border-left: 1px solid #e5d1c0;
-}
+.cover-type img { width: 20px; height: 20px; }
+.cover-copy h2 { margin: 0; }
+.cover-copy h2 span { display: block; }
+.asteri-card h2 { font: 400 clamp(2.1rem, 4.1vw, 3.55rem)/.94 var(--serif); letter-spacing: -.045em; }
+.civic-card h2 { font-size: clamp(2.05rem, 3.9vw, 3.35rem); line-height: .94; letter-spacing: -.065em; }
+.brand-card-body { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: clamp(16px, 2vw, 25px); }
+.brand-card-body p { margin: 0; max-width: 58ch; font-size: 1rem; line-height: 1.55; }
+.project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; margin-top: auto; }
+.project-actions .button { min-height: 44px; border-radius: 4px; gap: 12px; padding: 8px 14px; font-size: .9rem; }
+.project-actions .text-link { font-size: .875rem; color: var(--ink); text-decoration: underline; }
+.brand-card a:focus-visible { outline-offset: 2px; }
+.more-work-title { margin: 36px 0 12px; font: 500 1.65rem/1.12 var(--serif); }
+.showcase .supporting-grid { margin-top: 0; border-inline: 0; }
+.showcase .supporting-project { padding-block: 18px; }
+.showcase .supporting-project .eyebrow { font-size: .7rem; }
+.showcase .supporting-project p:not(.eyebrow), .showcase .supporting-project .text-link { font-size: .9rem; }
 
 .civic-branded-case {
   --paper: #faf6ed;
@@ -178,24 +190,19 @@
 .civic-case-preview figcaption { padding: 10px 15px; font-size: .83rem; color: var(--muted); }
 .civic-branded-case .case-snapshot { border-color: var(--line); }
 
-@media (max-width: 850px) {
-  .brand-grid { grid-template-columns: minmax(0, 1fr); }
-  .brand-card-link { grid-template: 1fr / minmax(150px, .8fr) minmax(0, 1fr); }
-  .brand-card-art { min-height: 172px; }
-}
-
 @media (max-width: 720px) {
   .civic-case-feature { grid-template-columns: minmax(0, 1fr); }
+  .brand-grid { grid-template-columns: minmax(0, 1fr); }
+  .portfolio-masthead .site-header { gap: 4px; padding-block: 12px 4px; }
+  .site-header nav { width: 100%; justify-content: space-between; gap: 4px 8px; }
+  .project-cover { min-height: 128px; }
+  .cover-copy { padding: 16px 20px; }
 }
 
 @media (max-width: 520px) {
-  .site-header { gap: 10px; padding-block: 16px; }
-  .site-header nav { width: 100%; justify-content: space-between; gap: 4px 8px; }
   .site-header .profile-link { display: none; }
-  .brand-card-link { grid-template: 168px 1fr / minmax(0, 1fr); }
-  .brand-card-art { min-height: 0; }
-  .civic-card-art strong { font-size: 1.95rem; }
-  .asteri-card-art strong { font-size: 2.3rem; padding-top: 49px; }
+  .showcase { padding-inline: 16px; }
+  .brand-card-body { gap: 10px; }
 }
 
 /* ASTERI case study uses the storefront's warm, clay and blush palette. */
