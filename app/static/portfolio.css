@@ -81,10 +81,17 @@
 }
 .portfolio-masthead { background: var(--ink); color: #fffaf0; }
 .portfolio-masthead .site-header { border: 0; padding-block: 17px; }
-.site-header .identity small { color: #c3d0d2; }
+.site-header .identity {
+  font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.site-header .identity small { color: #c3d0d2; font-size: .72rem; line-height: 1.4; }
 .site-header .monogram {
   background: #eee7d6;
   color: var(--ink);
+  width: 48px;
+  height: 48px;
   font: 700 1.15rem/1 var(--serif);
 }
 .site-header nav { font-size: .84rem; }
